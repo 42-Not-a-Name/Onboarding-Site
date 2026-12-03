@@ -1,4 +1,7 @@
-// Learner progress + journey rules. Progress is kept per browser in localStorage.
+import { acceptCharacter } from './character.js';
+import { acceptOffice, officeGain } from './office.js';
+
+// Learner progress + journey rules. Progress is cached per browser and synced to the server.
 //
 // Journey model
 // - Topics sit at a depth (1 = foundations). Every mission in an unlocked depth is open, in any order.
@@ -13,6 +16,8 @@ export const S = {
   lang: 'en',
   preview: false,
   user: null,        // { id, name, token }
+  character: null,   // server-checked appearance and cosmetics, separate from progress
+  office: null,      // server-owned equipment and confirmed Budget balance
   tasks: [],         // admin-assigned tasks for this user
 };
 export const RES = ['reputation', 'budget', 'productivity'];
@@ -43,20 +48,46 @@ export function loadProgress(serverProgress = null) {
 }
 let syncTimer = null;
 export function save() {
-  S.p.savedAt = Date.now();
-  try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ }
+  S.p.savedAt = Math.max(Date.now(), (S.p.savedAt || 0) + 1);
+  cacheProgress();
   if (S.preview || !S.user) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 1200);
 }
-export function syncNow() {
-  if (S.preview || !S.user) return Promise.resolve();
+export function cacheProgress() {
+  try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ }
+}
+export async function syncNow() {
+  if (S.preview || !S.user) return false;
   clearTimeout(syncTimer);
+  const user = S.user;
   const p = { ...S.p, mentorLog: (S.p.mentorLog || []).slice(-20) };
-  return fetch('/api/me/progress', { method: 'POST', headers: { 'content-type': 'application/json', 'x-user': S.user.token }, body: JSON.stringify({ progress: p }), keepalive: true }).catch(() => {});
+  const body = JSON.stringify({ progress: p });
+  try {
+    const response = await fetch('/api/me/progress', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-user': user.token },
+      body,
+      keepalive: new Blob([body]).size <= 64 * 1024,
+    });
+    if (response.ok && S.user === user) {
+      const { character, office } = await response.json();
+      if (S.user !== user) return false;
+      acceptCharacter(character);
+      acceptOffice(office, { useSavedBalance: p.savedAt === S.p.savedAt });
+      return true;
+    }
+  } catch { /* keep the local copy for the next sync */ }
+  return false;
 }
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export function resetProgress() { S.p = blank(); S.p.res = { ...settings().resources.start }; save(); }
+export function resetProgress() {
+  const officeSpent = S.p.officeSpent || 0;
+  S.p = blank();
+  S.p.res = { ...settings().resources.start };
+  S.p.officeSpent = officeSpent;
+  save();
+}
 
 // ---------- localisation of content fields ----------
 export function L(v) {
@@ -130,9 +161,12 @@ function applyGains(gains, limit = cap()) {
   const out = {};
   for (const [r, g] of Object.entries(gains)) {
     const before = S.p.res[r];
-    const after = Math.max(0, Math.min(Math.max(limit, before), before + g));
+    const ceiling = Math.max(limit, before);
+    const base = Math.max(0, Math.min(ceiling, before + g));
+    const bonus = officeGain(r, base - before, ceiling - base);
+    const after = base + bonus;
     S.p.res[r] = after;
-    out[r] = { gain: g, applied: after - before, capped: after - before < g, after };
+    out[r] = { gain: g + bonus, applied: after - before, capped: after - before < g, after };
   }
   return out;
 }
@@ -477,8 +511,15 @@ export function completeSim(s, result) {
     const limit = depthInfo(maxDepth()).cap ?? 100;
     for (const r of RES) {
       const b = S.p.res[r];
-      const after = Math.max(0, Math.min(Math.max(limit, b), result.meters[r]));
-      S.p.res[r] = after; delta[r] = { gain: result.meters[r] - result.start[r], applied: after - b, capped: after < result.meters[r], after };
+      const spent = r === 'budget' ? Math.max(0, (S.p.officeSpent || 0) - (result.officeSpent ?? S.p.officeSpent ?? 0)) : 0;
+      const target = result.meters[r] - spent;
+      const ceiling = Math.max(limit, b);
+      const base = Math.max(0, Math.min(ceiling, target));
+      const gain = result.meters[r] - result.start[r];
+      const bonus = officeGain(r, Math.min(gain, base - b), ceiling - base);
+      const after = base + bonus;
+      S.p.res[r] = after;
+      delta[r] = { gain: gain + bonus, applied: after - b, capped: base < target, after };
     }
   } else {
     if (rec.attempts === 1) xp = 20; // effort XP for a first try

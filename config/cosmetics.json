@@ -1,0 +1,154 @@
+{
+  "options": {
+    "skin": [
+      { "id": "porcelain", "title": { "en": "Porcelain", "cs": "Porcelánová" }, "color": "#F8D8BD" },
+      { "id": "medium-light", "title": { "en": "Sand", "cs": "Písková" }, "color": "#E5BE9C" },
+      { "id": "golden", "title": { "en": "Golden", "cs": "Zlatavá" }, "color": "#D8A376" },
+      { "id": "bronze", "title": { "en": "Bronze", "cs": "Bronzová" }, "color": "#B97D52" },
+      { "id": "chestnut", "title": { "en": "Chestnut", "cs": "Kaštanová" }, "color": "#9B654B" },
+      { "id": "umber", "title": { "en": "Umber", "cs": "Umbra" }, "color": "#704936" }
+    ],
+    "hair": [
+      { "id": "crop", "title": { "en": "Short crop", "cs": "Krátký střih" } },
+      { "id": "side-part", "title": { "en": "Side part", "cs": "Pěšinka na stranu" } },
+      { "id": "waves", "title": { "en": "Waves", "cs": "Vlny" } },
+      { "id": "curls", "title": { "en": "Curls", "cs": "Kudrny" } },
+      { "id": "bob", "title": { "en": "Bob", "cs": "Mikádo" } },
+      { "id": "bun", "title": { "en": "High bun", "cs": "Vysoký drdol" } },
+      { "id": "shaved", "title": { "en": "Shaved", "cs": "Na ježka" } }
+    ],
+    "hairColor": [
+      { "id": "black", "title": { "en": "Black", "cs": "Černá" }, "color": "#20222A" },
+      { "id": "espresso", "title": { "en": "Espresso", "cs": "Tmavě hnědá" }, "color": "#422A22" },
+      { "id": "hazel", "title": { "en": "Hazel", "cs": "Oříšková" }, "color": "#775037" },
+      { "id": "copper", "title": { "en": "Copper", "cs": "Měděná" }, "color": "#B35033" },
+      { "id": "gold", "title": { "en": "Blond", "cs": "Blond" }, "color": "#DCB477" },
+      { "id": "silver", "title": { "en": "Silver", "cs": "Stříbrná" }, "color": "#C6C9D2" }
+    ]
+  },
+  "defaults": {
+    "skin": "medium-light",
+    "hair": "crop",
+    "hairColor": "espresso",
+    "clothing": "mint-tee",
+    "headwear": null,
+    "eyewear": null,
+    "accessory": null
+  },
+  "items": [
+    {
+      "id": "mint-tee", "slot": "clothing", "shape": "tee", "palette": ["#78FAAE", "#2B9474", "#D1FFE1"],
+      "title": { "en": "Mint Tee", "cs": "Mátové tričko" },
+      "description": { "en": "The original LeadQuest crewneck.", "cs": "Klasické tričko LeadQuest s kulatým výstřihem." },
+      "rarity": "common"
+    },
+    {
+      "id": "clay-tee", "slot": "clothing", "shape": "tee", "palette": ["#DB8E77", "#873F3B", "#FFE0C9"],
+      "title": { "en": "Clay Tee", "cs": "Terakotové tričko" },
+      "description": { "en": "A warm cotton tee with a stitched chest pocket.", "cs": "Bavlněné tričko v teplém odstínu s náprsní kapsou." },
+      "rarity": "common"
+    },
+    {
+      "id": "harbor-knit", "slot": "clothing", "shape": "sweater", "palette": ["#587694", "#2B435F", "#98C7CE"],
+      "title": { "en": "Harbor Knit", "cs": "Přístavní svetr" },
+      "description": { "en": "A rib-knit pullover for a cool morning.", "cs": "Žebrovaný svetr do chladného rána." },
+      "rarity": "common"
+    },
+    {
+      "id": "canvas-cap", "slot": "headwear", "shape": "cap", "palette": ["#D8C2A0", "#695344", "#F8E9CC"],
+      "title": { "en": "Canvas Cap", "cs": "Plátěná kšiltovka" },
+      "description": { "en": "A soft canvas cap with a curved brim.", "cs": "Měkká plátěná kšiltovka se zahnutým kšiltem." },
+      "rarity": "common"
+    },
+    {
+      "id": "round-frames", "slot": "eyewear", "shape": "round", "palette": ["#41404C", "#302F38", "#E1F7F9"],
+      "title": { "en": "Round Frames", "cs": "Kulaté brýle" },
+      "description": { "en": "Simple round frames with clear lenses.", "cs": "Jednoduché kulaté obroučky s čirými skly." },
+      "rarity": "common"
+    },
+    {
+      "id": "work-pass", "slot": "accessory", "shape": "lanyard", "palette": ["#317E6C", "#144A40", "#E8F7E5"],
+      "title": { "en": "Work Pass", "cs": "Pracovní průkaz" },
+      "description": { "en": "Your office pass on a woven green strap.", "cs": "Kancelářský průkaz na zelené tkané šňůrce." },
+      "rarity": "common"
+    },
+    {
+      "id": "first-step-pin", "slot": "accessory", "shape": "pin", "palette": ["#63D9AA", "#21604E", "#E3FFE1"],
+      "title": { "en": "First Step Pin", "cs": "Odznak prvního kroku" },
+      "description": { "en": "A mint enamel pin for your first finished mission.", "cs": "Mátový smaltovaný odznak za první dokončenou misi." },
+      "rarity": "uncommon", "requirement": { "type": "achievement", "ids": ["first-steps"] }
+    },
+    {
+      "id": "trailhead-hoodie", "slot": "clothing", "shape": "hoodie", "palette": ["#3E8D79", "#174C49", "#B6FFCD"],
+      "title": { "en": "Trailhead Hoodie", "cs": "Mikina na cestu" },
+      "description": { "en": "A forest-green hoodie with a mint-lined hood and stitched pockets.", "cs": "Lesní zelená mikina s mátovou podšívkou kapuce a prošívanými kapsami." },
+      "rarity": "uncommon", "requirement": { "type": "level", "target": 5 }
+    },
+    {
+      "id": "navigator-cap", "slot": "headwear", "shape": "cap", "palette": ["#31588A", "#172341", "#F5C76B"],
+      "title": { "en": "Navigator Cap", "cs": "Navigátorská kšiltovka" },
+      "description": { "en": "A midnight-blue cap embroidered with a compass point.", "cs": "Tmavě modrá kšiltovka s vyšitým bodem kompasu." },
+      "rarity": "uncommon", "requirement": { "type": "achievement", "ids": ["sim-first"] }
+    },
+    {
+      "id": "skyglass-frames", "slot": "eyewear", "shape": "visor", "palette": ["#80E0EF", "#264052", "#EEFFFF"],
+      "title": { "en": "Skyglass Visor", "cs": "Nebeské hledí" },
+      "description": { "en": "An angular sky-blue visor for a perfect quiz score.", "cs": "Hranaté blankytné hledí za bezchybný výsledek v kvízu." },
+      "rarity": "uncommon", "requirement": { "type": "achievement", "ids": ["quiz-ace"] }
+    },
+    {
+      "id": "field-jacket", "slot": "clothing", "shape": "jacket", "palette": ["#BB733C", "#503B44", "#FFDC89"],
+      "title": { "en": "Field Jacket", "cs": "Terénní bunda" },
+      "description": { "en": "An amber-lined flight jacket with quilted shoulders and brass trim.", "cs": "Letecká bunda s jantarovou podšívkou, prošívanými rameny a mosazným lemováním." },
+      "rarity": "rare", "requirement": { "type": "level", "target": 10 }
+    },
+    {
+      "id": "steward-vest", "slot": "clothing", "shape": "vest", "palette": ["#8AB0AB", "#314A60", "#FFF2C9"],
+      "title": { "en": "Steward Vest", "cs": "Vesta správce" },
+      "description": { "en": "A tailored vest over a rolled-sleeve shirt for work beyond the office.", "cs": "Vesta na míru přes košili s vyhrnutými rukávy, vhodná i mimo kancelář." },
+      "rarity": "uncommon", "requirement": { "type": "achievement", "ids": ["real-world"] }
+    },
+    {
+      "id": "night-shift-mask", "slot": "eyewear", "shape": "mask", "palette": ["#B5A7EC", "#433F77", "#E7E1FF"],
+      "title": { "en": "Night Shift Mask", "cs": "Maska noční směny" },
+      "description": { "en": "A violet masquerade mask with a pale stitched edge.", "cs": "Fialová karnevalová maska se světlým prošíváním." },
+      "rarity": "rare", "requirement": { "type": "streak", "target": 7 }
+    },
+    {
+      "id": "scribe-wrap", "slot": "clothing", "shape": "wrap", "palette": ["#7255A2", "#34285C", "#E8C487"],
+      "title": { "en": "Scribe's Wrap", "cs": "Písařský plášť" },
+      "description": { "en": "An embroidered wrap for a leader who reads and reflects.", "cs": "Vyšívaný plášť pro lídra, který čte a přemýšlí." },
+      "rarity": "rare", "requirement": { "type": "achievement", "ids": ["bookworm", "reflective"] }
+    },
+    {
+      "id": "lantern-tailcoat", "slot": "clothing", "shape": "tailcoat", "palette": ["#6662AF", "#282C50", "#F8CA74"],
+      "title": { "en": "Lantern Tailcoat", "cs": "Frak lucernáře" },
+      "description": { "en": "A starlit evening coat earned in workplace simulations.", "cs": "Večerní frak s hvězdami získaný v pracovních simulacích." },
+      "rarity": "epic", "requirement": { "type": "simulations", "target": 2 }
+    },
+    {
+      "id": "silver-compass-cape", "slot": "accessory", "shape": "cape", "palette": ["#638EA6", "#253A5B", "#DEF5FF"],
+      "title": { "en": "Silver Compass Cape", "cs": "Plášť stříbrného kompasu" },
+      "description": { "en": "A blue traveling cape with a silver hem and compass clasp.", "cs": "Modrý cestovní plášť se stříbrným lemem a sponou ve tvaru kompasu." },
+      "rarity": "epic", "requirement": { "type": "streak", "target": 14 }
+    },
+    {
+      "id": "gilded-crown", "slot": "headwear", "shape": "crown", "palette": ["#E5A94F", "#8A4931", "#FFF0AB"],
+      "title": { "en": "Gilded Crown", "cs": "Zlatá koruna" },
+      "description": { "en": "A faceted crown for mastery across quizzes, topics, and depths.", "cs": "Broušená koruna za skvělé výsledky v kvízech, tématech i úrovních cesty." },
+      "rarity": "epic", "requirement": { "type": "achievement", "ids": ["quiz-ace", "topic-master", "deep-diver"] }
+    },
+    {
+      "id": "dawnweaver-cape", "slot": "accessory", "shape": "dawn-cape", "palette": ["#B54662", "#5A233F", "#FFD784"],
+      "title": { "en": "Dawnweaver Cape", "cs": "Plášť úsvitu" },
+      "description": { "en": "A crimson cloak with gold sunbursts for a full month of daily practice.", "cs": "Karmínový plášť se zlatými slunečními paprsky za celý měsíc denního tréninku." },
+      "rarity": "legendary", "requirement": { "type": "streak", "target": 30 }
+    },
+    {
+      "id": "verdant-regalia", "slot": "clothing", "shape": "regalia", "palette": ["#378771", "#153B3A", "#FBE09B"],
+      "title": { "en": "Verdant Regalia", "cs": "Smaragdový ceremoniální oděv" },
+      "description": { "en": "A gold-embroidered ceremonial outfit for a Leadership Master.", "cs": "Zlatě vyšívaný ceremoniální oděv pro mistra leadershipu." },
+      "rarity": "legendary", "requirement": { "type": "achievement", "ids": ["leadership-master"] }
+    }
+  ]
+}

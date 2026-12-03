@@ -4,7 +4,7 @@ import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, x
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow } from '../state.js';
+import { streakNow, syncNow } from '../state.js';
 import { go, changeLang, setViewMode, signOut } from '../app.js';
 import { leaderRows } from './world.js';
 
@@ -159,7 +159,12 @@ function settingsPage(el) {
     const m = modal(`<div class="modal-body"><h2>${t('resetProgress')}?</h2><p class="muted">${t('resetConfirm')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('cancel')}</button><button class="btn danger" data-yes>${t('resetProgress')}</button></div>`);
     m.el.querySelector('[data-yes]').onclick = () => { const keepLang = S.p.lang; resetProgress(); S.p.lang = keepLang; save(); m.close(); go('#/'); };
   };
-  const demo = upto => {
+  let preparingDemo = false;
+  const demo = async upto => {
+    if (preparingDemo) return;
+    preparingDemo = true;
+    if (!S.p.demoMode) await syncNow();
+    S.p.demoMode = true;
     for (const d of depths().filter(x => x.depth <= upto)) {
       for (const tp of topicsAt(d.depth)) for (const m of missionsOf(tp.id).filter(x => !x.optional)) if (!done(m.id)) completeMission(m, { score: m.type === 'quiz' ? 1 : undefined });
       if (d.depth < upto) for (const tp of topicsAt(d.depth)) {

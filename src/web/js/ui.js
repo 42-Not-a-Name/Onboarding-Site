@@ -33,12 +33,31 @@ export function toast(msg, ms = 2600) {
   setTimeout(() => el.remove(), ms);
 }
 
-export function modal(html, { wide = false, onClose } = {}) {
+export function modal(html, { wide = false, onClose, static: still = false } = {}) {
   const ov = document.createElement('div');
-  ov.className = 'overlay';
+  const opener = document.activeElement;
+  ov.className = still ? 'overlay overlay--static' : 'overlay';
   ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
+  const close = () => {
+    if (!ov.isConnected) return;
+    ov.remove();
+    document.removeEventListener('keydown', onKey);
+    if (still && opener?.isConnected) opener.focus({ preventScroll: true });
+    onClose?.();
+    document.dispatchEvent(new Event('lq:overlay-closed'));
+  };
+  const onKey = e => {
+    if (e.key === 'Escape') close();
+    if (!still || e.key !== 'Tab') return;
+    const controls = $$('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]', ov)
+      .filter(el => el.getClientRects().length);
+    if (!controls.length) return;
+    const first = controls[0], last = controls.at(-1);
+    if (!ov.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  };
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', onKey);
   document.body.append(ov);

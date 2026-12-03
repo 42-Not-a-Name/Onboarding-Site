@@ -51,9 +51,37 @@ make run
 ```
 
 - URL: **http://localhost:8000**
-- Learner: sign in with **any username** (e.g. `alex`) – no password in the prototype. The first sign-in creates the account and starts the questionnaire and tour. Progress is saved on the server per user (and cached in the browser).
+- Learner: sign in with **any username** (e.g. `alex`). The prototype uses no learner password. The first sign-in starts the questionnaire, character creator, and office tour. Progress is saved on the server per user and cached in the browser.
 - Admin (HR / learning admins): **http://localhost:8000/#/admin**, test login **`admin` / `changeme`** (from `APP_ADMIN_USER` / `APP_ADMIN_PASSWORD` in `.env`).
 - Demo shortcut: *Settings → Demo tools* jumps ahead (depth 1 lessons done → first simulation ready, or depth 1 passed + depth 2 lessons done → "The Difficult Conversation").
+
+### Character and cosmetics
+
+The character creator lets new learners choose a skin tone, hair, outfit, and starter accessories. Returning learners can open **Wardrobe** from the office or profile menu to customize their character and keep their current journey progress.
+
+The wardrobe has All, Unlocked, and Locked filters. Select an item to preview it and see its unlock requirements. Level 5 earns the Trailhead Hoodie, the first completed mission earns the First Step Pin, and a 30-day streak earns the Dawnweaver Cape. Other items reward existing achievements, achievement collections, and simulation passes. Earned cosmetics and equipped appearance are saved per account. The server checks ownership when a learner equips an item and grants eligible rewards from saved progress on sign-in or sync.
+
+Add items in `config/cosmetics.json` using an existing silhouette and palette or add a new silhouette in `src/web/js/character-art.js`. Unlock rules support `level`, `achievement`, `streak`, and `simulations`. Demo tools pause real cosmetic rewards for that account until *Reset progress*. Learners keep previously earned items when resetting journey progress.
+
+Run `make check` to validate configuration and `python3 -m unittest discover -s tests` to check customization ownership, purchases, and persistence.
+
+### My Office furniture
+
+Open **Furniture** from My Office or its computer to preview and place furniture. Everyone starts with a basic set. The Ergonomic Mesh Chair unlocks at Level 2 and the Sit–Stand Desk at Level 5. More pieces unlock through Level 20 using the existing XP levels.
+
+Furniture is cosmetic and free to place. Unlocked items and your layout stay with your account, including pieces available to you under the previous system. Set the required level for each piece with `personalLevel` in `config/office.json`.
+
+### Company upgrades
+
+Open **Company** from the office or its computer to see your installed equipment in six shared areas. In **Company upgrades**, use **Current** and **Preview** to compare the room and check the gain multipliers before you buy. Equipment cards show how much extra Budget you need for an unaffordable item. Switching between owned items is free.
+
+The first ergonomic employee chair costs 7 Budget. A new learner starts at 5 and can earn 2 from *Your first 90 days as a leader*. A single premium investment costs up to 34, within the first depth's Budget cap of 35. The full premium company costs 301 Budget, compared with 133 base Budget across the configured missions before caps. Demo Budget stays in the demo journey.
+
+Installed company equipment adds small increments to newly earned Productivity and Reputation. Fractional bonuses carry into whole points within the existing resource caps. Budget rewards and losses use the original rules.
+
+Earlier purchases keep their original IDs, ownership, and installed bonuses. Each slot maps to its corresponding company area. Installed company equipment determines the gain multipliers.
+
+`config/office.json` holds the areas, prices, starter equipment, styles, and bonus increments in thousandths. Company bonuses remain capped at ×1.100 for Productivity and ×1.075 for Reputation. The strongest Productivity setup reaches ×1.090 Productivity and ×1.069 Reputation. The full premium company reaches ×1.087 Productivity and ×1.071 Reputation.
 
 ### AI
 
@@ -65,7 +93,7 @@ Set `LLM_API_KEY` in `.env` to use a real model for the AI Mentor chat and the p
 0. **Streaks & speed**: a daily streak (bonus XP each day, milestone rewards at 3/7/14/30 days) and a *Quick learner* +20 % XP bonus for finishing within the estimated time (not when rushing through in under 25 %). Both feed the **leaderboard** (weekly / all-time; fictional demo colleagues fill it; learners can appear anonymously).
 0. **HR tasks**: admin → *Users & tasks* → pick learners, title, deadline, reward, penalty, optional linked lesson. The task appears in the learner's bell and side panel with a countdown; linked tasks complete automatically with the lesson; missed deadlines cost the configured resources.
 
-1. One-screen questionnaire (name, experience, up to 3 focus topics, learning format, language) → personalised focus topics and side missions.
+1. One-screen questionnaire (name, experience, up to 3 focus topics, learning format, language) → starter character creator → personalised focus topics and side missions.
 2. Guided tour of all pages.
 3. **Command Center** → resources vs. the next simulation's requirements → *Continue* (picks the lesson that boosts what you lack) → XP + resource reward animation, level-ups, badges.
 4. **My Journey**: depth bands with topic islands (pan, zoom, overview, minimap; mobile: vertical path). *Target a resource* highlights missions that give it. Click any node for gains, requirements and lock reasons.
@@ -92,6 +120,8 @@ config/settings.json      (XP, levels, ranks, badges)  ────────�
 ## Known limitations
 
 - Learner sign-in is username-only (no password) – fine for a demo, not for production. Admin tokens are in-memory (re-login after a server restart).
+- Cosmetic ownership and equipment are validated on the server against saved progression. The prototype calculates learning progression in the browser before syncing it.
+- The server checks company upgrade prices and balances and saves Budget deductions and inventory together. It uses the prototype's synced learning rewards as the source of Budget.
 - Everything (users, progress, tasks, admin drafts) is stored in one JSON file, `data/app/store.json` – fine for a hackathon, not for many concurrent users.
 - The leaderboard mixes real users with fictional demo colleagues from `config/leaderboard-demo.json`; delete that file's entries for real use.
 - The provided lesson material is English only, so lesson narration/transcripts are English in both UI languages; Czech is provided for UI, journey structure, quizzes and simulation framing.

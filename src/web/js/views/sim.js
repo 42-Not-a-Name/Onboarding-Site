@@ -1,6 +1,7 @@
 import { S, L, sim, topic, simState, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, topics, topicUnlocked, RES, RES_ICON, resColor, simRequirements, depthOf } from '../state.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
+import { playerFigure } from '../character.js';
 import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle } from '../ui.js';
 import { go } from '../app.js';
 
@@ -87,8 +88,9 @@ function face(mood, hair) {
   }
 }
 export function figure(c, you = false, mood = 'default') {
-  const shirt = you ? '#78FAAE' : c.shirt, skin = c.skin || '#E5BE9C', hair = c.hair || '#3B2A20';
-  return `<ellipse cx="0" cy="0" rx="15" ry="6" fill="rgba(0,0,0,.45)"/>${you ? '<ellipse cx="0" cy="0" rx="21" ry="9" fill="none" stroke="#78FAAE" stroke-width="2"/>' : ''}
+  if (you) return playerFigure();
+  const shirt = c.shirt, skin = c.skin || '#E5BE9C', hair = c.hair || '#3B2A20';
+  return `<ellipse cx="0" cy="0" rx="15" ry="6" fill="rgba(0,0,0,.45)"/>
     <g class="a-body"><rect x="-7" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/><rect x="1" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/>
     <path d="M-12 -22 Q-12 -46 0 -46 Q12 -46 12 -22 Z" fill="${shirt}"/><rect x="-15" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/><rect x="10" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/>
     <circle cx="0" cy="-55" r="10.5" fill="${skin}"/><path d="M-10.5 -56 Q-10 -68 0 -67 Q10 -68 10.5 -56 Q6 -61 0 -61 Q-6 -61 -10.5 -56Z" fill="${hair}"/>
@@ -120,7 +122,12 @@ function objectHot(id, label, zone, idx) {
 }
 
 // ---------------------------------------------------------------- run state + scoring
-function newRun() { return { node: null, meters: { ...S.p.res }, start: { ...S.p.res }, log: [], flags: [], comps: {}, inv: {}, inbox: [], moods: {}, phase: 'lines', reply: null, started: Date.now() }; }
+function newRun() {
+  return {
+    node: null, meters: { ...S.p.res }, start: { ...S.p.res }, officeSpent: S.p.officeSpent || 0,
+    log: [], flags: [], comps: {}, inv: {}, inbox: [], moods: {}, phase: 'lines', reply: null, started: Date.now(),
+  };
+}
 const choiceScore = c => Object.values(c.comp || {}).reduce((a, b) => a + b, 0) + Object.values(c.effects || {}).reduce((a, b) => a + b, 0) / 5;
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 function resolveNext(next, flags) {
@@ -496,7 +503,7 @@ function play(el, s) {
   // ------------------------------------------------------------ side panel
   function lineHtml(l) {
     if (l.speaker === 'narrator') return `<div class="line narrator"><div class="say">${esc(L(l.text))}</div></div>`;
-    if (l.speaker === 'you') return `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(L(l.text))}</div></div>`;
+    if (l.speaker === 'you') return `<div class="line you"><div class="who"><svg viewBox="-30 -82 60 88" width="36" height="40" aria-hidden="true">${playerFigure({ player: false })}</svg></div><div class="say"><b>${t('you')}</b>${esc(L(l.text))}</div></div>`;
     const c = s.characters[l.speaker] || { name: l.speaker };
     return `<div class="line"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure(c, false, shownMoods[l.speaker])}</svg></div><div class="say"><b>${esc(c.name)} · <span style="color:var(--text-2);font-weight:500">${esc(L(c.role))}</span></b>${esc(L(l.text))}</div></div>`;
   }
@@ -511,7 +518,7 @@ function play(el, s) {
     if (run.reply) {
       html += run.reply.timedOut
         ? `<div class="line narrator"><div class="say">${esc(t('simTimedOut'))}</div></div>`
-        : `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
+        : `<div class="line you"><div class="who"><svg viewBox="-30 -82 60 88" width="36" height="40" aria-hidden="true">${playerFigure({ player: false })}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
       html += (run.reply.lines || []).filter(l => lineVisible(l, run.flags)).map(lineHtml).join('');
       if (run.reply.effects) html += `<div class="row wrap" style="gap:6px;justify-content:flex-end">${Object.entries(run.reply.effects).filter(([, v]) => v).map(([k, v]) => resChip(k, v)).join('')}</div>`;
     }
@@ -621,7 +628,7 @@ function play(el, s) {
   }
   function finish() {
     stopTimer();
-    const result = analyse(s, run);
+    const result = { ...analyse(s, run), officeSpent: run.officeSpent || 0 };
     const reward = completeSim(s, result);
     sessionStorage.setItem('lq.reward', JSON.stringify(reward));
     go(`#/sim/${s.id}/review`);

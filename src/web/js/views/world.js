@@ -6,30 +6,12 @@ import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, $$, modal, toast, mentorAvatar, gainChips, resChip, resBar, rewardOverlay, landscape, reqTitle, nextGainChips } from '../ui.js';
 import { go, setViewMode, openNotifications, refreshChrome } from '../app.js';
+import { characterState, playerFigure, watchCharacter } from '../character.js';
+import { officeState, watchOffice } from '../office.js';
+import { isoPoint as I, pointList as P, raise as up, box as B, rightWall as RW, leftWall as LW, room,
+  floorPattern, officeArt, officeEquipment, officeSvgId } from '../office-art.js';
 import { figure } from './sim.js';
 import { openTasks, taskCard, openTask, timeLeft, onTasksChange } from '../tasks.js';
-
-// ---------------------------------------------------------------- iso helpers (9×9 room)
-const I = (x, y) => [500 + (x - y) * 46, 168 + (x + y) * 23];
-const P = pts => pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-const up = (p, h) => [p[0], p[1] - h];
-function B(x, y, w, d, h, top, left, right) {
-  const a = I(x, y), b = I(x + w, y), c = I(x + w, y + d), e = I(x, y + d);
-  return `<polygon points="${P([e, c, up(c, h), up(e, h)])}" fill="${left}"/><polygon points="${P([b, c, up(c, h), up(b, h)])}" fill="${right}"/><polygon points="${P([up(a, h), up(b, h), up(c, h), up(e, h)])}" fill="${top}"/>`;
-}
-/** Quad on the right wall (y = 0) or left wall (x = 0). */
-const RW = (x0, x1, h0, h1) => P([up(I(x0, 0), h0), up(I(x1, 0), h0), up(I(x1, 0), h1), up(I(x0, 0), h1)]);
-const LW = (y0, y1, h0, h1) => P([up(I(0, y0), h0), up(I(0, y1), h0), up(I(0, y1), h1), up(I(0, y0), h1)]);
-
-function room({ wallL, wallR, floor, floorPattern }) {
-  const f = [I(0, 0), I(9, 0), I(9, 9), I(0, 9)];
-  return `${floorPattern || ''}
-    <polygon points="${P([I(0, 9), I(0, 0), up(I(0, 0), 175), up(I(0, 9), 175)])}" fill="${wallL}"/>
-    <polygon points="${P([I(0, 0), I(9, 0), up(I(9, 0), 175), up(I(0, 0), 175)])}" fill="${wallR}"/>
-    <polygon points="${P([up(I(0, 9), 175), up(I(0, 0), 175), up(I(9, 0), 175), up(I(9, 0), 183), up(I(0, 0), 183), up(I(0, 9), 183)])}" fill="#1F7A5A"/>
-    <polygon points="${P(f)}" fill="${floor}"/>
-    <polyline points="${P([I(0, 9), I(0, 0), I(9, 0)])}" fill="none" stroke="#2C9A73" stroke-width="7"/>`;
-}
 
 function hot(id, label, inner, { badge = '', glow = false, tour = '' } = {}) {
   return `<g class="hot-obj ${glow ? 'glow' : ''}" data-obj="${id}" tabindex="0" role="button" aria-label="${esc(label)}" ${tour ? `data-tour="${tour}"` : ''}><title>${esc(label)}</title>${inner}${badge}</g>`;
@@ -45,53 +27,53 @@ function person(c, [x, y], { you = false, mark = '', id = '', faded = false } = 
   const [px, py] = I(x, y);
   const name = you ? t('you') : c.name;
   const w = name.length * 7.4 + 16;
-  const body = `<g transform="translate(${px} ${py})" ${faded ? 'opacity=".55"' : ''}>${id ? '<rect x="-30" y="-130" width="60" height="140" rx="20" fill="transparent"/>' : ''}<g transform="scale(1.45)">${figure(c, you)}</g>
+  const body = `<g transform="translate(${px} ${py})" ${faded ? 'opacity=".55"' : ''}>${id ? '<rect x="-30" y="-130" width="60" height="140" rx="20" fill="transparent"/>' : ''}<g transform="scale(1.45)" ${you ? 'data-player-figure' : ''}>${figure(c, you)}</g>
     <g transform="translate(0 -118)"><rect x="${-w / 2}" y="-11" width="${w}" height="20" rx="10" fill="rgba(10,44,35,.85)" ${you ? 'stroke="#78FAAE"' : ''}/><text y="4" text-anchor="middle" font-size="12" font-weight="650" fill="#F7F8F2">${esc(name)}</text></g>
     ${mark ? bubble(w / 2 + 14, -118, mark, mark === '✓' ? '#78FAAE' : '#F5C76B') : ''}</g>`;
   return id ? hot(id, `${name}${c.role ? ', ' + L(c.role) : ''}`, body) : body;
 }
 
 // ---------------------------------------------------------------- office scene
-function officeSvg() {
-  const nxt = nextStep();
-  const tasks = openTasks().length;
-  const streak = streakNow();
-  const tgt = targetSim();
-  const wood = `<defs><pattern id="wfloor" width="46" height="23" patternUnits="userSpaceOnUse" patternTransform="translate(500 168)"><rect width="46" height="23" fill="#CDA97E"/><path d="M0 0 L46 23" stroke="#B88F63" stroke-width="1.2"/><path d="M23 0 L46 11.5" stroke="#B88F63" stroke-width=".6"/></pattern>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8FF"/><stop offset="1" stop-color="#DDF4FF"/></linearGradient></defs>`;
+export function officeSvg(equipped, { preview = false } = {}) {
+  const gear = officeEquipment(S.data.office, equipped);
+  const nxt = preview ? null : nextStep();
+  const tasks = preview ? 0 : openTasks().length;
+  const streak = preview ? 0 : streakNow();
+  const tgt = preview ? null : targetSim();
+  const action = preview ? (_id, _label, inner) => inner : hot;
+  const art = slot => officeArt(slot, gear[slot]);
+  const id = officeSvgId();
+  const sky = id + '-sky';
+  const floor = id + '-floor';
   const desk = I(4.6, 3.9);
-  const books = ['#FF9A85', '#F5C76B', '#7CC8FF', '#78FAAE', '#C9A7FF', '#FF9A85', '#7CC8FF', '#F5C76B'].map((c, i) => {
-    const y0 = 1.1 + i * 0.22; return `<polygon points="${P([up(I(0.85, y0), 18 + (i % 3) * 36), up(I(0.85, y0 + 0.18), 18 + (i % 3) * 36), up(I(0.85, y0 + 0.18), 46 + (i % 3) * 36 + (i % 2) * 4), up(I(0.85, y0), 46 + (i % 3) * 36 + (i % 2) * 4)])}" fill="${c}"/>`;
-  }).join('');
-  return `<svg class="world-svg" viewBox="40 -20 920 640" role="application" aria-label="${t('officeAriaWorld')}">${wood}
-    ${room({ wallL: '#EFE6D2', wallR: '#F8F1E2', floor: 'url(#wfloor)' })}
-    <polygon points="${P([I(2.4, 5.2), I(7.4, 5.2), I(7.4, 8.4), I(2.4, 8.4)])}" fill="#78FAAE" opacity=".35"/><polygon points="${P([I(2.8, 5.6), I(7, 5.6), I(7, 8), I(2.8, 8)])}" fill="none" stroke="#FFF6E5" stroke-width="2" opacity=".6"/>
-    <polygon points="${RW(0.9, 3.4, 58, 150)}" fill="url(#sky)" stroke="#2C9A73" stroke-width="5"/><polygon points="${RW(0.9, 3.4, 58, 80)}" fill="#4DC495"/><circle cx="${up(I(2.7, 0), 125)[0]}" cy="${up(I(2.7, 0), 125)[1]}" r="10" fill="#F5C76B"/>
-    ${hot('whiteboard', t('obj_whiteboard'), `<polygon points="${RW(3.9, 6.6, 50, 140)}" fill="#FFFFFF" stroke="#86AA9B" stroke-width="4"/>
+
+  return `<svg class="world-svg${preview ? ' office-preview-svg' : ''}" viewBox="40 -20 920 640" ${preview ? 'aria-hidden="true" focusable="false"' : `role="application" aria-label="${t('officeAriaWorld')}"`}>
+    <defs>${floorPattern(gear.floor, floor)}<linearGradient id="${sky}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8FF"/><stop offset="1" stop-color="#DDF4FF"/></linearGradient></defs>
+    ${room({ wallL: '#EFE6D2', wallR: '#F8F1E2', floor: `url(#${floor})`, walls: gear.walls, floorItem: gear.floor })}
+    <polygon points="${P([I(2.4, 5.2), I(7.4, 5.2), I(7.4, 8.4), I(2.4, 8.4)])}" fill="#78FAAE" opacity=".29"/><polygon points="${P([I(2.8, 5.6), I(7, 5.6), I(7, 8), I(2.8, 8)])}" fill="none" stroke="#FFF6E5" stroke-width="2" opacity=".6"/>
+    <polygon points="${RW(0.9, 3.4, 58, 150)}" fill="url(#${sky})" stroke="#2C9A73" stroke-width="5"/><polygon points="${RW(0.9, 3.4, 58, 80)}" fill="#4DC495"/><circle cx="${up(I(2.7, 0), 125)[0]}" cy="${up(I(2.7, 0), 125)[1]}" r="10" fill="#F5C76B"/>
+    ${action('whiteboard', t('obj_whiteboard'), `<polygon points="${RW(3.9, 6.6, 50, 140)}" fill="#FFFFFF" stroke="#86AA9B" stroke-width="4"/>
       <polyline points="${P([up(I(4.3, 0), 80), up(I(4.9, 0), 102), up(I(5.4, 0), 92), up(I(6.1, 0), 122)])}" fill="none" stroke="#2C9A73" stroke-width="3"/>
-      <polygon points="${RW(4.3, 5.6, 118, 128)}" fill="#F5C76B"/><polygon points="${RW(5.9, 6.3, 60, 70)}" fill="#FF9A85"/>`, { tour: 'whiteboard', glow: !!(nxt && nxt.kind === 'sim'), badge: tgt ? bubble(up(I(6.4, 0), 150)[0], up(I(6.4, 0), 150)[1], '🎮') : '' })}
-    ${hot('door', t('obj_door'), `<polygon points="${RW(7.15, 8.55, 0, 138)}" fill="#B07A4F" stroke="#7a5a3a" stroke-width="4"/><polygon points="${RW(7.35, 8.35, 70, 125)}" fill="#C98F5F"/><circle cx="${up(I(8.25, 0), 62)[0]}" cy="${up(I(8.25, 0), 62)[1]}" r="4.5" fill="#F5C76B"/>
-      <polygon points="${RW(7.4, 8.3, 146, 168)}" fill="#1F7A5A"/>`, { tour: 'door', badge: bubble(up(I(7.85, 0), 192)[0], up(I(7.85, 0), 192)[1], '☕', '#78FAAE') })}
-    ${hot('bookshelf', t('obj_bookshelf'), `${B(0.12, 1.0, 0.75, 2.0, 128, '#8A5D3B', '#7a5232', '#9C6A45')}${books}
-      <polygon points="${P([up(I(0.86, 1), 64), up(I(0.86, 3), 64), up(I(0.86, 3), 68), up(I(0.86, 1), 68)])}" fill="#6B4528"/><polygon points="${P([up(I(0.86, 1), 100), up(I(0.86, 3), 100), up(I(0.86, 3), 104), up(I(0.86, 1), 104)])}" fill="#6B4528"/>`, { tour: 'bookshelf' })}
-    ${hot('trophies', t('obj_trophies'), `<polygon points="${LW(3.9, 5.9, 82, 90)}" fill="#9C6A45"/>
-      ${[4.3, 4.9, 5.5].map((y, i) => { const p = up(I(0, y), 90); return `<g transform="translate(${p[0] - 4} ${p[1] + 4})"><path d="M-7 -20h14v6a7 7 0 01-14 0z" fill="${i === 1 ? '#C9D3DB' : '#F5C76B'}"/><rect x="-2" y="-8" width="4" height="6" fill="#F5C76B"/><rect x="-6" y="-3" width="12" height="3" rx="1" fill="#7a5a3a"/></g>`; }).join('')}`, { tour: 'trophies' })}
-    ${hot('calendar', t('obj_calendar', { n: streak }), `<polygon points="${LW(6.3, 7.6, 70, 140)}" fill="#FFFFFF" stroke="#86AA9B" stroke-width="3"/><polygon points="${LW(6.3, 7.6, 122, 140)}" fill="#FF9A85"/>
-      <text x="${up(I(0, 6.95), 92)[0]}" y="${up(I(0, 6.95), 92)[1]}" text-anchor="middle" font-size="20" font-weight="900" fill="#0E3A2F">🔥${streak}</text>`, { tour: 'calendar' })}
-    ${B(3.2, 3.4, 2.9, 1.3, 30, '#F6E7CF', '#D9C3A0', '#C4A97F')}
-    ${B(3.35, 4.6, 0.12, 0.12, 0, '#000', '#000', '#000')}
-    ${hot('computer', t('obj_computer'), `<g transform="translate(${desk[0]} ${desk[1] - 30})"><rect x="-6" y="-14" width="12" height="16" fill="#86AA9B"/><rect x="-26" y="2" width="52" height="7" rx="3" fill="#86AA9B"/>
-      <rect x="-58" y="-80" width="116" height="70" rx="9" fill="#0E3A2F" stroke="#FFF6E5" stroke-width="3"/><rect x="-50" y="-72" width="100" height="54" rx="5" fill="#78FAAE" class="screen-glow"/>
-      <rect x="-42" y="-64" width="36" height="6" rx="3" fill="#0E3A2F" opacity=".6"/><rect x="-42" y="-52" width="70" height="5" rx="2.5" fill="#0E3A2F" opacity=".35"/><rect x="-42" y="-42" width="56" height="5" rx="2.5" fill="#0E3A2F" opacity=".35"/>
-      <circle cx="34" cy="-36" r="9" fill="#F5C76B"/><path d="M31 -36l3 3 5-6" stroke="#0E3A2F" stroke-width="2" fill="none"/>
-      <path d="M-30 18 L30 18 L40 26 L-20 26z" fill="#E9E2D0" stroke="#C4A97F"/></g>`,
-      { tour: 'computer', glow: !!(nxt && nxt.kind === 'mission'), badge: nxt ? bubble(desk[0] + 62, desk[1] - 118, '!') : '' })}
-    ${hot('inbox', t('obj_inbox', { n: tasks }), (() => { const p = I(3.7, 3.7); return `<g transform="translate(${p[0]} ${p[1] - 34})"><path d="M-22 0 L0 -11 L22 0 L0 11z" fill="#C4A97F"/><path d="M-22 0 L0 11 L22 0 L22 7 L0 18 L-22 7z" fill="#A98B5F"/><rect x="-12" y="-14" width="22" height="14" rx="2" fill="#FFFFFF" transform="skewY(-10)"/></g>${tasks ? bubble(p[0] + 18, p[1] - 70, String(tasks), '#FF9A85') : ''}`; })(), { tour: 'inbox' })}
-    ${hot('mentor', t('obj_mentor'), (() => { const p = I(5.85, 3.6); return `<g transform="translate(${p[0] - 24} ${p[1] - 86})">${mentorAvatar(48, { bob: true }).replace('<svg', '<svg x="0" y="0"')}</g>`; })(), { tour: 'mentor' })}
-    ${(() => { const p = I(5.5, 4.4); return `<g transform="translate(${p[0]} ${p[1] - 34})"><rect x="-6" y="-12" width="12" height="13" rx="3" fill="#FFFFFF" stroke="#C4A97F"/><path d="M6 -8a4 4 0 010 6" stroke="#C4A97F" fill="none" stroke-width="2"/></g>`; })()}
-    ${B(4.3, 5.2, 0.9, 0.9, 18, '#2C9A73', '#1F7A5A', '#1C6B51')}
+      <polygon points="${RW(4.3, 5.6, 118, 128)}" fill="#F5C76B"/><polygon points="${RW(5.9, 6.3, 60, 70)}" fill="#FF9A85"/>`, { tour: 'whiteboard', glow: nxt?.kind === 'sim', badge: tgt ? bubble(...up(I(6.4, 0), 150), '🎮') : '' })}
+    ${action('door', t('obj_door'), `<polygon points="${RW(7.15, 8.55, 0, 138)}" fill="#B07A4F" stroke="#7a5a3a" stroke-width="4"/><polygon points="${RW(7.35, 8.35, 70, 125)}" fill="#C98F5F"/><circle cx="${up(I(8.25, 0), 62)[0]}" cy="${up(I(8.25, 0), 62)[1]}" r="4.5" fill="#F5C76B"/>
+      <polygon points="${RW(7.4, 8.3, 146, 168)}" fill="#1F7A5A"/>`, { tour: 'door', badge: preview ? '' : bubble(...up(I(7.85, 0), 192), '☕', '#78FAAE') })}
+    ${action('bookshelf', t('obj_bookshelf'), art('shelves'), { tour: 'bookshelf' })}
+    ${art('decor')}
+    ${action('trophies', t('obj_trophies'), `<polygon points="${LW(3.9, 5.9, 69, 77)}" fill="#9C6A45"/>
+      ${[4.3, 4.9, 5.5].map((y, i) => { const p = up(I(0, y), 77); return `<g transform="translate(${p[0] - 4} ${p[1] + 4})"><path d="M-7 -20h14v6a7 7 0 01-14 0z" fill="${i === 1 ? '#C9D3DB' : '#F5C76B'}"/><rect x="-2" y="-8" width="4" height="6" rx="1" fill="#F5C76B"/><rect x="-6" y="-3" width="12" height="4" rx="1" fill="#7a5a3a"/></g>`; }).join('')}`, { tour: 'trophies' })}
+    ${action('calendar', t('obj_calendar', { n: streak }), `<polygon points="${LW(6.3, 7.6, 70, 140)}" fill="#FFFFFF" stroke="#86AA9B" stroke-width="3"/><polygon points="${LW(6.3, 7.6, 122, 140)}" fill="#FF9A85"/>
+      <text x="${up(I(0, 6.95), 92)[0]}" y="${up(I(0, 6.95), 92)[1]}" text-anchor="middle" font-size="12" font-weight="650" fill="#325648">🔥${streak}</text>`, { tour: 'calendar' })}
+    ${gear.lighting?.style === 'task' ? '' : art('lighting')}
+    ${art('desk')}
+    ${action('computer', t('obj_computer'), art('monitor') + art('computer'),
+      { tour: 'computer', glow: nxt?.kind === 'mission', badge: nxt ? bubble(desk[0] + 58, desk[1] - 118, '!') : '' })}
+    ${gear.lighting?.style === 'task' ? art('lighting') : ''}
+    ${action('inbox', t('obj_inbox', { n: tasks }), (() => { const p = I(3.7, 3.7); return `<g transform="translate(${p[0]} ${p[1] - 34})"><path d="M-22 0 L0 -11 L22 0 L0 11z" fill="#C4A97F"/><path d="M-22 0 L0 11 L22 0 L22 7 L0 18 L-22 7z" fill="#A98B5F"/><rect x="-12" y="-14" width="22" height="14" rx="2" fill="#FFFFFF" transform="skewY(-10)"/></g>${tasks ? bubble(p[0] + 18, p[1] - 70, String(tasks), '#FF9A85') : ''}`; })(), { tour: 'inbox' })}
+    ${action('mentor', t('obj_mentor'), (() => { const p = I(6.85, 4); return `<g transform="translate(${p[0] - 21} ${p[1] - 67})">${mentorAvatar(42, { bob: !preview })}</g>`; })(), { tour: 'mentor' })}
+    ${art('chair')}
     ${person({ name: '' }, [2.5, 4.9], { you: true })}
-    ${[[8.3, 8.3], [0.7, 8.2]].map(([x, y]) => { const p = I(x, y); return `<g transform="translate(${p[0]} ${p[1]})"><path d="M-14 0h28l-5 -24h-18z" fill="#D9825B"/><circle cy="-38" r="20" fill="#2C9A73"/><circle cx="-12" cy="-30" r="13" fill="#4DC495"/><circle cx="11" cy="-50" r="12" fill="#78FAAE"/></g>`; }).join('')}
+    ${art('sofa')}
+    ${art('plants')}
   </svg>`;
 }
 
@@ -122,6 +104,7 @@ function rollPopQuiz() {
 
 function kitchenSvg() {
   const enc = todaysEncounters();
+  const seating = officeEquipment(S.data.office, officeState().equipped).sofa;
   const tiles = `<defs><pattern id="ktile" width="92" height="46" patternUnits="userSpaceOnUse" patternTransform="translate(500 168)"><rect width="92" height="46" fill="#F3EEE2"/><path d="M0 23 L46 0 L92 23 L46 46z" fill="#E3EFE6"/></pattern>
     <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8FF"/><stop offset="1" stop-color="#DDF4FF"/></linearGradient></defs>`;
   const coffee = I(1.75, 0.5);
@@ -138,6 +121,7 @@ function kitchenSvg() {
     ${B(3.5, 3.7, 2.2, 1.4, 26, '#F6E7CF', '#D9C3A0', '#C4A97F')}
     ${[[3.2, 4.1], [3.2, 4.8], [5.9, 4.1], [5.9, 4.8]].map(([x, y]) => B(x, y, 0.4, 0.4, 16, '#FF9A85', '#E07F6B', '#C96B58')).join('')}
     ${(() => { const p = I(4.6, 4.3); return `<g transform="translate(${p[0]} ${p[1] - 30})"><ellipse rx="16" ry="7" fill="#FFFFFF"/><circle cx="-5" cy="-5" r="5" fill="#FF9A85"/><circle cx="5" cy="-6" r="5" fill="#F5C76B"/><circle cy="-10" r="5" fill="#78FAAE"/></g>`; })()}
+    <g transform="translate(24 2)">${officeArt('sofa', seating)}</g>
     ${enc.map((e, i) => person(e.who, SPOTS[i], { id: 'enc:' + e.id, mark: S.p.encounters[e.id] === today() ? '✓' : '!', faded: S.p.encounters[e.id] === today() })).join('')}
     ${popEvent ? hot('popquiz', t('popQuiz'), (() => { const p = I(1.3, 5.2); return `<g transform="translate(${p[0] - 34} ${p[1] - 74})">${mentorAvatar(68, { bob: true }).replace('<svg', '<svg x="0" y="0"')}</g>${bubble(p[0] + 26, p[1] - 80, '?')}`; })()) : ''}
     ${person({ name: '' }, [4.6, 7.4], { you: true })}
@@ -206,6 +190,9 @@ function computerModal() {
     ['mentor', '#/mentor', 'assistant', t('nav_mentor'), '#B9F5CF'],
     ['leaderboard', '#/leaderboard', 'trophy', t('nav_leaderboard'), '#F5C76B'],
     ['achievements', '#/achievements', 'star', t('nav_achievements'), '#C9A7FF'],
+    ['wardrobe', '#/wardrobe', 'hanger', t('nav_wardrobe'), '#B9F5CF'],
+    ['furniture', '#/office-furniture', 'edit', t('officeFurnitureShort'), '#B9F5CF'],
+    ['company', '#/company', 'building', t('nav_company'), '#F5C76B'],
     ['dashboard', '#/dashboard', 'layers', t('menuView'), '#9FD8FF'],
   ];
   const m = modal(`<div class="desktop"><div class="desktop-screen">${landscape('desk-illus')}
@@ -267,8 +254,13 @@ export function render(el, { name }) {
     el.innerHTML = `<div class="world ${open ? 'panel-open' : ''}">
       <section class="world-scene">
         <div class="world-hud"><div class="loc-chip">${icon(kitchen ? 'chat' : 'building', 'sm')} <b>${kitchen ? t('commonSpace') : t('yourOffice')}</b></div>
-          <div class="row" style="gap:6px">${open ? '' : `<button class="btn sm primary" data-act="panel-open" data-tour="panel">${icon('clipboard', 'sm')} ${t('yourWork')}${openTasks().length ? ` <span class="count-inline">${openTasks().length}</span>` : ''}</button>`}</div></div>
-        <div class="world-stage">${kitchen ? kitchenSvg() : officeSvg()}</div>
+          <div class="row wrap" style="gap:6px">
+            <a class="btn sm company-link" href="#/company${kitchen ? '?area=facilities' : ''}">${icon('building', 'sm')} ${t('nav_company')}</a>
+            ${kitchen ? '' : `<a class="btn sm office-appearance-link" href="#/office-furniture">${icon('edit', 'sm')} ${t('officeFurnitureShort')}</a>`}
+            <a class="btn sm office-wardrobe" href="#/wardrobe">${icon('hanger', 'sm')} ${t(characterState().customized ? 'nav_wardrobe' : 'characterCustomize')}</a>
+            ${open ? '' : `<button class="btn sm primary" data-act="panel-open" data-tour="panel">${icon('clipboard', 'sm')} ${t('yourWork')}${openTasks().length ? ` <span class="count-inline">${openTasks().length}</span>` : ''}</button>`}
+          </div></div>
+        <div class="world-stage">${kitchen ? kitchenSvg() : officeSvg(officeState().personalEquipped)}</div>
         <div class="world-hint">${icon('info', 'sm')} ${kitchen ? t('kitchenHint') : t('officeHint')}</div>
       </section>
       ${open ? `<aside class="world-panel" data-tour="panel" aria-label="${t('yourWork')}">${panelHtml()}</aside>` : ''}
@@ -311,8 +303,18 @@ export function render(el, { name }) {
   draw();
   if (kitchen && popEvent) setTimeout(() => toast(t('popQuizToast')), 600);
   const off = onTasksChange(draw);
+  const offOffice = watchOffice((_, { equipmentChanged, personalEquipmentChanged }) => {
+    if (kitchen ? equipmentChanged : personalEquipmentChanged) draw();
+  });
+  const offCharacter = watchCharacter((state, { appearanceChanged }) => {
+    if (!appearanceChanged) return;
+    const player = $('[data-player-figure]', el);
+    if (player) player.innerHTML = playerFigure();
+    const link = $('.office-wardrobe', el);
+    if (link) link.innerHTML = `${icon('hanger', 'sm')} ${t(state.customized ? 'nav_wardrobe' : 'characterCustomize')}`;
+  });
   const onChrome = () => { const p = $('.world-panel', el); if (p) { p.innerHTML = panelHtml(); bindPanel(); if (lbCache) { const b = $('#wp-lb', el); if (b) b.innerHTML = leaderRows(lbCache.week, 5); } } };
   document.addEventListener('lq:chrome', onChrome);
-  return () => { off(); document.removeEventListener('lq:chrome', onChrome); };
+  return () => { off(); offOffice(); offCharacter(); document.removeEventListener('lq:chrome', onChrome); };
 }
 void xpFor; void mission;

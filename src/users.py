@@ -13,6 +13,8 @@ import time
 import unicodedata
 from datetime import datetime, timezone
 
+import character
+import office
 import store
 
 MAX_PROGRESS_BYTES = 600_000
@@ -68,18 +70,71 @@ class Users:
                 return u
         return None
 
-    def save_progress(self, u: dict, progress: dict) -> bool:
+    def save_progress(self, u: dict, progress: dict) -> dict | None:
         raw = json.dumps(progress, ensure_ascii=False)
         if len(raw) > MAX_PROGRESS_BYTES:
-            return False
+            return None
+        progress = {k: v for k, v in progress.items() if k not in ("character", "office")}
         with store._lock:
+            previous = u.get("progress") or {}
+            old_at = character.number(previous.get("savedAt"))
+            new_at = character.number(progress.get("savedAt"))
+            if old_at > 0 and 0 < new_at < old_at:
+                view, changed = self._character(u)
+                if changed:
+                    self.st._save()
+                return view
+            settings = self.st.settings()
+            office.apply_purchase_spend(progress, u, settings)
+            existing_office = u.get("office") or {}
+            updated_office = office.reconcile_personal(u, settings, office.catalog(), progress=progress)
+            balance_changed = office.balance(previous, settings) != office.balance(progress, settings)
+            demo_changed = bool(previous.get("demoMode")) != bool(progress.get("demoMode"))
+            if updated_office == existing_office and (balance_changed or demo_changed):
+                updated_office["revision"] = existing_office.get("revision", 0) + 1
+            u["office"] = updated_office
+            view, _ = self._character(u, progress=progress)
             u["progress"] = progress
             u["lastSeen"] = _now()
-            name = (progress.get("profile") or {}).get("name")
+            profile = progress.get("profile")
+            name = profile.get("name") if isinstance(profile, dict) else None
             if name:
                 u["name"] = str(name)[:40]
             self.st._save()
-        return True
+        return view
+
+    def _character(self, u: dict, **kwargs) -> tuple[dict, bool]:
+        record, view = character.reconcile(u, self.st.settings(), character.catalog(), **kwargs)
+        changed = record != u.get("character")
+        if changed:
+            u["character"] = record
+        return view, changed
+
+    def character_for(self, u: dict, patch: dict | None = None) -> dict:
+        with store._lock:
+            view, changed = self._character(u, patch=patch)
+            if changed:
+                self.st._save()
+            return view
+
+    def office_for(self, u: dict, patch: dict | None = None) -> dict:
+        with store._lock:
+            config = office.catalog()
+            settings = self.st.settings()
+            updated_office = office.reconcile_personal(u, settings, config)
+            updates = {"office": updated_office} if updated_office != u.get("office") else {}
+            if patch is not None:
+                updates.update(office.change({**u, **updates}, settings, config, patch))
+            if updates:
+                before = u.copy()
+                u.update(updates)
+                try:
+                    self.st._save()
+                except OSError:
+                    u.clear()
+                    u.update(before)
+                    raise
+            return office.snapshot(u, settings, config)
 
     # ---------------------------------------------------------------- stats
     def stats(self, u: dict, settings: dict) -> dict:
@@ -87,11 +142,7 @@ class Users:
         xp = int(p.get("xp") or 0)
         week_start = _now() - 7 * 86400
         week = sum(int(e.get("xp", 0)) for e in p.get("xpLog") or [] if e.get("at", 0) / 1000 >= week_start)
-        lv = settings.get("levels", {})
-        a, b, mx = lv.get("a", 5), lv.get("b", 25), lv.get("max", 20)
-        level = 1
-        while level < mx and xp >= round(a * level ** 2 + b * level):
-            level += 1
+        level = character.level_of(xp, settings)
         streak = (p.get("streak") or {}).get("count", 0)
         quick = sum(1 for c in (p.get("completed") or {}).values() if c.get("quick"))
         res = p.get("res") or {}
@@ -188,10 +239,12 @@ class Users:
             p = u.get("progress")
             if p is not None:  # update the stored copy too, so admin views and other devices see it at once
                 if level:
-                    p["xp"] = round(lv.get("a", 5) * (level - 1) ** 2 + lv.get("b", 25) * (level - 1))
+                    u["office"] = office.reconcile_personal(u, settings, office.catalog(), granted_level=level)
+                    p["xp"] = character.xp_for_level(level, settings)
                 if depth:
                     p["depthOverride"] = depth
                 p.setdefault("appliedGrants", {})[g["id"]] = _now() * 1000
+                self._character(u, granted_level=level)
             self.st._save()
         return g
 

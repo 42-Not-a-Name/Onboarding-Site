@@ -10,6 +10,8 @@ const P = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   bell: '<path d="M6 16V11a6 6 0 1112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  hanger: '<path d="M9.8 7a2.2 2.2 0 114.4 0c0 1.5-2.2 1.8-2.2 3.2v1.2l8.4 4.8A1.5 1.5 0 0119.7 19H4.3a1.5 1.5 0 01-.7-2.8l8.4-4.8"/>',
+  officeTools: '<rect x="3" y="4" width="18" height="11" rx="2"/><path d="M12 15v5M7 20h10M7 8h4M7 11h7M17 8v3"/>',
   book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
   pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
