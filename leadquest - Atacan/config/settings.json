@@ -1,0 +1,377 @@
+{
+  "app": {
+    "name": "LeadQuest",
+    "defaultLanguage": "en",
+    "languages": [
+      "en",
+      "cs"
+    ]
+  },
+  "xp": {
+    "article": 25,
+    "video": 30,
+    "audio": 30,
+    "quiz": 50,
+    "reflection": 40,
+    "discovery": 40,
+    "ai": 40,
+    "real": 100,
+    "simulation": 200,
+    "quizPerfectBonus": 10
+  },
+  "levels": {
+    "comment": "XP needed for level n = a*(n-1)^2 + b*(n-1)",
+    "a": 5,
+    "b": 25,
+    "max": 20,
+    "ranks": [
+      {
+        "level": 1,
+        "title": {
+          "en": "New Leader",
+          "cs": "Nový lídr"
+        }
+      },
+      {
+        "level": 5,
+        "title": {
+          "en": "Team Navigator",
+          "cs": "Navigátor týmu"
+        }
+      },
+      {
+        "level": 10,
+        "title": {
+          "en": "People Developer",
+          "cs": "Rozvojář lidí"
+        }
+      },
+      {
+        "level": 15,
+        "title": {
+          "en": "Strategic Leader",
+          "cs": "Strategický lídr"
+        }
+      },
+      {
+        "level": 20,
+        "title": {
+          "en": "Leadership Master",
+          "cs": "Mistr leadershipu"
+        }
+      }
+    ]
+  },
+  "competencies": [
+    {
+      "id": "communication",
+      "label": {
+        "en": "Communication",
+        "cs": "Komunikace"
+      },
+      "lessons": [
+        "tm-ai-rehearse",
+        "co-contacts"
+      ]
+    },
+    {
+      "id": "empathy",
+      "label": {
+        "en": "Empathy",
+        "cs": "Empatie"
+      },
+      "lessons": [
+        "cu-christmas-audio",
+        "dv-team-manual"
+      ]
+    },
+    {
+      "id": "decision",
+      "label": {
+        "en": "Decision-making",
+        "cs": "Rozhodování"
+      },
+      "lessons": [
+        "tr-first-90",
+        "hr-find-policy"
+      ]
+    },
+    {
+      "id": "problem",
+      "label": {
+        "en": "Problem-solving",
+        "cs": "Řešení problémů"
+      },
+      "lessons": [
+        "tm-conflict-video",
+        "tm-role"
+      ]
+    },
+    {
+      "id": "conflict",
+      "label": {
+        "en": "Conflict management",
+        "cs": "Řízení konfliktů"
+      },
+      "lessons": [
+        "tm-conflict-video",
+        "tm-quiz"
+      ]
+    },
+    {
+      "id": "strategic",
+      "label": {
+        "en": "Strategic thinking",
+        "cs": "Strategické myšlení"
+      },
+      "lessons": [
+        "st-summer-ws",
+        "fi-basics"
+      ]
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first-steps",
+      "icon": "spark",
+      "metric": "missions",
+      "gte": 1,
+      "title": {
+        "en": "First Steps",
+        "cs": "První kroky"
+      },
+      "desc": {
+        "en": "Complete your first mission.",
+        "cs": "Dokonči svou první misi."
+      }
+    },
+    {
+      "id": "bookworm",
+      "icon": "book",
+      "metric": "type:article",
+      "gte": 4,
+      "title": {
+        "en": "Well Read",
+        "cs": "Sečtělý"
+      },
+      "desc": {
+        "en": "Complete 4 articles.",
+        "cs": "Dokonči 4 články."
+      }
+    },
+    {
+      "id": "good-listener",
+      "icon": "headphones",
+      "metric": "type:audio",
+      "gte": 2,
+      "title": {
+        "en": "Good Listener",
+        "cs": "Dobrý posluchač"
+      },
+      "desc": {
+        "en": "Finish 2 audio lessons.",
+        "cs": "Dokonči 2 audio lekce."
+      }
+    },
+    {
+      "id": "quiz-ace",
+      "icon": "target",
+      "metric": "perfectQuizzes",
+      "gte": 1,
+      "title": {
+        "en": "Sharp Mind",
+        "cs": "Bystrá hlava"
+      },
+      "desc": {
+        "en": "Score 100 % in a quiz.",
+        "cs": "Získej 100 % v kvízu."
+      }
+    },
+    {
+      "id": "real-world",
+      "icon": "flag",
+      "metric": "type:real",
+      "gte": 1,
+      "title": {
+        "en": "Out in the Real World",
+        "cs": "Venku v reálném světě"
+      },
+      "desc": {
+        "en": "Complete your first real-life mission.",
+        "cs": "Splň první misi v reálném světě."
+      }
+    },
+    {
+      "id": "reflective",
+      "icon": "journal",
+      "metric": "type:reflection",
+      "gte": 3,
+      "title": {
+        "en": "Reflective Leader",
+        "cs": "Reflektující lídr"
+      },
+      "desc": {
+        "en": "Write 3 reflections.",
+        "cs": "Napiš 3 reflexe."
+      }
+    },
+    {
+      "id": "sim-first",
+      "icon": "controller",
+      "metric": "simsPassed",
+      "gte": 1,
+      "title": {
+        "en": "Into the Field",
+        "cs": "V terénu"
+      },
+      "desc": {
+        "en": "Pass your first workplace simulation.",
+        "cs": "Úspěšně dokonči první simulaci."
+      }
+    },
+    {
+      "id": "calm-pressure",
+      "icon": "shield",
+      "metric": "res:reputation",
+      "gte": 50,
+      "title": {
+        "en": "Trusted Leader",
+        "cs": "Důvěryhodný lídr"
+      },
+      "desc": {
+        "en": "Reach 50 % reputation.",
+        "cs": "Dosáhni 50 % reputace."
+      }
+    },
+    {
+      "id": "topic-master",
+      "icon": "hex",
+      "metric": "topicsMastered",
+      "gte": 1,
+      "title": {
+        "en": "Topic Mastered",
+        "cs": "Téma zvládnuto"
+      },
+      "desc": {
+        "en": "Complete every mission in a topic, side missions included.",
+        "cs": "Dokonči všechny mise tématu včetně vedlejších."
+      }
+    },
+    {
+      "id": "halfway",
+      "icon": "route",
+      "metric": "journeyPct",
+      "gte": 50,
+      "title": {
+        "en": "Halfway There",
+        "cs": "V polovině cesty"
+      },
+      "desc": {
+        "en": "Reach 50 % of the core journey.",
+        "cs": "Dosáhni 50 % hlavní cesty."
+      }
+    },
+    {
+      "id": "curious",
+      "icon": "assistant",
+      "metric": "mentorQuestions",
+      "gte": 3,
+      "title": {
+        "en": "Curious Mind",
+        "cs": "Zvídavá mysl"
+      },
+      "desc": {
+        "en": "Ask the AI Mentor 3 questions.",
+        "cs": "Polož AI mentorovi 3 otázky."
+      }
+    },
+    {
+      "id": "weekly-rhythm",
+      "icon": "calendar",
+      "metric": "activeWeeks",
+      "gte": 2,
+      "title": {
+        "en": "Steady Rhythm",
+        "cs": "Stálý rytmus"
+      },
+      "desc": {
+        "en": "Learn in 2 different weeks. No penalty for breaks.",
+        "cs": "Uč se ve 2 různých týdnech. Pauzy se netrestají."
+      }
+    },
+    {
+      "id": "budget-keeper",
+      "icon": "wallet",
+      "metric": "res:budget",
+      "gte": 50,
+      "title": {
+        "en": "Budget Keeper",
+        "cs": "Strážce rozpočtu"
+      },
+      "desc": {
+        "en": "Reach 50 % budget.",
+        "cs": "Dosáhni 50 % rozpočtu."
+      }
+    },
+    {
+      "id": "productive",
+      "icon": "trend",
+      "metric": "res:productivity",
+      "gte": 50,
+      "title": {
+        "en": "Well-Oiled Team",
+        "cs": "Sehraný tým"
+      },
+      "desc": {
+        "en": "Reach 50 % productivity.",
+        "cs": "Dosáhni 50 % produktivity."
+      }
+    },
+    {
+      "id": "deep-diver",
+      "icon": "layers",
+      "metric": "depth",
+      "gte": 3,
+      "title": {
+        "en": "Deep Diver",
+        "cs": "Hlubinný potápěč"
+      },
+      "desc": {
+        "en": "Unlock depth 3.",
+        "cs": "Odemkni hloubku 3."
+      }
+    },
+    {
+      "id": "leadership-master",
+      "icon": "crown",
+      "metric": "level",
+      "gte": 20,
+      "title": {
+        "en": "Leadership Master",
+        "cs": "Mistr leadershipu"
+      },
+      "desc": {
+        "en": "Reach level 20.",
+        "cs": "Dosáhni úrovně 20."
+      }
+    }
+  ],
+  "resources": {
+    "ids": [
+      "reputation",
+      "budget",
+      "productivity"
+    ],
+    "start": {
+      "reputation": 5,
+      "budget": 5,
+      "productivity": 5
+    },
+    "simFailPenalty": 0.1,
+    "colors": {
+      "reputation": "#FF9A85",
+      "budget": "#F5C76B",
+      "productivity": "#7CC8FF"
+    }
+  }
+}

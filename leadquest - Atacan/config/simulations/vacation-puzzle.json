@@ -1,0 +1,610 @@
+{
+  "id": "vacation-puzzle",
+  "topic": "hr",
+  "status": "published",
+  "minutes": 8,
+  "title": {
+    "en": "The January Vacation Puzzle",
+    "cs": "Lednový hlavolam s dovolenými"
+  },
+  "tagline": {
+    "en": "Eight people, one calendar, and a deadline at the end of January.",
+    "cs": "Osm lidí, jeden kalendář a termín na konci ledna."
+  },
+  "briefing": {
+    "en": "It's January and the vacation plan for your (fictional) team has to be approved in eAbsence by the end of the month and sent to the Unions. Requests collide, nobody wants on-call duty during the company-wide holiday, and a new colleague is unsure about her entitlement.",
+    "cs": "Je leden a plán dovolených tvého (smyšleného) týmu musí být do konce měsíce schválen v eAbsence a odeslán odborům. Žádosti se kříží, nikdo nechce pohotovost během celozávodní dovolené a nová kolegyně si není jistá svým nárokem."
+  },
+  "objectives": [
+    {
+      "en": "Apply the vacation rules correctly",
+      "cs": "Správně použít pravidla dovolené"
+    },
+    {
+      "en": "Balance operational needs with fairness",
+      "cs": "Vyvážit provozní potřeby a férovost"
+    },
+    {
+      "en": "Check the regulation instead of assuming",
+      "cs": "Ověřit směrnici místo domněnek"
+    }
+  ],
+  "pass": {
+    "requireAny": [
+      "checked_policy"
+    ],
+    "minNetChange": 0,
+    "hint": {
+      "en": "For special cases like Lucie's entitlement, check the regulation or HR instead of assuming – and don't end with fewer resources than you started with.",
+      "cs": "U zvláštních případů, jako je nárok Lucie, ověř směrnici nebo HR místo domněnek – a neskonči s menšími zdroji, než jsi začal/a."
+    }
+  },
+  "resources": [
+    "hr-vacation-video",
+    "hr-holiday-article",
+    "pol-working-hours",
+    "pol-collective",
+    "contact-hr-desk",
+    "tool-eabsence"
+  ],
+  "characters": {
+    "jana": {
+      "name": "Jana",
+      "role": {
+        "en": "Senior planner",
+        "cs": "Senior plánovačka"
+      },
+      "home": "team",
+      "shirt": "#A0526B",
+      "hair": "#C98B4B",
+      "skin": "#F1D0B5"
+    },
+    "tomas": {
+      "name": "Tomáš",
+      "role": {
+        "en": "Planning specialist",
+        "cs": "Plánovač"
+      },
+      "home": "team",
+      "shirt": "#3C6E9E",
+      "hair": "#3B2A20",
+      "skin": "#E8C4A2"
+    },
+    "petr": {
+      "name": "Petr",
+      "role": {
+        "en": "Team coordinator",
+        "cs": "Týmový koordinátor"
+      },
+      "home": "production",
+      "shirt": "#4E8F6A",
+      "hair": "#1F1F1F",
+      "skin": "#D9A982"
+    },
+    "lucie": {
+      "name": "Lucie",
+      "role": {
+        "en": "New colleague (joined in October)",
+        "cs": "Nová kolegyně (od října)"
+      },
+      "home": "team",
+      "shirt": "#C2853A",
+      "hair": "#2A1A12",
+      "skin": "#C99872"
+    },
+    "eva": {
+      "name": "Eva",
+      "role": {
+        "en": "HR Business Partner",
+        "cs": "HR Business Partner"
+      },
+      "home": "hr",
+      "shirt": "#7A5BA6",
+      "hair": "#5A3825",
+      "skin": "#EBC7A8"
+    }
+  },
+  "start": "n1",
+  "nodes": {
+    "n1": {
+      "location": "office",
+      "cast": [],
+      "objective": {
+        "en": "Kick off vacation planning",
+        "cs": "Zahaj plánování dovolených"
+      },
+      "inbox": [
+        {
+          "from": "system",
+          "subject": {
+            "en": "eAbsence: plans due 31 January",
+            "cs": "eAbsence: plány do 31. ledna"
+          },
+          "body": {
+            "en": "Reminder: the vacation plan for your organisational unit must be approved by 31 January and forwarded to the Unions.",
+            "cs": "Připomínka: plán dovolených tvého útvaru musí být schválen do 31. ledna a předán odborům."
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Monday, 6 January. Three requests are already in your inbox – two of them for the same June week.",
+            "cs": "Pondělí 6. ledna. V e-mailu už máš tři žádosti – dvě na stejný červnový týden."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "explain",
+          "label": {
+            "en": "Explain the rules to the team first and set a deadline for proposals",
+            "cs": "Nejdřív týmu vysvětlit pravidla a stanovit termín pro návrhy"
+          },
+          "effects": {
+            "reputation": 3
+          },
+          "comp": {
+            "communication": 2,
+            "strategic": 1
+          },
+          "flags": [
+            "rules_explained"
+          ],
+          "note": {
+            "en": "Everyone proposes dates knowing the same rules – fewer conflicts later.",
+            "cs": "Všichni navrhují termíny se znalostí stejných pravidel – později méně konfliktů."
+          },
+          "next": "n2"
+        },
+        {
+          "id": "top-down",
+          "label": {
+            "en": "Plan everything yourself and send the result",
+            "cs": "Naplánovat vše sám/sama a poslat výsledek"
+          },
+          "effects": {
+            "reputation": -6,
+            "productivity": 2
+          },
+          "comp": {
+            "decision": 1,
+            "empathy": -2
+          },
+          "flags": [
+            "top_down"
+          ],
+          "note": {
+            "en": "Fast, but employees are entitled to propose dates and schedule part of their vacation individually.",
+            "cs": "Rychlé, ale zaměstnanci mají právo navrhovat termíny a část dovolené si plánovat individuálně."
+          },
+          "next": "n2"
+        },
+        {
+          "id": "fcfs",
+          "label": {
+            "en": "Approve requests first come, first served",
+            "cs": "Schvalovat žádosti podle pořadí"
+          },
+          "effects": {
+            "reputation": -2,
+            "productivity": -3
+          },
+          "comp": {
+            "strategic": -2
+          },
+          "flags": [
+            "fcfs"
+          ],
+          "note": {
+            "en": "First-come, first-served ignores operational needs and rewards speed over fairness.",
+            "cs": "Pořadí ignoruje provozní potřeby a odměňuje rychlost místo férovosti."
+          },
+          "next": "n2"
+        }
+      ]
+    },
+    "n2": {
+      "location": "production",
+      "cast": [
+        "petr"
+      ],
+      "objective": {
+        "en": "Cover on-call duty during the company-wide holiday",
+        "cs": "Zajisti pohotovost během celozávodní dovolené"
+      },
+      "lines": [
+        {
+          "speaker": "petr",
+          "text": {
+            "en": "We need two people on call during the shutdown for technical issues. Nobody has volunteered yet.",
+            "cs": "Během odstávky potřebujeme dva lidi na pohotovosti kvůli technickým problémům. Zatím se nikdo nepřihlásil."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "volunteers",
+          "label": {
+            "en": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
+            "cs": "Požádat o dobrovolníky, vysvětlit podmínky a zajistit jim 14 dní v kuse v jiném termínu"
+          },
+          "effects": {
+            "reputation": 4,
+            "budget": -3
+          },
+          "comp": {
+            "strategic": 2,
+            "empathy": 1
+          },
+          "flags": [
+            "oncall_fair"
+          ],
+          "note": {
+            "en": "You covered operations and protected the legal right to 14 consecutive days.",
+            "cs": "Zajistil/a jsi provoz a ochránil/a zákonné právo na 14 dní v kuse."
+          },
+          "next": "n3"
+        },
+        {
+          "id": "newest",
+          "label": {
+            "en": "Assign the two newest team members",
+            "cs": "Přidělit dva nejnovější členy týmu"
+          },
+          "effects": {
+            "reputation": -6
+          },
+          "comp": {
+            "empathy": -2,
+            "decision": 1
+          },
+          "flags": [
+            "oncall_newest"
+          ],
+          "note": {
+            "en": "Newcomers may lack the know-how for emergencies, and it signals that seniority beats fairness.",
+            "cs": "Nováčkům může chybět know-how pro nouzové situace a vysílá to signál, že seniorita vítězí nad férovostí."
+          },
+          "next": "n3"
+        },
+        {
+          "id": "myself",
+          "label": {
+            "en": "Do it yourself so nobody has to",
+            "cs": "Udělat to sám/sama, ať nikdo nemusí"
+          },
+          "effects": {
+            "reputation": 2,
+            "productivity": -3
+          },
+          "comp": {
+            "strategic": -2
+          },
+          "flags": [
+            "self_oncall"
+          ],
+          "note": {
+            "en": "Generous, but a leader with no rest leads a team with no energy – and you may lack the technical skills.",
+            "cs": "Velkorysé, ale lídr bez odpočinku vede tým bez energie – a technické znalosti ti mohou chybět."
+          },
+          "next": "n3"
+        }
+      ]
+    },
+    "n3": {
+      "location": "team",
+      "cast": [
+        "tomas",
+        "jana"
+      ],
+      "objective": {
+        "en": "Resolve the June clash",
+        "cs": "Vyřeš červnovou kolizi"
+      },
+      "lines": [
+        {
+          "speaker": "tomas",
+          "text": {
+            "en": "I asked for the second week of June first. It's my son's school trip.",
+            "cs": "Druhý červnový týden jsem chtěl první. Syn má školní výlet."
+          }
+        },
+        {
+          "speaker": "jana",
+          "text": {
+            "en": "And I booked flights for that week in November. We can't both be away – we cover the same line.",
+            "cs": "A já mám na ten týden letenky už od listopadu. Nemůžeme být pryč oba – kryjeme stejnou linku."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "fair-split",
+          "label": {
+            "en": "Talk to both, look at coverage options and agree a fair solution together",
+            "cs": "Promluvit s oběma, projít možnosti zástupu a dohodnout férové řešení"
+          },
+          "effects": {
+            "reputation": 4,
+            "productivity": 2
+          },
+          "comp": {
+            "conflict": 3,
+            "communication": 1
+          },
+          "flags": [
+            "fair_split"
+          ],
+          "reply": [
+            {
+              "speaker": "jana",
+              "text": {
+                "en": "If Petr covers Wednesday to Friday, I could go and Tomáš takes Monday and Tuesday off.",
+                "cs": "Když Petr pokryje středu až pátek, můžu jet a Tomáš si vezme pondělí a úterý."
+              }
+            }
+          ],
+          "note": {
+            "en": "Involving both people led to a solution neither would have found alone.",
+            "cs": "Zapojení obou vedlo k řešení, které by sami nenašli."
+          },
+          "next": "n4"
+        },
+        {
+          "id": "senior",
+          "label": {
+            "en": "The more senior colleague gets the week",
+            "cs": "Týden dostane služebně starší kolega"
+          },
+          "effects": {
+            "reputation": -3
+          },
+          "comp": {
+            "empathy": -1,
+            "decision": 1
+          },
+          "flags": [
+            "seniority"
+          ],
+          "note": {
+            "en": "A simple rule, but it ignores individual circumstances and leaves one person disappointed.",
+            "cs": "Jednoduché pravidlo, ale ignoruje individuální okolnosti a jeden zůstane zklamaný."
+          },
+          "next": "n4"
+        },
+        {
+          "id": "both",
+          "label": {
+            "en": "Approve both and hope it works out",
+            "cs": "Schválit oběma a doufat"
+          },
+          "effects": {
+            "productivity": -8,
+            "reputation": 2
+          },
+          "comp": {
+            "strategic": -2,
+            "problem": -1
+          },
+          "flags": [
+            "coverage_gap"
+          ],
+          "note": {
+            "en": "Vacation must be planned with departmental needs in mind – this leaves the line uncovered.",
+            "cs": "Dovolená se musí plánovat s ohledem na potřeby útvaru – linka zůstane bez pokrytí."
+          },
+          "next": "n4"
+        }
+      ]
+    },
+    "n4": {
+      "location": "team",
+      "cast": [
+        "lucie"
+      ],
+      "objective": {
+        "en": "Answer Lucie's question",
+        "cs": "Odpověz na otázku Lucie"
+      },
+      "lines": [
+        {
+          "speaker": "lucie",
+          "text": {
+            "en": "I joined in October. How much vacation do I actually have this year?",
+            "cs": "Nastoupila jsem v říjnu. Kolik dovolené letos vlastně mám?"
+          }
+        }
+      ],
+      "investigate": [
+        {
+          "target": "policy",
+          "label": {
+            "en": "ON.1.020 Organization of Working Hours",
+            "cs": "ON.1.020 Organizace pracovní doby"
+          },
+          "flag": "opened_policy",
+          "comp": {
+            "problem": 1
+          },
+          "text": {
+            "en": "Special cases – joining during the year, shift changes, unused vacation – are covered in the regulation and on Škoda Space under Working Hours Methodology › Vacation.",
+            "cs": "Zvláštní případy – nástup během roku, změna směn, nevyčerpaná dovolená – řeší směrnice a Škoda Space v sekci Metodika pracovní doby › Dovolená."
+          }
+        },
+        {
+          "target": "eva",
+          "label": {
+            "en": "Ask Eva (HRBP)",
+            "cs": "Zeptat se Evy (HRBP)"
+          },
+          "flag": "asked_eva",
+          "comp": {
+            "communication": 1
+          },
+          "text": {
+            "en": "Eva: \"For mid-year joiners the entitlement is calculated proportionally, in hours. The HR Service Desk can give you her exact number.\"",
+            "cs": "Eva: „U nástupu během roku se nárok počítá poměrně, v hodinách. Přesné číslo ti dá HR Service Desk.“"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "check-policy",
+          "label": {
+            "en": "Check the regulation / HR Service Desk and get back to her with the exact entitlement",
+            "cs": "Ověřit ve směrnici / u HR Service Desku a vrátit se s přesným nárokem"
+          },
+          "effects": {
+            "reputation": 4
+          },
+          "comp": {
+            "decision": 2,
+            "problem": 1
+          },
+          "flags": [
+            "checked_policy"
+          ],
+          "note": {
+            "en": "You did not rely on assumptions – exactly what the lesson recommends for special cases.",
+            "cs": "Nespoléhal/a ses na domněnky – přesně jak lekce doporučuje u zvláštních případů."
+          },
+          "next": "n5"
+        },
+        {
+          "id": "assume-full",
+          "label": {
+            "en": "Tell her she has the full five weeks",
+            "cs": "Říct jí, že má celých pět týdnů"
+          },
+          "effects": {
+            "budget": -3,
+            "reputation": 1
+          },
+          "comp": {
+            "decision": -2
+          },
+          "flags": [
+            "assumed"
+          ],
+          "note": {
+            "en": "A generous guess – but entitlement for mid-year joiners differs, and correcting it later hurts trust.",
+            "cs": "Velkorysý odhad – ale nárok při nástupu během roku je jiný a pozdější oprava poškodí důvěru."
+          },
+          "next": "n5"
+        },
+        {
+          "id": "none",
+          "label": {
+            "en": "Tell her there is no vacation in the first year",
+            "cs": "Říct jí, že v prvním roce dovolená není"
+          },
+          "effects": {
+            "reputation": -8
+          },
+          "comp": {
+            "decision": -2,
+            "empathy": -1
+          },
+          "flags": [
+            "wrong_rule"
+          ],
+          "note": {
+            "en": "This is simply wrong – and it could become a compliance issue.",
+            "cs": "To je prostě špatně – a mohlo by z toho být porušení předpisů."
+          },
+          "next": "n5"
+        }
+      ]
+    },
+    "n5": {
+      "location": "office",
+      "cast": [],
+      "objective": {
+        "en": "Approve the plan",
+        "cs": "Schval plán"
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "28 January. All proposals are in eAbsence.",
+            "cs": "28. ledna. Všechny návrhy jsou v eAbsence."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "on-time",
+          "label": {
+            "en": "Approve by 31 January, forward to the Unions, and schedule a spring check of how leave is being used",
+            "cs": "Schválit do 31. ledna, předat odborům a naplánovat jarní kontrolu čerpání"
+          },
+          "effects": {
+            "reputation": 2,
+            "productivity": 2
+          },
+          "comp": {
+            "decision": 1,
+            "strategic": 2
+          },
+          "flags": [
+            "on_time"
+          ],
+          "note": {
+            "en": "On time, and you will monitor leave during the year as the role requires.",
+            "cs": "Včas – a čerpání budeš během roku sledovat, jak role vyžaduje."
+          },
+          "next": "end"
+        },
+        {
+          "id": "wait",
+          "label": {
+            "en": "Wait until February in case anything changes",
+            "cs": "Počkat do února, kdyby se něco změnilo"
+          },
+          "effects": {
+            "reputation": -3,
+            "productivity": -2
+          },
+          "comp": {
+            "decision": -2
+          },
+          "flags": [
+            "late"
+          ],
+          "note": {
+            "en": "Missing the deadline delays approval by the Unions and leaves the team uncertain.",
+            "cs": "Zmeškaný termín zdrží schválení odbory a nechá tým v nejistotě."
+          },
+          "next": "end"
+        }
+      ]
+    },
+    "end": {
+      "location": "team",
+      "cast": [
+        "jana",
+        "tomas",
+        "lucie"
+      ],
+      "end": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "February. The plan is in place – let's see how it landed.",
+            "cs": "Únor. Plán je hotový – podívejme se, jak dopadl."
+          }
+        }
+      ]
+    }
+  },
+  "requires": {
+    "reputation": 45,
+    "budget": 40,
+    "productivity": 45
+  },
+  "minMissions": 2
+}
