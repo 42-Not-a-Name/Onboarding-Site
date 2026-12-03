@@ -4,12 +4,13 @@
 
 ## Team & members
 
-- Team: TODO
-- Members: TODO
+- Team: 42 Not a Name
+- Members: Daniel Kubovič, Jan Alexandr Motyčka, Atacan Bilgen, Petr Bičan, Jakub Král, Petr Šalda
 
 ## Prerequisites
 
 - TODO: List required tools and versions.
+- Python 3, React, Vite
 
 ## Setup
 
@@ -34,10 +35,11 @@ TODO: Explain the inputs and outputs. The pipeline generates `data/processed/`. 
 ## Run app
 
 ```sh
+make setup
 make run
 ```
 
-- URL: TODO
+- URL: https://42-not-a-name.github.io/Onboarding-Site/
 - Test login: TODO. Document reproducible dummy credentials or how to seed them. Do not publish real credentials.
 
 ## Architecture
