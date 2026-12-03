@@ -294,6 +294,8 @@ function validateSim(s) {
     }
     for (const l of n.lines || []) if (l.speaker !== 'narrator' && l.speaker !== 'you' && !s.characters?.[l.speaker]) errs.push(`${k}: unknown speaker ${l.speaker}`);
     if (!n.end && !(n.choices || []).length) errs.push(`${k}: no choices and not an end node`);
+    if (n.timeout && !(n.choices || []).some(c => c.id === n.timeout)) errs.push(`${k}: timeout choice "${n.timeout}" not found`);
+    for (const c of n.choices || []) for (const [who, m] of Object.entries(c.mood || {})) if (!s.characters?.[who] || !['happy', 'neutral', 'worried', 'sad', 'angry', 'surprised'].includes(m)) errs.push(`${k}/${c.id}: bad mood ${who}=${m}`);
   }
   return errs;
 }

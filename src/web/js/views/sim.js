@@ -11,9 +11,9 @@ const ZONES = {
 };
 const SPOTS = {
   office: { you: [2.3, 2.7], cast: [[3.3, 1.7], [3.3, 3.2], [1.2, 3.3], [2.6, 0.6], [0.9, 0.8], [3.6, 2.4]] },
-  meeting: { you: [9.0, 3.3], cast: [[10.7, 3.1], [11.4, 1.9], [9.7, 0.7], [11.5, 0.6], [8.6, 1.9], [11.6, 3.3]] },
-  team: { you: [5.2, 7.7], cast: [[6.9, 6.0], [5.0, 5.9], [7.6, 7.4], [6.2, 4.4], [4.3, 7.4], [7.7, 5.2]] },
-  production: { you: [2.8, 9.7], cast: [[3.5, 10.9], [1.6, 11.3], [3.6, 8.6], [2.4, 11.6], [0.6, 9.9], [3.6, 11.7]] },
+  meeting: { you: [9.0, 3.3], cast: [[10.9, 3.3], [11.5, 1.5], [9.4, 0.6], [11.6, 0.5], [8.6, 1.9], [11.6, 3.4]] },
+  team: { you: [5.2, 7.7], cast: [[6.9, 6.0], [5.0, 5.9], [7.7, 4.9], [6.2, 4.4], [7.6, 7.4], [4.3, 7.4]] },
+  production: { you: [3.4, 10.4], cast: [[2.0, 11.6], [3.6, 8.9], [0.8, 11.7], [2.9, 11.8], [3.7, 11.8], [1.2, 9.9]] },
   hr: { you: [9.2, 10.9], cast: [[10.8, 9.8], [11.3, 11.1], [9.2, 8.6], [10.0, 11.7], [11.6, 9.9], [8.6, 9.8]] },
 };
 const ZONE_RUG = { office: '#8FCFB0', meeting: '#9EC6E8', team: '#A7DDB8', production: '#B9B4A6', hr: '#E8B9A6' };
@@ -69,33 +69,58 @@ function sceneStatic() {
     <g stroke="rgba(120,80,40,.10)" stroke-width="1">${grid}</g>${zones}${furniture}${labels}`;
 }
 
-export function figure(c, you = false) {
+const MOOD_EMOJI = { happy: '😊', neutral: '😐', worried: '😟', sad: '😢', angry: '😠', surprised: '😮' };
+function face(mood, hair) {
+  const brow = hair || '#3B2A20';
+  const eyes = (r = 1.3) => `<circle cx="-3.6" cy="-54" r="${r}" fill="#2a1f18"/><circle cx="3.6" cy="-54" r="${r}" fill="#2a1f18"/>`;
+  const cheeks = (o = .5) => `<circle cx="-6.5" cy="-51" r="1.8" fill="#FF9A85" opacity="${o}"/><circle cx="6.5" cy="-51" r="1.8" fill="#FF9A85" opacity="${o}"/>`;
+  const mouth = (d, fill = 'none') => `<path d="${d}" stroke="#7a3b2e" stroke-width="1.3" fill="${fill}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const brows = (l, r) => `<path d="${l} ${r}" stroke="${brow}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
+  switch (mood) {
+    case 'happy': return `<path d="M-5.3 -53.4 Q-3.6 -56.6 -1.9 -53.4 M1.9 -53.4 Q3.6 -56.6 5.3 -53.4" stroke="#2a1f18" stroke-width="1.5" fill="none" stroke-linecap="round"/>${mouth('M-4.3 -50.6 Q0 -44.6 4.3 -50.6 Z', '#7a3b2e')}${cheeks(.9)}`;
+    case 'neutral': return eyes() + mouth('M-2.8 -49.4 L2.8 -49.4') + cheeks(.3);
+    case 'worried': return eyes() + brows('M-6.2 -57.4 L-2.2 -59.6', 'M2.2 -59.6 L6.2 -57.4') + mouth('M-3.6 -48.8 Q-1.8 -50.6 0 -48.8 Q1.8 -47 3.6 -48.8') + cheeks(.25);
+    case 'sad': return eyes(1.2) + brows('M-6.2 -57.2 L-2.2 -59.6', 'M2.2 -59.6 L6.2 -57.2') + mouth('M-3.6 -47.6 Q0 -51.2 3.6 -47.6') + '<path d="M-4.6 -52.4 q1.3 2.6 0 3.4 q-1.3 -.8 0 -3.4" fill="#7FD3FF"/>';
+    case 'angry': return '<circle cx="0" cy="-55" r="10.5" fill="#E5484D" opacity=".22"/>' + eyes(1.4) + brows('M-6.4 -59.8 L-1.8 -57.4', 'M1.8 -57.4 L6.4 -59.8') + mouth('M-3.6 -48 Q0 -50.8 3.6 -48');
+    case 'surprised': return eyes(1.9) + brows('M-6 -59.4 Q-3.8 -61.6 -1.8 -60', 'M1.8 -60 Q3.8 -61.6 6 -59.4') + '<ellipse cx="0" cy="-48.6" rx="1.8" ry="2.4" fill="#7a3b2e"/>' + cheeks(.4);
+    default: return eyes() + mouth('M-3.4 -50 Q0 -47.2 3.4 -50') + cheeks(.5);
+  }
+}
+export function figure(c, you = false, mood = 'default') {
   const shirt = you ? '#78FAAE' : c.shirt, skin = c.skin || '#E5BE9C', hair = c.hair || '#3B2A20';
   return `<ellipse cx="0" cy="0" rx="15" ry="6" fill="rgba(0,0,0,.45)"/>${you ? '<ellipse cx="0" cy="0" rx="21" ry="9" fill="none" stroke="#78FAAE" stroke-width="2"/>' : ''}
     <g class="a-body"><rect x="-7" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/><rect x="1" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/>
     <path d="M-12 -22 Q-12 -46 0 -46 Q12 -46 12 -22 Z" fill="${shirt}"/><rect x="-15" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/><rect x="10" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/>
     <circle cx="0" cy="-55" r="10.5" fill="${skin}"/><path d="M-10.5 -56 Q-10 -68 0 -67 Q10 -68 10.5 -56 Q6 -61 0 -61 Q-6 -61 -10.5 -56Z" fill="${hair}"/>
-    <circle cx="-3.6" cy="-54" r="1.3" fill="#2a1f18"/><circle cx="3.6" cy="-54" r="1.3" fill="#2a1f18"/><path d="M-3.4 -50 Q0 -47.2 3.4 -50" stroke="#7a3b2e" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="-6.5" cy="-51" r="1.8" fill="#FF9A85" opacity=".5"/><circle cx="6.5" cy="-51" r="1.8" fill="#FF9A85" opacity=".5"/></g>`;
+    <g class="face">${face(mood, hair)}</g></g>`;
 }
-function actorSvg(id, c, [x, y], { you = false, hot = false, speaking = false } = {}) {
-  const [px, py] = iso(x, y);
+function actorInner(id, c, { you = false, hot = false, mood } = {}) {
   const name = you ? t('you') : c.name;
   const w = name.length * 7.4 + 16;
-  return `<g class="actor ${hot ? 'hot' : ''}" data-actor="${id}" style="transform:translate(${px}px,${py}px)" tabindex="0" role="button" aria-label="${esc(name)}${c.role ? ', ' + esc(L(c.role)) : ''}">
-    ${hot ? '<circle class="glowring" cx="0" cy="-40" r="44" fill="none" stroke="#F5C76B" stroke-width="2"/>' : ''}
-    <g transform="scale(1.3)">${figure(c, you)}</g>
+  return `${hot ? '<circle class="glowring" cx="0" cy="-40" r="44" fill="none" stroke="#F5C76B" stroke-width="2"/>' : ''}
+    <rect x="-26" y="-112" width="52" height="118" rx="18" fill="transparent"/>
+    <g class="fig"><g transform="scale(1.3)">${figure(c, you, mood)}</g></g>
     <g transform="translate(0 -106)"><rect class="tag-bg" x="${-w / 2}" y="-11" width="${w}" height="20" rx="10" ${you ? 'stroke="#78FAAE"' : ''}/><text class="tag" text-anchor="middle" y="4">${esc(name)}</text></g>
-    ${speaking ? '<g transform="translate(20 -100)"><circle r="9" fill="#78FAAE"/><circle cx="-3.5" r="1.4" fill="#08231a"/><circle r="1.4" fill="#08231a"/><circle cx="3.5" r="1.4" fill="#08231a"/></g>' : ''}
-    ${hot ? '<g transform="translate(20 -100)"><circle r="9" fill="#F5C76B"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#2a2110">?</text></g>' : ''}
-  </g>`;
+    ${hot ? '<g transform="translate(20 -100)"><circle r="9" fill="#F5C76B"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#2a2110">?</text></g>' : ''}`;
 }
-function objectHot(id, label) {
-  const [x, y] = OBJECTS[id] || OBJECTS.policy; const [px, py] = iso(x, y);
+function actorSvg(id, c, [x, y], opts = {}) {
+  const [px, py] = iso(x, y);
+  const name = opts.you ? t('you') : c.name;
+  return `<g class="actor ${opts.hot ? 'hot' : ''}" data-actor="${id}" style="transform:translate(${px}px,${py}px)" tabindex="0" role="button" aria-label="${esc(name)}${c.role ? ', ' + esc(L(c.role)) : ''}">${actorInner(id, c, opts)}</g>`;
+}
+function objPos(id, zone, idx = 0) {
+  const [x0, y0, x1, y1] = ZONES[zone] || ZONES.team;
+  const p = OBJECTS[id];
+  if (p && p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) return p;
+  return [x0 + 0.55 + idx * 1.1, y0 + 0.45];
+}
+function objectHot(id, label, zone, idx) {
+  const [px, py] = iso(...objPos(id, zone, idx));
   return `<g class="hot" data-obj="${id}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${px} ${py - 40})"><circle class="glowring" r="24" fill="none" stroke="#F5C76B" stroke-width="2"/><circle r="11" fill="#F5C76B"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="#2a2110">?</text></g>`;
 }
 
 // ---------------------------------------------------------------- run state + scoring
-function newRun() { return { node: null, meters: { ...S.p.res }, start: { ...S.p.res }, log: [], flags: [], comps: {}, inv: {}, inbox: [], phase: 'lines', reply: null, started: Date.now() }; }
+function newRun() { return { node: null, meters: { ...S.p.res }, start: { ...S.p.res }, log: [], flags: [], comps: {}, inv: {}, inbox: [], moods: {}, phase: 'lines', reply: null, started: Date.now() }; }
 const choiceScore = c => Object.values(c.comp || {}).reduce((a, b) => a + b, 0) + Object.values(c.effects || {}).reduce((a, b) => a + b, 0) / 5;
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 function resolveNext(next, flags) {
@@ -103,7 +128,12 @@ function resolveNext(next, flags) {
   for (const n of next) if (!n.if || flags.includes(n.if)) return n.goto;
   return next[next.length - 1].goto;
 }
-function lineVisible(l, flags) { return (!l.if || flags.includes(l.if)) && (!l.ifNot || !flags.includes(l.ifNot)); }
+const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
+function lineVisible(l, flags) { return asList(l.if).every(f => flags.includes(f)) && !asList(l.ifNot).some(f => flags.includes(f)); }
+function moodFor(c) {
+  const sc = choiceScore(c);
+  return sc >= 2 ? 'happy' : sc >= 0 ? 'neutral' : sc >= -2 ? 'worried' : (c.effects?.reputation || 0) <= -5 ? 'angry' : 'sad';
+}
 
 export function analyse(s, run) {
   const comps = {};
@@ -129,6 +159,19 @@ export function analyse(s, run) {
   return { passed, net, flagOk, comps, timeline, strengths, improvements, recommended: recIds, meters: { ...m }, start: { ...start } };
 }
 
+function pathRange(s) {
+  const memo = {};
+  const walk = (id, depth = 0) => {
+    const n = s.nodes[id]; if (!n || n.end || depth > 60) return [0, 0];
+    if (memo[id]) return memo[id];
+    let lo = Infinity, hi = 0;
+    for (const c of n.choices || []) for (const nx of Array.isArray(c.next) ? c.next.map(x => x.goto) : [c.next]) { const [a, b] = walk(nx, depth + 1); lo = Math.min(lo, a + 1); hi = Math.max(hi, b + 1); }
+    return (memo[id] = [lo === Infinity ? 0 : lo, hi]);
+  };
+  const [lo, hi] = walk(s.start);
+  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
 // ---------------------------------------------------------------- intro
 function intro(el, s) {
   const tp = topic(s.topic); const st = simState(tp);
@@ -143,7 +186,7 @@ function intro(el, s) {
           <h1 style="font-size:34px;margin:14px 0 6px">${esc(L(s.title))}</h1>
           <p class="gold" style="font-weight:600">${esc(L(s.tagline))}</p>
           <p class="muted">${esc(L(s.briefing))}</p>
-          <div class="meta-grid" style="grid-template-columns:repeat(3,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">+${settings().xp.simulation} XP</b></div><div><span>${t('decisions')}</span><b>${Object.values(s.nodes).filter(n => n.choices).length}</b></div></div>
+          <div class="meta-grid" style="grid-template-columns:repeat(3,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">+${settings().xp.simulation} XP</b></div><div><span>${t('decisions')}</span><b>${pathRange(s)}</b></div></div>
           <h3>${t('objectives')}</h3>${s.objectives.map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}
           <div class="row wrap" style="margin-top:22px">
             ${st === 'locked' ? `<button class="btn" disabled>${icon('lock')} ${t('locked')}</button>` : run
@@ -169,17 +212,41 @@ function intro(el, s) {
 }
 
 // ---------------------------------------------------------------- play
+const FULL_VB = [20, -10, 960, 620];
+function zoneView(z) {
+  const [x0, y0, x1, y1] = ZONES[z] || ZONES.team;
+  const pts = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minX = Math.min(...xs) - 70, maxX = Math.max(...xs) + 70, minY = Math.min(...ys) - 190, maxY = Math.max(...ys) + 34;
+  return [minX, minY, maxX - minX, maxY - minY];
+}
+const reducedMotion = () => !!S.p.settings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function play(el, s) {
   const tp = topic(s.topic);
   if (simState(tp) === 'locked') return go(`#/sim/${s.id}`);
   let run = S.p.simRun[s.id] || Object.assign(newRun(), { node: s.start });
+  run.moods ||= {};
   S.p.simRun[s.id] = run;
   let tab = 'dialog';
-  const decisionNodes = Object.keys(s.nodes).filter(k => s.nodes[k].choices);
+  let camMode = 'zoom';
+  // fewest decisions left from a node to the end (paths branch, so the total adapts to the route taken)
+  const remaining = from => {
+    const seen = new Set([from]); let q = [from], d = 0;
+    while (q.length) {
+      if (q.some(id => s.nodes[id]?.end)) return d;
+      const nq = [];
+      for (const id of q) for (const c of s.nodes[id]?.choices || []) for (const nx of Array.isArray(c.next) ? c.next.map(x => x.goto) : [c.next]) if (!seen.has(nx)) { seen.add(nx); nq.push(nx); }
+      q = nq; d++;
+    }
+    return d;
+  };
   const persist = () => save();
+  const shownMoods = { ...run.moods };
+  const visLines = n => (n.lines || []).filter(l => lineVisible(l, run.flags));
 
   function enterNode(id) {
-    run.node = id; run.phase = 'lines'; run.reply = null; run.shownLines = 0;
+    run.node = id; run.phase = 'lines'; run.reply = null; run.shownLines = 1;
     const n = s.nodes[id];
     (n.inbox || []).forEach(msg => run.inbox.unshift({ ...msg, node: id, new: true }));
     persist();
@@ -194,9 +261,14 @@ function play(el, s) {
       <div class="small muted" id="stepc" style="white-space:nowrap"></div>
     </div>
     <div class="sim-body">
-      <div class="scene-wrap">
-        <svg class="scene" id="scene" viewBox="20 -10 960 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${t('officeAria')}">${sceneStatic()}<g id="actors"></g><g id="objs"></g></svg>
-        <div class="objective-bar"><div class="card flat">${icon('target', 'sm')}<div><div class="tiny muted">${t('currentObjective')}</div><b id="objective" class="small"></b></div></div></div>
+      <div class="scene-wrap" id="wrap">
+        <svg class="scene" id="scene" viewBox="${FULL_VB.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${t('officeAria')}">${sceneStatic()}<path id="dim" fill="rgba(6,24,18,.42)" fill-rule="evenodd" style="pointer-events:none"/><g id="actors"></g><g id="objs"></g></svg>
+        <div class="scene-flash" id="flash"></div>
+        <div class="scene-overlay" id="ov" aria-hidden="true"></div>
+        <div class="objective-bar"><div class="card flat">${icon('target', 'sm')}<div><div class="tiny muted"><span id="room"></span> · ${t('currentObjective')}</div><b id="objective" class="small"></b></div></div></div>
+        <div class="sim-timer" id="timer" hidden><div class="row small" style="justify-content:space-between"><b></b>${icon('clock', 'sm')}</div><div class="progress"><i></i></div></div>
+        <div class="scene-tools"><button class="btn sm ghost" id="cam">${icon('eye', 'sm')} <span></span></button><span class="tiny muted" id="hint"></span></div>
+        <div class="outcome" id="outcome"></div>
       </div>
       <div class="sim-panel">
         <div class="tabs" role="tablist"><button data-tab="dialog" role="tab">${t('dialogue')}</button><button data-tab="inbox" role="tab">${t('inbox')} <span class="chip mint" id="inboxc"></span></button><button data-tab="res" role="tab">${t('policies')}</button></div>
@@ -204,24 +276,123 @@ function play(el, s) {
       </div>
     </div></div>`;
   const meters = $('#meters', el), pane = $('#pane', el), actors = $('#actors', el), objs = $('#objs', el);
+  const svg = $('#scene', el), wrap = $('#wrap', el), ov = $('#ov', el);
 
+  // ------------------------------------------------------------ camera
+  let vb = [...FULL_VB], camRaf = 0;
+  function setCamera(target, instant = false) {
+    cancelAnimationFrame(camRaf);
+    const from = [...vb], t0 = performance.now(), dur = instant || reducedMotion() ? 0 : 1150;
+    const step = now => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      vb = from.map((v, i) => v + (target[i] - v) * e);
+      svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' '));
+      layout();
+      if (k < 1) camRaf = requestAnimationFrame(step);
+    };
+    camRaf = requestAnimationFrame(step);
+  }
+  const camTarget = () => camMode === 'zoom' ? zoneView(s.nodes[run.node].location) : FULL_VB;
+  function drawCamButton() {
+    svg.classList.toggle('zoomed', camMode === 'zoom');
+    $('#cam span', el).textContent = camMode === 'zoom' ? t('overview') : t('zoomIn');
+  }
+  $('#cam', el).onclick = e => { e.stopPropagation(); camMode = camMode === 'zoom' ? 'overview' : 'zoom'; drawCamButton(); setCamera(camTarget()); };
+
+  // ------------------------------------------------------------ overlay (speech bubbles, pop-ups, reactions)
+  const anchors = {};
+  function toScreen(x, y) {
+    const m = svg.getScreenCTM(); if (!m) return [0, 0];
+    const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+    const p = pt.matrixTransform(m), r = wrap.getBoundingClientRect();
+    return [p.x - r.left, p.y - r.top];
+  }
+  function layout() {
+    const W = wrap.clientWidth;
+    ov.querySelectorAll('[data-at]').forEach(b => {
+      const a = anchors[b.dataset.at]; if (!a) { b.style.display = 'none'; return; }
+      b.style.display = '';
+      const [ax, ay] = toScreen(a[0] + +(b.dataset.ax || 0), a[1] + +(b.dataset.ay || 0));
+      let x = ax + +(b.dataset.dx || 0), y = ay;
+      if (b.classList.contains('bubble')) {
+        const w = b.offsetWidth, h = b.offsetHeight;
+        const cx = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, x));
+        b.style.setProperty('--tail', `${Math.max(-w / 2 + 18, Math.min(w / 2 - 18, x - cx))}px`);
+        x = cx; y = Math.max(h + 66, y);
+      }
+      b.style.left = `${x}px`; b.style.top = `${y}px`;
+    });
+  }
+  let typer = null, lastSaid = null;
+  const finishTyping = () => typer?.done();
+  function clearStage() { finishTyping(); ov.querySelectorAll('.bubble, .caption').forEach(b => b.remove()); lastSaid = null; }
+  function say(id, text, { speed = 16 } = {}) {
+    finishTyping();
+    ov.querySelectorAll('.bubble.old, .caption.old').forEach(b => b.remove());
+    ov.querySelectorAll('.bubble, .caption').forEach(b => b.classList.add('old'));
+    const isCap = id === 'narrator' || (!anchors[id]);
+    const b = document.createElement('div');
+    b.className = isCap ? 'caption' : `bubble ${id === 'you' ? 'you' : ''}`;
+    if (!isCap) b.dataset.at = id;
+    const name = id === 'narrator' ? '' : id === 'you' ? t('you') : s.characters[id]?.name || '';
+    b.innerHTML = `${name && !isCap ? `<b>${esc(name)}</b>` : ''}<span class="tx"><span class="shown"></span><span class="rest"></span></span>`;
+    ov.appendChild(b);
+    const shown = b.querySelector('.shown'), rest = b.querySelector('.rest');
+    return new Promise(res => {
+      if (reducedMotion() || !speed) { shown.textContent = text; layout(); res(); return; }
+      let i = 0; rest.textContent = text; layout();
+      const done = () => { clearInterval(iv); shown.textContent = text; rest.textContent = ''; if (typer?.done === done) typer = null; res(); };
+      const iv = setInterval(() => { i += 2; shown.textContent = text.slice(0, i); rest.textContent = text.slice(i); if (i >= text.length) done(); }, speed);
+      typer = { done };
+    });
+  }
+  function pop(id, k, v, i, n) {
+    const p = document.createElement('div');
+    p.className = `pop ${v > 0 ? 'up' : 'down'}`; p.dataset.at = id; p.dataset.ay = 8; p.dataset.dx = (i - (n - 1) / 2) * 78;
+    p.style.setProperty('--c', resColor(k)); p.style.animationDelay = `${i * 200}ms`;
+    p.innerHTML = `${v > 0 ? '+' : '−'}${Math.abs(v)} ${icon(RES_ICON[k], 'sm')}`;
+    p.title = t('m_' + k);
+    ov.appendChild(p); layout(); setTimeout(() => p.remove(), 2700 + i * 200);
+  }
+  function emote(id, mood) {
+    const e = document.createElement('div');
+    e.className = 'emo'; e.dataset.at = id; e.dataset.ax = 30; e.dataset.ay = 36;
+    e.textContent = MOOD_EMOJI[mood] || '';
+    ov.appendChild(e); layout(); setTimeout(() => e.remove(), 2400);
+  }
+  function flash(grade) {
+    if (reducedMotion()) return;
+    const f = $('#flash', el); f.className = 'scene-flash'; void f.offsetWidth; f.className = `scene-flash ${grade}`;
+    if (grade === 'bad') { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); }
+  }
+  function outcome(grade) {
+    const o = $('#outcome', el);
+    o.className = 'outcome'; void o.offsetWidth;
+    o.className = `outcome show ${grade}`;
+    o.innerHTML = `${icon(grade === 'good' ? 'check' : grade === 'bad' ? 'x' : 'info', 'sm')} ${t('outcome_' + grade)}`;
+  }
+
+  // ------------------------------------------------------------ meters + actors
   function drawMeters(delta = {}) {
     meters.innerHTML = ['reputation', 'budget', 'productivity'].map(k => {
       const v = clamp(run.meters[k]); const d = delta[k];
-      return `<div class="meter ${v < 35 ? 'low' : ''}" title="${t('m_' + k + '_d')}"><div class="m-head"><span>${icon({ reputation: 'heart', budget: 'wallet', productivity: 'trend' }[k], 'sm')} ${t('m_' + k)}</span><b>${v}</b></div><div class="progress"><i style="width:${v}%;background:${resColor(k)}"></i></div>${d ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</div>`;
+      return `<div class="meter ${v < 35 ? 'low' : ''} ${d ? (d > 0 ? 'bump-up' : 'bump-down') : ''}" title="${t('m_' + k + '_d')}"><div class="m-head"><span>${icon(RES_ICON[k], 'sm')} ${t('m_' + k)}</span><b>${v}</b></div><div class="progress"><i style="width:${v}%;background:${resColor(k)}"></i></div>${d ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</div>`;
     }).join('');
-    const k = decisionNodes.indexOf(run.node);
-    $('#stepc', el).textContent = s.nodes[run.node].end ? t('wrapUp') : `${t('step')} ${Math.max(1, k + 1)} / ${decisionNodes.length}`;
+    const done = run.log.length + (run.phase === 'reply' ? 0 : 1);
+    $('#stepc', el).innerHTML = s.nodes[run.node].end ? t('wrapUp') : `${t('step')} <b>${done}</b> / ${run.log.length + (run.phase === 'reply' ? 0 : 0) + remaining(run.phase === 'reply' ? run.pendingNext : run.node)}`;
   }
 
   function drawScene() {
     const n = s.nodes[run.node];
     $$('.zone', el).forEach(z => z.classList.toggle('on', z.dataset.zone === n.location));
+    const [x0, y0, x1, y1] = ZONES[n.location] || ZONES.team;
+    const room = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
+    $('#dim', el).setAttribute('d', `M-400 -400H1400V1100H-400Z M${room.map(p => p.join(' ')).join(' L')}Z`);
     const hotTargets = run.phase === 'decide' ? (n.investigate || []).filter(i => !run.inv[run.node + ':' + i.target]).map(i => i.target) : [];
-    const speaker = run.phase === 'lines' ? (n.lines || []).filter(l => lineVisible(l, run.flags))[Math.max(0, (run.shownLines || 1) - 1)]?.speaker : null;
     const cast = n.cast || [];
     const next = {};
-    let html = '';
+    const want = [];
     for (const [id, c] of Object.entries(s.characters)) {
       let spot;
       if (cast.includes(id)) spot = SPOTS[n.location].cast[cast.indexOf(id) % SPOTS[n.location].cast.length];
@@ -230,41 +401,129 @@ function play(el, s) {
         if (next[z] == null) next[z] = z === n.location ? cast.length : 0;
         const list = SPOTS[z].cast; spot = list[next[z]++ % list.length];
       }
-      html += actorSvg(id, c, spot, { hot: hotTargets.includes(id), speaking: speaker === id });
+      want.push([id, c, spot, { hot: hotTargets.includes(id), mood: shownMoods[id], idle: !cast.includes(id) }]);
     }
-    html += actorSvg('you', { name: t('you') }, SPOTS[n.location].you, { you: true, speaking: speaker === 'you' });
-    actors.innerHTML = html;
-    objs.innerHTML = hotTargets.filter(id => !s.characters[id]).map(id => objectHot(id, L((n.investigate || []).find(i => i.target === id)?.label))).join('');
+    want.push(['you', { name: t('you') }, SPOTS[n.location].you, { you: true }]);
+    for (const [id, c, spot, opts] of want) {
+      const [px, py] = iso(...spot);
+      anchors[id] = [px, py - 124];
+      let g = actors.querySelector(`[data-actor="${id}"]`);
+      const sig = JSON.stringify([opts.hot, opts.mood, opts.you]);
+      if (!g) { actors.insertAdjacentHTML('beforeend', actorSvg(id, c, spot, opts)); g = actors.lastElementChild; g.dataset.sig = sig; g.dataset.pos = `${px},${py}`; }
+      else {
+        if (g.dataset.pos !== `${px},${py}`) {
+          g.dataset.pos = `${px},${py}`; g.style.transform = `translate(${px}px,${py}px)`;
+          g.classList.add('walk'); setTimeout(() => g.classList.remove('walk'), 1000);
+        }
+        if (g.dataset.sig !== sig) { g.innerHTML = actorInner(id, c, opts); g.dataset.sig = sig; }
+      }
+      g.classList.toggle('hot', !!opts.hot); g.classList.toggle('idle', !!opts.idle);
+    }
+    // depth sort: draw actors further back first
+    [...actors.children].sort((a, b) => +a.dataset.pos.split(',')[1] - +b.dataset.pos.split(',')[1]).forEach(g => actors.appendChild(g));
+    const objTargets = hotTargets.filter(id => !s.characters[id]);
+    objs.innerHTML = objTargets.map((id, i) => objectHot(id, L((n.investigate || []).find(x => x.target === id)?.label), n.location, i)).join('');
+    for (const id of objTargets) { const [px, py] = iso(...objPos(id, n.location, objTargets.indexOf(id))); anchors[id] = [px, py - 70]; }
     $('#objective', el).textContent = L(n.objective) || L(s.title);
+    $('#room', el).textContent = zoneLabel(n.location);
   }
 
+  // ------------------------------------------------------------ stage for the current state (no replays on redraw)
+  let cine = 0, cinePlaying = false;
+  function stage() {
+    if (cinePlaying) return;
+    const n = s.nodes[run.node];
+    if (run.phase === 'lines' || run.phase === 'decide') {
+      const lines = visLines(n);
+      const idx = run.phase === 'lines' ? Math.min(run.shownLines || 1, lines.length) - 1 : lines.length - 1;
+      const key = `${run.node}:${idx}`;
+      if (key === lastSaid || idx < 0) return;
+      lastSaid = key;
+      const l = lines[idx]; say(l.speaker, L(l.text));
+    } else if (run.phase === 'reply') {
+      const key = `${run.node}:reply`; if (key === lastSaid) return; lastSaid = key;
+      const rl = (run.reply?.lines || []).filter(l => lineVisible(l, run.flags));
+      const l = rl[rl.length - 1];
+      if (l) say(l.speaker, L(l.text), { speed: 0 }); else say('you', run.reply?.label || '', { speed: 0 });
+    }
+    $('#hint', el).textContent = run.phase === 'lines' || run.phase === 'reply' ? t('clickToContinue') : '';
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, reducedMotion() ? Math.min(ms, 120) : ms));
+  async function cinematic(c, delta, changes, timedOut) {
+    const tok = ++cine; cinePlaying = true; lastSaid = `${run.node}:reply`;
+    $('#hint', el).textContent = t('clickToContinue');
+    const alive = () => tok === cine;
+    if (timedOut) await say('narrator', t('simTimedOut'));
+    else await say('you', L(c.label), { speed: 9 });
+    await sleep(450); if (!alive()) return;
+    // reaction moment: faces change, resources pop over the people you are talking to
+    const sc = choiceScore(c); const grade = sc >= 1.5 ? 'good' : sc <= -1.5 ? 'bad' : 'mixed';
+    const replyLines = (c.reply || []).filter(l => lineVisible(l, run.flags));
+    const n = s.nodes[run.node];
+    const main = replyLines.find(l => s.characters[l.speaker])?.speaker || (n.cast || []).find(id => anchors[id]) || 'you';
+    Object.assign(shownMoods, run.moods); drawScene();
+    Object.entries(changes).forEach(([id, m], i) => setTimeout(() => alive() && anchors[id] && emote(id, m), i * 140));
+    const eff = Object.entries(c.effects || {}).filter(([, v]) => v);
+    eff.forEach(([k, v], i) => pop(main, k, v, i, eff.length));
+    flash(grade); outcome(grade);
+    await sleep(900); if (!alive()) return;
+    for (const l of replyLines) {
+      await say(l.speaker, L(l.text)); if (!alive()) return;
+      await sleep(1000); if (!alive()) return;
+    }
+    cinePlaying = false;
+  }
+  function stopCinematic() { cine++; cinePlaying = false; }
+
+  // ------------------------------------------------------------ timer for pressured decisions
+  let timerIv = null;
+  function stopTimer() { clearInterval(timerIv); timerIv = null; $('#timer', el).hidden = true; }
+  function maybeStartTimer() {
+    const n = s.nodes[run.node];
+    if (timerIv || !n.timer || !n.timeout || run.phase !== 'decide' || S.p.settings?.simTimers === false) return;
+    const total = n.timer * 1000, end = Date.now() + total, bar = $('#timer', el);
+    bar.hidden = false;
+    const tick = () => {
+      const left = Math.max(0, end - Date.now());
+      bar.querySelector('i').style.width = `${left / total * 100}%`;
+      bar.querySelector('b').textContent = t('decideIn', { s: Math.ceil(left / 1000) });
+      bar.classList.toggle('urgent', left < 6000);
+      if (!left) { stopTimer(); choose(n.timeout, true); }
+    };
+    tick(); timerIv = setInterval(tick, 200);
+  }
+
+  // ------------------------------------------------------------ side panel
   function lineHtml(l) {
     if (l.speaker === 'narrator') return `<div class="line narrator"><div class="say">${esc(L(l.text))}</div></div>`;
     if (l.speaker === 'you') return `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(L(l.text))}</div></div>`;
     const c = s.characters[l.speaker] || { name: l.speaker };
-    return `<div class="line"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure(c)}</svg></div><div class="say"><b>${esc(c.name)} · <span style="color:var(--text-2);font-weight:500">${esc(L(c.role))}</span></b>${esc(L(l.text))}</div></div>`;
+    return `<div class="line"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure(c, false, shownMoods[l.speaker])}</svg></div><div class="say"><b>${esc(c.name)} · <span style="color:var(--text-2);font-weight:500">${esc(L(c.role))}</span></b>${esc(L(l.text))}</div></div>`;
   }
 
   function drawDialog() {
     const n = s.nodes[run.node];
-    const lines = (n.lines || []).filter(l => lineVisible(l, run.flags));
-    if (run.phase === 'lines') run.shownLines = Math.max(1, run.shownLines || 1);
+    const lines = visLines(n);
+    if (run.phase === 'lines') run.shownLines = Math.max(1, Math.min(run.shownLines || 1, lines.length || 1));
     const shown = run.phase === 'lines' ? lines.slice(0, run.shownLines) : lines;
     let html = `<div class="dialog" id="dlg">${shown.map(lineHtml).join('')}`;
-    // findings already revealed in this node
     for (const inv of n.investigate || []) if (run.inv[run.node + ':' + inv.target]) html += `<div class="finding"><b class="small gold">${icon('search', 'sm')} ${esc(L(inv.label))}</b><div>${esc(L(inv.text))}</div></div>`;
     if (run.reply) {
-      html += `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
+      html += run.reply.timedOut
+        ? `<div class="line narrator"><div class="say">${esc(t('simTimedOut'))}</div></div>`
+        : `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
       html += (run.reply.lines || []).filter(l => lineVisible(l, run.flags)).map(lineHtml).join('');
+      if (run.reply.effects) html += `<div class="row wrap" style="gap:6px;justify-content:flex-end">${Object.entries(run.reply.effects).filter(([, v]) => v).map(([k, v]) => resChip(k, v)).join('')}</div>`;
     }
     html += '</div><div style="padding:14px 16px;border-top:1px solid var(--line);max-height:58%;overflow:auto">';
     if (run.phase === 'lines') {
       const more = run.shownLines < lines.length;
-      html += `<button class="btn primary" style="width:100%" data-act="${more ? 'more' : 'decide'}">${more ? t('continue') : n.end ? t('continue') : t('whatDoYouDo')} ${icon('arrowRight')}</button>`;
+      html += `<button class="btn primary" style="width:100%" data-act="${more ? 'more' : 'decide'}">${more || n.end ? t('continue') : t('whatDoYouDo')} ${icon('arrowRight')}</button>`;
     } else if (run.phase === 'decide' && n.end) {
       html += `<button class="btn gold lg" style="width:100%" data-act="finish">${icon('chart')} ${t('seeResults')}</button>`;
     } else if (run.phase === 'decide') {
       const inv = (n.investigate || []);
+      if (n.timer && S.p.settings?.simTimers !== false) html += `<div class="explain small" style="margin-bottom:10px">${icon('clock', 'sm')} ${t('timedDecision')}</div>`;
       if (inv.length) html += `<div class="upper" style="margin-bottom:6px">${t('investigate')}</div><div class="investigate" style="margin-bottom:12px">${inv.map(i => `<button class="inv-btn ${run.inv[run.node + ':' + i.target] ? 'done' : ''}" data-inv="${i.target}">${icon(run.inv[run.node + ':' + i.target] ? 'check' : 'search', 'sm')} ${esc(L(i.label))}</button>`).join('')}</div>`;
       html += `<div class="upper" style="margin-bottom:6px">${t('yourDecision')}</div><div class="choices">${n.choices.map((c, i) => `<button class="choice-btn" data-choice="${c.id}"><span class="key">${i + 1}</span><span>${esc(L(c.label))}</span></button>`).join('')}</div>`;
     } else if (run.phase === 'reply') {
@@ -276,8 +535,11 @@ function play(el, s) {
     pane.querySelectorAll('[data-inv]').forEach(b => { b.onclick = () => investigate(b.dataset.inv); });
     pane.querySelectorAll('[data-choice]').forEach(b => { b.onclick = () => choose(b.dataset.choice); });
     const a = pane.querySelector('[data-act]');
-    if (a) a.onclick = () => ({ more: () => { run.shownLines++; redraw(); }, decide: () => { run.phase = 'decide'; persist(); redraw(); }, next: advance, finish })[a.dataset.act]();
+    if (a) a.onclick = () => primary(a.dataset.act);
     pane.querySelector('[data-act], .choice-btn')?.focus({ preventScroll: true });
+  }
+  function primary(act) {
+    ({ more: () => { run.shownLines++; persist(); redraw(); }, decide: () => { run.phase = 'decide'; persist(); redraw(); }, next: advance, finish })[act]?.();
   }
 
   function drawInbox() {
@@ -305,6 +567,7 @@ function play(el, s) {
   function redraw(delta) {
     drawMeters(delta); drawScene(); drawTabs();
     if (tab === 'dialog') drawDialog(); else if (tab === 'inbox') drawInbox(); else drawRes();
+    stage(); layout(); maybeStartTimer();
   }
 
   function investigate(target) {
@@ -314,40 +577,74 @@ function play(el, s) {
     if (inv.flag) run.flags.push(inv.flag);
     for (const [k, v] of Object.entries(inv.comp || {})) run.comps[k] = (run.comps[k] || 0) + v;
     persist(); tab = 'dialog'; redraw();
+    // the finding appears over the person (or as a caption for documents)
+    let text = L(inv.text);
+    const who = s.characters[target];
+    if (who) text = text.replace(new RegExp(`^${who.name}:\\s*`), '').replace(/^["„“]|["“”]$/g, '');
+    lastSaid = `inv:${target}`;
+    say(who ? target : 'narrator', who ? text : `🔍 ${L(inv.label)} – ${text}`);
   }
-  function choose(cid) {
+  function choose(cid, timedOut = false) {
     const n = s.nodes[run.node]; const c = n.choices.find(x => x.id === cid);
+    if (!c || run.phase !== 'decide') return;
+    stopTimer();
     const delta = {};
     for (const [k, v] of Object.entries(c.effects || {})) { run.meters[k] = clamp(run.meters[k] + v); delta[k] = v; }
     for (const [k, v] of Object.entries(c.comp || {})) run.comps[k] = (run.comps[k] || 0) + v;
     run.flags.push(...(c.flags || []));
-    run.log.push({ node: run.node, objective: L(n.objective), choice: c.id, label: L(c.label), note: L(c.note), effects: c.effects || {}, score: Math.round(choiceScore(c) * 10) / 10 });
-    run.reply = { label: L(c.label), lines: c.reply || [] };
+    if (timedOut) run.flags.push('timed_out');
+    // moods: authored per choice, otherwise derived from how good the decision was
+    const targets = c.mood || Object.fromEntries((n.cast || []).map(id => [id, moodFor(c)]));
+    const changes = {};
+    for (const [id, m] of Object.entries(targets)) { if (shownMoods[id] !== m || run.moods[id] !== m) changes[id] = m; run.moods[id] = m; }
+    run.log.push({ node: run.node, objective: L(n.objective), choice: c.id, label: timedOut ? `${t('simTimedOutShort')} → ${L(c.label)}` : L(c.label), note: L(c.note), effects: c.effects || {}, score: Math.round(choiceScore(c) * 10) / 10 });
+    run.reply = { label: L(c.label), lines: c.reply || [], effects: c.effects || {}, timedOut };
     run.pendingNext = resolveNext(c.next, run.flags);
-    run.phase = 'reply'; persist(); redraw(delta);
+    run.phase = 'reply'; persist();
+    cinePlaying = true; lastSaid = `${run.node}:reply`;
+    redraw(delta);
+    cinematic(c, delta, changes, timedOut);
   }
-  function advance() { enterNode(run.pendingNext); redraw(); }
+  function advance() {
+    stopCinematic(); clearStage();
+    const prevLoc = s.nodes[run.node].location;
+    enterNode(run.pendingNext);
+    Object.assign(shownMoods, run.moods);
+    const moved = s.nodes[run.node].location !== prevLoc;
+    if (moved && camMode === 'zoom') {
+      // pull out briefly, then dive into the next room
+      setCamera(FULL_VB);
+      setTimeout(() => setCamera(camTarget()), reducedMotion() ? 0 : 650);
+    }
+    cinePlaying = true; redraw();
+    setTimeout(() => { cinePlaying = false; stage(); }, moved && !reducedMotion() ? 1500 : 250);
+  }
   function finish() {
+    stopTimer();
     const result = analyse(s, run);
     const reward = completeSim(s, result);
     sessionStorage.setItem('lq.reward', JSON.stringify(reward));
     go(`#/sim/${s.id}/review`);
   }
 
-  // scene clicks
-  $('#scene', el).addEventListener('click', e => {
+  // ------------------------------------------------------------ input
+  svg.addEventListener('click', e => {
     const a = e.target.closest('[data-actor]'), o = e.target.closest('[data-obj]');
     const n = s.nodes[run.node];
     const id = a?.dataset.actor || o?.dataset.obj;
-    if (!id) return;
-    if (run.phase === 'decide' && (n.investigate || []).some(i => i.target === id)) return investigate(id);
-    if (a && id !== 'you') {
+    if (id && run.phase === 'decide' && (n.investigate || []).some(i => i.target === id)) return investigate(id);
+    if (a && id !== 'you' && !(n.cast || []).includes(id)) {
       const c = s.characters[id];
-      modal(`<div class="modal-body"><div class="row"><svg width="60" height="76" viewBox="-20 -72 40 76">${figure(c)}</svg><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(L(c.role))}</div></div></div><p class="small muted" style="margin-top:14px">${cast(n, id) ? t('inThisScene') : t('notInScene')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`);
+      modal(`<div class="modal-body"><div class="row"><svg width="60" height="76" viewBox="-20 -72 40 76">${figure(c, false, shownMoods[id])}</svg><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(L(c.role))}</div></div></div><p class="small muted" style="margin-top:14px">${t('notInScene')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`);
+      return;
     }
+    // clicking the scene finishes typing, then continues the conversation
+    if (typer) return finishTyping();
+    if (tab !== 'dialog') return;
+    const act = pane.querySelector('[data-act]')?.dataset.act;
+    if (act === 'more' || act === 'decide' || (act === 'next' && !cinePlaying)) primary(act);
   });
-  const cast = (n, id) => (n.cast || []).includes(id);
-  $('#scene', el).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  svg.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   $$('[data-tab]', el).forEach(b => { b.onclick = () => { tab = b.dataset.tab; redraw(); }; });
   $('[data-act="exit"]', el).onclick = () => { persist(); go(`#/sim/${s.id}`); };
   const onKey = e => {
@@ -356,8 +653,15 @@ function play(el, s) {
     if (run.phase === 'decide' && n.choices && /^[1-9]$/.test(e.key)) { const c = n.choices[+e.key - 1]; if (c) choose(c.id); }
   };
   document.addEventListener('keydown', onKey);
-  redraw();
-  return () => document.removeEventListener('keydown', onKey);
+  const onResize = () => layout();
+  window.addEventListener('resize', onResize);
+
+  drawCamButton();
+  cinePlaying = true; redraw();
+  // opening shot: whole office, then zoom into the room where the conversation happens
+  setTimeout(() => setCamera(camTarget()), reducedMotion() ? 0 : 350);
+  setTimeout(() => { cinePlaying = false; stage(); }, reducedMotion() ? 50 : 1500);
+  return () => { document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); stopTimer(); stopCinematic(); cancelAnimationFrame(camRaf); finishTyping(); };
 }
 
 // ---------------------------------------------------------------- review

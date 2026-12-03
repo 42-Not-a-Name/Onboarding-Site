@@ -13,7 +13,7 @@ A gamified onboarding platform for new leaders at Škoda Auto (42 Prague × Ško
 - **Retakes:** completed lessons can be retaken for resources (50 % of the normal gain, no XP, once per lesson per day), so a learner who has already finished every lesson can always recover and retry.
 - **Admin levels:** *Users & tasks → Set level* sets a learner's level (XP is set to that level's threshold) and can open a journey depth for experienced leaders (raising their resource cap).
 - Common-space conversations live in `config/encounters.json`; streak, speed-bonus and pop-quiz settings in `config/settings.json`.
-- Everything is configurable: `depths` and per-mission `gives` in `config/journeys/*.json`, `requires` / `minMissions` / `pass` in `config/simulations/*.json`, start values and penalty in `config/settings.json` – or in the admin (*Depths & caps*, mission editor).
+- Everything is configurable: `depths` and per-mission `gives` in `config/journeys/*.json`, `requires` / `pass` in `config/simulations/*.json` (per node: `timer` + `timeout` for pressured decisions; per choice: `mood` {character: happy|neutral|worried|sad|angry|surprised}, otherwise derived from how good the choice was; per line: `if` / `ifNot` flags, single or list), start values and penalty in `config/settings.json` – or in the admin (*Depths & caps*, mission editor).
 
 ## Team & members
 
@@ -69,7 +69,7 @@ Set `LLM_API_KEY` in `.env` to use a real model for the AI Mentor chat and the p
 2. Guided tour of all pages.
 3. **Command Center** → resources vs. the next simulation's requirements → *Continue* (picks the lesson that boosts what you lack) → XP + resource reward animation, level-ups, badges.
 4. **My Journey**: depth bands with topic islands (pan, zoom, overview, minimap; mobile: vertical path). *Target a resource* highlights missions that give it. Click any node for gains, requirements and lock reasons.
-5. **Simulation**: briefing → isometric office, indicators (Reputation / Budget / Productivity), inbox, policy drawer, optional investigations, branching decisions with consequences.
+5. **Simulation**: briefing → the camera flies from the whole office into the room where the conversation happens (*Overview* zooms back out). Lines appear as **speech bubbles over people's heads** (typed out) as well as in the dialogue panel; narration appears as a caption. After each decision, faces change (happy, neutral, worried, sad, angry, surprised) and stay changed in later scenes. The resource changes pop up over the person you are talking to (e.g. **+6 ❤**, **−4 💼**), with a green or red flash. Some moments are **timed**: if you hesitate, the situation decides for you; this can be turned off in *Settings*. Inbox, policy drawer and optional investigations are still there. The decisions per run are 7 for *Week One*, 9–11 for *The Difficult Conversation* (depending on your route) and 8 for *The January Vacation Puzzle*, with consequences that come back later: conditional lines and epilogues.
 6. **AI review**: competency radar, decision timeline, strengths, areas to develop, alternative approaches, recommended lessons, retry without losing progress → next topic unlocks with an animation on the map.
 7. **Admin**: drag-and-drop mission ordering, mission/topic editor (EN + CZ fields, prerequisites, XP, draft/publish), new journeys, simulation JSON editor with validator, XP settings, analytics, *Preview as learner*.
 

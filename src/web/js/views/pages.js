@@ -135,6 +135,7 @@ function settingsPage(el) {
         <label class="check"><input type="checkbox" data-s="captions" ${st.captions ? 'checked' : ''}><span><b>${t('setCaptions')}</b><div class="small muted">${t('setCaptionsSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="anonymous" ${st.anonymous ? 'checked' : ''}><span><b>${t('setAnon')}</b><div class="small muted">${t('setAnonSub')}</div></span></label>
         <div class="field"><label>${t('homeView')}</label><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div>
+        <label class="check"><input type="checkbox" data-s="simTimers" ${st.simTimers !== false ? 'checked' : ''}><span><b>${t('setSimTimers')}</b><div class="small muted">${t('setSimTimersSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="reduceMotion" ${st.reduceMotion ? 'checked' : ''}><span><b>${t('setMotion')}</b><div class="small muted">${t('setMotionSub')}</div></span></label></div>
       <div class="card stack"><h3>${t('demoTools')}</h3><p class="small muted" style="margin:0">${t('demoToolsSub')}</p>
         <button class="btn sm" data-act="demo1">${icon('bolt', 'sm')} ${t('demoTopic1')}</button>
