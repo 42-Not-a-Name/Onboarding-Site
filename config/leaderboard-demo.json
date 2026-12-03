@@ -1,0 +1,10 @@
+{
+  "comment": "Fictional colleagues so the leaderboard is not empty in a demo. Remove for real use.",
+  "leaders": [
+    { "name": "Klára N. (demo)", "level": 9, "xp": 610, "weekXp": 185, "streak": 6, "quick": 7 },
+    { "name": "Ondřej P. (demo)", "level": 12, "xp": 880, "weekXp": 140, "streak": 11, "quick": 4 },
+    { "name": "Marie S. (demo)", "level": 6, "xp": 330, "weekXp": 120, "streak": 3, "quick": 5 },
+    { "name": "Jakub H. (demo)", "level": 4, "xp": 205, "weekXp": 75, "streak": 2, "quick": 1 },
+    { "name": "Tereza V. (demo)", "level": 14, "xp": 1150, "weekXp": 60, "streak": 0, "quick": 9 }
+  ]
+}

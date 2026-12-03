@@ -1,6 +1,6 @@
 # LeadQuest – Škoda Leadership Journey
 
-A gamified onboarding platform for new leaders at Škoda Auto (42 Prague × Škoda hackathon, 3–4 Dec 2026), built with **React**, **Vite**, and the official **Škoda Flow Web Library** (`@skodaflow/web-library` & `@skodaflow/web-tokens`).
+A gamified onboarding platform for new leaders at Škoda Auto (42 Prague × Škoda hackathon, 3–4 Dec 2026).
 
 **Learn it. Experience it. Master it.** New leaders explore ten topics organised in **depths**. Short missions (articles, narrated video lessons, podcasts, quizzes, reflections, discovery tasks, AI activities and real-life missions) build three leadership **resources** – Reputation, Budget and Productivity – which they carry into branching **workplace simulations** in an isometric office, followed by an **AI coaching review**.
 
@@ -9,8 +9,11 @@ A gamified onboarding platform for new leaders at Škoda Auto (42 Prague × Ško
 - **Depths:** 1 Foundations → 2 Leading people → 3 Running the team → 4 Growing the team. Everything in an unlocked depth is open in any order. Passing a simulation of a depth opens the next one – the deeper you go, the more topics you can choose from.
 - **Resources:** every mission shows what it gives (e.g. *+6 Budget, +3 Productivity*). Gains = base points × the depth multiplier (×1, ×1.5, ×2, ×2.5). Each depth has a cap (35 %, 60 %, 80 %, 100 %), so early modules can only take you so far.
 - **Targeting:** the dashboard shows which resource you are short of for the next simulation and the quickest boost; the map can highlight missions by resource.
-- **Simulations:** need minimum resources plus 2 lessons from their topic. They start from your real resources; your decisions move them. Pass → you keep the result. Fail → you lose 10 % of each resource (never below the entry requirement, so nobody gets stuck).
-- Everything is configurable in `config/journeys/*.json`, `config/simulations/*.json`, `config/resources.json`, and `config/settings.json` – or live in the Admin area (`#/admin`).
+- **Simulations:** the current simulation of every open depth – including the very first one – can be started at any time. `requires` in a simulation file is only a *recommendation*: the Continue button suggests lessons first while you are below it. Simulations start from your real resources; your decisions move them. Pass → you keep the result and the next depth opens. Fail → you lose 10 % of each resource and the simulation locks until you have **regained** what you had before the attempt.
+- **Retakes:** completed lessons can be retaken for resources (50 % of the normal gain, no XP, once per lesson per day), so a learner who has already finished every lesson can always recover and retry.
+- **Admin levels:** *Users & tasks → Set level* sets a learner's level (XP is set to that level's threshold) and can open a journey depth for experienced leaders (raising their resource cap).
+- Common-space conversations live in `config/encounters.json`; streak, speed-bonus and pop-quiz settings in `config/settings.json`.
+- Everything is configurable: `depths` and per-mission `gives` in `config/journeys/*.json`, `requires` / `minMissions` / `pass` in `config/simulations/*.json`, start values and penalty in `config/settings.json` – or in the admin (*Depths & caps*, mission editor).
 
 ## Team & members
 
@@ -19,17 +22,19 @@ A gamified onboarding platform for new leaders at Škoda Auto (42 Prague × Ško
 
 ## Prerequisites
 
-- **Node.js** 20+ and **npm** 10+
-- **Python 3.10+** (standard library only, used for `make ingest`)
-- Optional: an LLM API key (Anthropic or any OpenAI-compatible API) in `.env`
+- Python **3.10+** (standard library only – no packages to install)
+- A modern browser (Chrome, Edge, Firefox, Safari)
+- Optional: an LLM API key (Anthropic or any OpenAI-compatible API)
 
 ## Setup
 
 ```sh
-make setup
+cp .env.example .env        # or: make setup
 ```
 
-Download the Slack files into `data/raw/` **unchanged** (`Onboarding - *.pptx` decks and `Commentary - *.docx` narration scripts). Use synthetic or mock data only. Keep secrets in `.env`, never in Git.
+Download the Slack files into `data/raw/` **unchanged** (the `Onboarding - *.pptx` decks and `Commentary - *.docx` narration scripts). File names may keep any prefixes; decks and commentaries are paired by topic name.
+
+Use synthetic or mock data only. Keep secrets in `.env`, never in Git.
 
 ## Run pipeline
 
@@ -37,7 +42,7 @@ Download the Slack files into `data/raw/` **unchanged** (`Onboarding - *.pptx` d
 make ingest
 ```
 
-`pipelines/ingest.py` pairs each `.pptx` deck with its `.docx` commentary in `data/raw/` and writes `data/processed/lessons.json`. Do not edit generated data by hand.
+`pipelines/ingest.py` reads every `.pptx` and `.docx` in `data/raw/` (stdlib zip + XML parsing), pairs each deck with its commentary, and writes `data/processed/lessons.json`: slides with titles, bullet points, narration paragraphs and timecodes. Files that are not lessons (e.g. the hackathon intro deck) are skipped and listed. Do not edit generated data by hand.
 
 ## Run app
 
@@ -45,28 +50,62 @@ make ingest
 make run
 ```
 
-- **URL**: `http://localhost:5173` (or `APP_PORT` / `VITE_PORT` from `.env`)
-- **Learner**: no login needed – the first visit starts the 7-step onboarding questionnaire and 12-step guided tour. Progress is saved in browser `localStorage`.
-- **Admin (HR / learning admins)**: `http://localhost:5173/#/admin`, synthetic test login **`admin` / `changeme`** (from `APP_ADMIN_USER` / `APP_ADMIN_PASSWORD` in `.env`).
-- **Demo shortcut**: *Settings → Demo tools* jumps ahead (depth 1 lessons done → first simulation ready, or depth 1 passed + depth 2 lessons done → *"The Difficult Conversation"*).
+- URL: **http://localhost:8000**
+- Learner: sign in with **any username** (e.g. `alex`) – no password in the prototype. The first sign-in creates the account and starts the questionnaire and tour. Progress is saved on the server per user (and cached in the browser).
+- Admin (HR / learning admins): **http://localhost:8000/#/admin**, test login **`admin` / `changeme`** (from `APP_ADMIN_USER` / `APP_ADMIN_PASSWORD` in `.env`).
+- Demo shortcut: *Settings → Demo tools* jumps ahead (depth 1 lessons done → first simulation ready, or depth 1 passed + depth 2 lessons done → "The Difficult Conversation").
+
+### AI
+
+Set `LLM_API_KEY` in `.env` to use a real model for the AI Mentor chat and the post-simulation review (Anthropic keys are auto-detected; set `LLM_PROVIDER=openai` and `LLM_BASE_URL` for OpenAI-compatible APIs). Without a key – or if a call fails – the app falls back to offline logic: keyword retrieval over the lessons for the mentor, and scenario-authored feedback for the review. Prompts live in `config/prompts/`.
+
+## Demo flow (for the pitch)
+
+0. **Office home**: the learner lands in an isometric office. Click the **computer** (lessons, journey, library, mentor…), **whiteboard** (next simulation), **bookshelf** (library), **trophies**, **calendar** (streak), **inbox** (HR tasks) or **Sprout** (AI mentor). The **door** leads to the **common space**: colleagues start conversations whose answers add or cost resources (once per colleague per day), and **pop quizzes** repeat questions from passed quizzes. The **Your work** side panel (toggle) shows the current lesson, HR tasks, streak, next simulation and the weekly leaderboard. **Menu view** switches to the classic screens at any time.
+0. **Streaks & speed**: a daily streak (bonus XP each day, milestone rewards at 3/7/14/30 days) and a *Quick learner* +20 % XP bonus for finishing within the estimated time (not when rushing through in under 25 %). Both feed the **leaderboard** (weekly / all-time; fictional demo colleagues fill it; learners can appear anonymously).
+0. **HR tasks**: admin → *Users & tasks* → pick learners, title, deadline, reward, penalty, optional linked lesson. The task appears in the learner's bell and side panel with a countdown; linked tasks complete automatically with the lesson; missed deadlines cost the configured resources.
+
+1. One-screen questionnaire (name, experience, up to 3 focus topics, learning format, language) → personalised focus topics and side missions.
+2. Guided tour of all pages.
+3. **Command Center** → resources vs. the next simulation's requirements → *Continue* (picks the lesson that boosts what you lack) → XP + resource reward animation, level-ups, badges.
+4. **My Journey**: depth bands with topic islands (pan, zoom, overview, minimap; mobile: vertical path). *Target a resource* highlights missions that give it. Click any node for gains, requirements and lock reasons.
+5. **Simulation**: briefing → isometric office, indicators (Reputation / Budget / Productivity), inbox, policy drawer, optional investigations, branching decisions with consequences.
+6. **AI review**: competency radar, decision timeline, strengths, areas to develop, alternative approaches, recommended lessons, retry without losing progress → next topic unlocks with an animation on the map.
+7. **Admin**: drag-and-drop mission ordering, mission/topic editor (EN + CZ fields, prerequisites, XP, draft/publish), new journeys, simulation JSON editor with validator, XP settings, analytics, *Preview as learner*.
 
 ## Architecture
 
 ```
 data/raw/ (Slack files) ──make ingest──▶ data/processed/lessons.json ─┐
-config/journeys/*.json   (topics, missions, quizzes…)  ───────────────┼─▶ Vite Local Backend (src/server/localBackendPlugin.js)
-config/simulations/*.json (branching scenarios)        ───────────────┤      ├─ /api/bootstrap, /api/events, /api/ai/*, /api/admin/*
-config/settings.json      (XP, levels, ranks, badges)  ───────────────┘      └─ drafts/published in data/app/store.json
-                                                                                   │
-                                                                                   ▼
-                                                                      React + Škoda Flow SPA (src/)
-                                                                        ├─ @skodaflow/web-library (SkodaThemeProvider, Logo, Icons, FlowFlag)
-                                                                        └─ @skodaflow/web-tokens  (SKODA Next fonts & Flow color tokens)
+config/journeys/*.json   (topics, missions, quizzes…)  ───────────────┼─▶ src/server.py ──▶ browser SPA (src/web)
+config/simulations/*.json (branching scenarios)        ───────────────┤      │  stdlib HTTP + JSON API
+config/settings.json      (XP, levels, ranks, badges)  ───────────────┘      ├─ src/ai.py   LLM or offline fallback
+                                                                             ├─ src/store.py drafts/published in data/app/
+                                                                             └─ src/analytics.py demo cohort + live events
 ```
+
+- **Content is configuration, not code.** Journeys, topics, missions, quizzes, simulations and XP rules are JSON in `config/`. Admin edits are saved as drafts in `data/app/store.json` and only reach learners after *Publish*. `make reset` returns to the seed config.
+- **Lessons come from the provided material.** Video lessons are generated slide players from the decks, narrated with the browser's speech synthesis from the official commentary (subtitles + transcript always available); audio lessons are podcasts with a synced transcript.
+- **Journey rules:** see *Game rules* above. Optional side missions are recommended by the questionnaire. Essential policies, safety info and contacts in the library are always open.
+- **Frontend:** vanilla ES modules, no build step (`src/web/js`). Czech/English UI (`i18n.js`); content fields are `{en, cs}` and fall back to English with an "EN" marker.
 
 ## Known limitations
 
-- No learner authentication; progress is stored per browser (`localStorage`). Admin tokens are in-memory.
-- Provided Slack decks/commentaries are English-only; UI, journey structure, quizzes, and simulation framing support both Czech and English.
-- Narration uses browser Web Speech Synthesis; subtitles and full transcripts are always available.
-- Internal Škoda systems (Škoda Space, ŠkoPilot, eAbsence, SuccessFactors) are referenced with synthetic mock data only.
+- Learner sign-in is username-only (no password) – fine for a demo, not for production. Admin tokens are in-memory (re-login after a server restart).
+- Everything (users, progress, tasks, admin drafts) is stored in one JSON file, `data/app/store.json` – fine for a hackathon, not for many concurrent users.
+- The leaderboard mixes real users with fictional demo colleagues from `config/leaderboard-demo.json`; delete that file's entries for real use.
+- The provided lesson material is English only, so lesson narration/transcripts are English in both UI languages; Czech is provided for UI, journey structure, quizzes and simulation framing.
+- Narration quality depends on the browser's built-in voices.
+- Three simulations are authored (one gate per depth 1–3); depth 4 has none yet. New scenarios can be added as JSON without code changes.
+- Progress saved by the previous version (before resources) is not migrated – the browser starts fresh.
+- Analytics combine a fixed fictional cohort with live anonymous events from this server.
+- Internal systems (Škoda Space, ŠkoPilot, eAbsence, SuccessFactors) are referenced, not integrated. All people, contacts and numbers are fictional.
+
+## Working with Git
+
+- Commit and push regularly. Before committing, use `git status` and `git diff` – check for secrets, raw data and generated files.
+- `data/raw/*`, `data/processed/*`, `data/app/` and `.env` are ignored.
+
+## Submission
+
+The last commit before Friday 4 December 2026 at 10:30 counts. Make the repository public or add the organizers as collaborators. Before submission, clone into an empty folder and follow this README.

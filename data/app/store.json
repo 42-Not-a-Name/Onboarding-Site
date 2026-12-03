@@ -1,0 +1,550 @@
+{
+ "journeys": {},
+ "simulations": {},
+ "settings": null,
+ "events": [
+  {
+   "type": "onboarded",
+   "mission": null,
+   "topic": null,
+   "journey": "new-leader",
+   "xp": null,
+   "score": null,
+   "sim": null,
+   "passed": null,
+   "minutes": null,
+   "anon": "zvabqukg",
+   "ts": 1796322094.3533032
+  },
+  {
+   "type": "simulation_complete",
+   "mission": null,
+   "topic": "transition",
+   "journey": "new-leader",
+   "xp": 200,
+   "score": null,
+   "sim": "first-week",
+   "passed": true,
+   "minutes": null,
+   "anon": "zvabqukg",
+   "ts": 1796326339.725906
+  },
+  {
+   "type": "simulation_complete",
+   "mission": null,
+   "topic": "team",
+   "journey": "new-leader",
+   "xp": 20,
+   "score": null,
+   "sim": "difficult-conversation",
+   "passed": false,
+   "minutes": null,
+   "anon": "zvabqukg",
+   "ts": 1796326484.4137092
+  },
+  {
+   "type": "mission_complete",
+   "mission": "tm-hrbp",
+   "topic": "team",
+   "journey": "new-leader",
+   "xp": 100,
+   "score": null,
+   "sim": null,
+   "passed": null,
+   "minutes": 45,
+   "anon": "zvabqukg",
+   "ts": 1796326535.0240314
+  },
+  {
+   "type": "simulation_complete",
+   "mission": null,
+   "topic": "team",
+   "journey": "new-leader",
+   "xp": 200,
+   "score": null,
+   "sim": "difficult-conversation",
+   "passed": true,
+   "minutes": null,
+   "anon": "zvabqukg",
+   "ts": 1796326609.5325966
+  }
+ ],
+ "users": {
+  "petr": {
+   "id": "petr",
+   "name": "Petr",
+   "token": "VIi-TA9nPJqLnbrA1rvLNSM9BXu_rIA-",
+   "createdAt": 1796322074.380841,
+   "lastSeen": 1796331354.9639797,
+   "progress": {
+    "profile": {
+     "name": "Petr",
+     "experience": "first",
+     "dept": null,
+     "skills": {},
+     "priorities": [
+      "communication",
+      "digital",
+      "development"
+     ],
+     "format": "read",
+     "onboarded": true,
+     "tourDone": true
+    },
+    "completed": {
+     "tm-hrbp": {
+      "at": 1796326535019,
+      "xp": 100,
+      "res": {
+       "reputation": 12,
+       "budget": 6,
+       "productivity": 6
+      },
+      "checklist": [
+       true,
+       true,
+       true
+      ],
+      "note": "good riddance",
+      "date": "2026-12-03",
+      "elapsedSec": 11,
+      "retake": false
+     }
+    },
+    "sims": {
+     "first-week": {
+      "attempts": 1,
+      "passed": true,
+      "at": 1796326339722,
+      "minutes": 6,
+      "last": {
+       "passed": true,
+       "net": 17,
+       "flagOk": true,
+       "comps": {
+        "communication": 78,
+        "empathy": 57,
+        "decision": 71,
+        "problem": 50,
+        "conflict": 57,
+        "strategic": 64
+       },
+       "timeline": [
+        {
+         "node": "n1",
+         "objective": "Your first team meeting",
+         "choice": "listen",
+         "label": "Introduce yourself briefly and announce 1:1s with everyone in the next two weeks",
+         "note": "Listening first signals respect and gets you the information you need to lead well.",
+         "effects": {
+          "reputation": 6
+         },
+         "score": 4.2,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n2",
+         "objective": "Your former peer",
+         "choice": "boundaries",
+         "label": "Be warm but clear: the friendship stays, but at work you'll treat everyone the same",
+         "note": "Naming the change openly protects both the relationship and your fairness.",
+         "effects": {
+          "reputation": 4
+         },
+         "score": 3.8,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n3",
+         "objective": "An overtime request",
+         "choice": "check",
+         "label": "Check the rules with the HR Service Desk before approving",
+         "note": "Checking first is not slowness – labour-law mistakes are expensive.",
+         "effects": {
+          "productivity": -1,
+          "reputation": 2
+         },
+         "score": 2.2,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n4",
+         "objective": "Meeting with your manager",
+         "choice": "three-q",
+         "label": "Bring three questions: top priorities, which decisions you can make alone, how often you'll meet",
+         "note": "Clarifying priorities and decision rights early saves weeks of guessing.",
+         "effects": {
+          "reputation": 3,
+          "productivity": 3
+         },
+         "score": 4.2,
+         "grade": "good",
+         "best": null
+        }
+       ],
+       "strengths": [
+        "Listening first signals respect and gets you the information you need to lead well.",
+        "Naming the change openly protects both the relationship and your fairness.",
+        "Checking first is not slowness – labour-law mistakes are expensive.",
+        "Clarifying priorities and decision rights early saves weeks of guessing."
+       ],
+       "improvements": [
+        "You decided without investigating. Gathering facts first (tracker, coordinator, policy) leads to fairer decisions."
+       ],
+       "recommended": [
+        "tm-conflict-video",
+        "tm-role",
+        "cu-christmas-audio"
+       ],
+       "meters": {
+        "reputation": 15,
+        "budget": 5,
+        "productivity": 7
+       },
+       "start": {
+        "reputation": 0,
+        "budget": 5,
+        "productivity": 5
+       }
+      }
+     },
+     "difficult-conversation": {
+      "attempts": 2,
+      "passed": true,
+      "at": 1796326609528,
+      "minutes": 12,
+      "last": {
+       "passed": true,
+       "net": 15,
+       "flagOk": true,
+       "comps": {
+        "communication": 92,
+        "empathy": 78,
+        "decision": 57,
+        "problem": 50,
+        "conflict": 78,
+        "strategic": 78
+       },
+       "timeline": [
+        {
+         "node": "n1",
+         "objective": "Find out what is really going on",
+         "choice": "blunt",
+         "label": "Message Tomáš: \"Why is the report late again?\"",
+         "note": "A blunt chat message is fast, but it starts from blame and invites a defensive answer.",
+         "effects": {
+          "reputation": -3
+         },
+         "score": -1.6,
+         "grade": "mixed",
+         "best": {
+          "label": "Gather the facts, then invite Tomáš to a private 1:1 today",
+          "note": "You started from facts and chose a private setting – the foundation of a fair conversation."
+         }
+        },
+        {
+         "node": "n2",
+         "objective": "Talk to Jana",
+         "choice": "promise-warning",
+         "label": "Promise her Tomáš will get a formal warning",
+         "note": "You committed to a sanction before hearing Tomáš – it may feel decisive, but it is not impartial.",
+         "effects": {
+          "reputation": 2
+         },
+         "score": -2.6,
+         "grade": "bad",
+         "best": {
+          "label": "Thank her, acknowledge the extra load and ask for concrete examples",
+          "note": "You recognised Jana's effort and turned frustration into facts you can use."
+         }
+        },
+        {
+         "node": "n3",
+         "objective": "Open the conversation with Tomáš",
+         "choice": "facts-impact",
+         "label": "\"Three reports were late this month – by 2, 4 and 6 days, and Jana had to step in. I'd like to understand what's going on.\"",
+         "note": "You described facts and impact, then asked – instead of judging. That keeps the conversation open.",
+         "effects": {
+          "reputation": 5
+         },
+         "score": 7,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n3b",
+         "objective": "Agree on a way forward",
+         "choice": "support-only",
+         "label": "Offer flexible hours and HR support, but keep his workload as it is",
+         "note": "Support is valuable, but without addressing the workload the deadlines are likely to slip again.",
+         "effects": {
+          "reputation": 3,
+          "productivity": -4
+         },
+         "score": 0.8,
+         "grade": "mixed",
+         "best": {
+          "label": "Agree a plan together: move the line-balancing report to Petr for six weeks, set priorities and a check-in in two weeks",
+          "note": "A clear plan with an owner and a follow-up date turns a good conversation into a lasting result."
+         }
+        },
+        {
+         "node": "n4",
+         "objective": "Update your manager on Friday's deadline",
+         "choice": "facts-l2",
+         "label": "Explain the workload gap since Lukáš left, propose a 3-day extension for one section and open a requisition",
+         "note": "You escalated early with facts and fixed the root cause – capacity – not just this week.",
+         "effects": {
+          "reputation": 4,
+          "budget": -5,
+          "productivity": 4
+         },
+         "score": 5.6,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n5",
+         "objective": "Restore cooperation in the team",
+         "choice": "joint-talk",
+         "label": "Facilitate a short talk with both: each describes the situation, back to facts, agree who does what",
+         "note": "You applied the conflict-interview principles: impartial, fact-based and focused on next steps rather than a winner.",
+         "effects": {
+          "reputation": 6,
+          "productivity": 3
+         },
+         "score": 6.8,
+         "grade": "good",
+         "best": null
+        }
+       ],
+       "strengths": [
+        "You described facts and impact, then asked – instead of judging. That keeps the conversation open.",
+        "You escalated early with facts and fixed the root cause – capacity – not just this week.",
+        "You applied the conflict-interview principles: impartial, fact-based and focused on next steps rather than a winner.",
+        "You investigated 5 sources before deciding – separating facts from impressions."
+       ],
+       "improvements": [
+        "A blunt chat message is fast, but it starts from blame and invites a defensive answer.",
+        "You committed to a sanction before hearing Tomáš – it may feel decisive, but it is not impartial.",
+        "Support is valuable, but without addressing the workload the deadlines are likely to slip again."
+       ],
+       "recommended": [
+        "tm-conflict-video",
+        "tm-role",
+        "tr-first-90"
+       ],
+       "meters": {
+        "reputation": 43,
+        "budget": 5,
+        "productivity": 15
+       },
+       "start": {
+        "reputation": 26,
+        "budget": 10,
+        "productivity": 12
+       }
+      }
+     }
+    },
+    "simRun": {
+     "vacation-puzzle": {
+      "node": "n2",
+      "meters": {
+       "reputation": 50,
+       "budget": 2,
+       "productivity": 15
+      },
+      "start": {
+       "reputation": 43,
+       "budget": 5,
+       "productivity": 15
+      },
+      "log": [
+       {
+        "node": "n1",
+        "objective": "Kick off vacation planning",
+        "choice": "explain",
+        "label": "Explain the rules to the team first and set a deadline for proposals",
+        "note": "Everyone proposes dates knowing the same rules – fewer conflicts later.",
+        "effects": {
+         "reputation": 3
+        },
+        "score": 3.6
+       },
+       {
+        "node": "n2",
+        "objective": "Cover on-call duty during the company-wide holiday",
+        "choice": "volunteers",
+        "label": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
+        "note": "You covered operations and protected the legal right to 14 consecutive days.",
+        "effects": {
+         "reputation": 4,
+         "budget": -3
+        },
+        "score": 3.2
+       }
+      ],
+      "flags": [
+       "rules_explained",
+       "oncall_fair"
+      ],
+      "comps": {
+       "communication": 2,
+       "strategic": 3,
+       "empathy": 1
+      },
+      "inv": {},
+      "inbox": [
+       {
+        "from": "system",
+        "subject": {
+         "en": "eAbsence: plans due 31 January",
+         "cs": "eAbsence: plány do 31. ledna"
+        },
+        "body": {
+         "en": "Reminder: the vacation plan for your organisational unit must be approved by 31 January and forwarded to the Unions.",
+         "cs": "Připomínka: plán dovolených tvého útvaru musí být schválen do 31. ledna a předán odborům."
+        },
+        "node": "n1",
+        "new": true
+       }
+      ],
+      "phase": "reply",
+      "reply": {
+       "label": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
+       "lines": []
+      },
+      "started": 1796328487703,
+      "shownLines": 1,
+      "entered": true,
+      "pendingNext": "n3"
+     }
+    },
+    "xp": 530,
+    "achievements": {
+     "sim-first": 1796326339722,
+     "first-steps": 1796326535019,
+     "real-world": 1796326535020,
+     "deep-diver": 1796326609529
+    },
+    "mentorQuestions": 0,
+    "activeDays": [
+     "2026-12-03"
+    ],
+    "res": {
+     "reputation": 43,
+     "budget": 5,
+     "productivity": 15
+    },
+    "notifications": [
+     {
+      "text": {
+       "en": "Depth 3 unlocked: Running the team",
+       "cs": "Hloubka 3 odemčena: Chod týmu"
+      },
+      "at": 1796326609529,
+      "read": true
+     },
+     {
+      "text": {
+       "en": "Achievement unlocked: Deep Diver",
+       "cs": "Odznak získán: Hlubinný potápěč"
+      },
+      "at": 1796326609529,
+      "read": true
+     },
+     {
+      "text": {
+       "en": "Achievement unlocked: Out in the Real World",
+       "cs": "Odznak získán: Venku v reálném světě"
+      },
+      "at": 1796326535021,
+      "read": true
+     },
+     {
+      "text": {
+       "en": "Achievement unlocked: First Steps",
+       "cs": "Odznak získán: První kroky"
+      },
+      "at": 1796326535021,
+      "read": true
+     },
+     {
+      "text": {
+       "en": "Depth 2 unlocked: Leading people",
+       "cs": "Hloubka 2 odemčena: Vedení lidí"
+      },
+      "at": 1796326339723,
+      "read": true
+     },
+     {
+      "text": {
+       "en": "Achievement unlocked: Into the Field",
+       "cs": "Odznak získán: V terénu"
+      },
+      "at": 1796326339723,
+      "read": true
+     }
+    ],
+    "settings": {
+     "reduceMotion": false,
+     "streaks": true,
+     "voice": true,
+     "captions": true,
+     "viewMode": "menu",
+     "panelOpen": true,
+     "anonymous": false
+    },
+    "xpLog": [
+     {
+      "at": 1796326339722,
+      "xp": 210,
+      "kind": "mission"
+     },
+     {
+      "at": 1796326484409,
+      "xp": 20,
+      "kind": "mission"
+     },
+     {
+      "at": 1796326535019,
+      "xp": 100,
+      "kind": "mission"
+     },
+     {
+      "at": 1796326609529,
+      "xp": 200,
+      "kind": "mission"
+     }
+    ],
+    "streak": {
+     "count": 1,
+     "last": "2026-12-03",
+     "best": 1
+    },
+    "encounters": {
+     "gossip": "2026-12-03",
+     "weekend": "2026-12-03",
+     "coffee-machine": "2026-12-03"
+    },
+    "encounterCount": 3,
+    "popQuiz": {},
+    "taskPenalized": {},
+    "taskRewarded": {},
+    "tasksDone": 0,
+    "anon": "zvabqukg",
+    "lang": "en",
+    "appliedGrants": {},
+    "savedAt": 1796331353757,
+    "lastRoom": "office",
+    "mentorLog": [],
+    "taskSeenInBell": {}
+   }
+  }
+ },
+ "tasks": []
+}

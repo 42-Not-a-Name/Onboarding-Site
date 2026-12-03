@@ -1,0 +1,1078 @@
+{
+  "id": "difficult-conversation",
+  "topic": "team",
+  "status": "published",
+  "minutes": 12,
+  "title": {
+    "en": "The Difficult Conversation",
+    "cs": "Těžký rozhovor"
+  },
+  "tagline": {
+    "en": "Deadlines are slipping and the team is losing patience.",
+    "cs": "Termíny ujíždějí a týmu dochází trpělivost."
+  },
+  "briefing": {
+    "en": "It is your third week as leader of the (fictional) Production Planning team. Tomáš has missed several deadlines, Jana is frustrated because she keeps covering for him, and your manager needs the launch plan by Friday. Investigate, talk to people and decide how to respond. There is more than one reasonable path.",
+    "cs": "Je to tvůj třetí týden ve vedení (smyšleného) týmu plánování výroby. Tomáš opakovaně nestihl termíny, Jana je frustrovaná, protože ho pořád zastupuje, a tvůj nadřízený potřebuje plán náběhu do pátku. Zjišťuj, mluv s lidmi a rozhodni, jak zareagovat. Rozumných cest je víc."
+  },
+  "objectives": [
+    {
+      "en": "Separate facts from impressions before acting",
+      "cs": "Před jednáním oddělit fakta od dojmů"
+    },
+    {
+      "en": "Address the performance issue privately and with facts",
+      "cs": "Řešit problém s výkonem soukromě a na základě faktů"
+    },
+    {
+      "en": "Agree concrete next steps and restore cooperation",
+      "cs": "Dohodnout konkrétní další kroky a obnovit spolupráci"
+    }
+  ],
+  "pass": {
+    "requireAny": [
+      "fact_based_opening"
+    ],
+    "minNetChange": 0,
+    "hint": {
+      "en": "The key objective is a private conversation with Tomáš that starts from facts and impact, not impressions – and ending with at least as many resources than you started with.",
+      "cs": "Klíčovým cílem je soukromý rozhovor s Tomášem, který začíná fakty a dopadem, ne dojmy – a skončit s více zdroji, než jsi začal/a."
+    }
+  },
+  "resources": [
+    "tm-conflict-video",
+    "res-conflict-card",
+    "contact-hrbp",
+    "dv-team-manual",
+    "hr-newhire-audio"
+  ],
+  "characters": {
+    "tomas": {
+      "name": "Tomáš",
+      "role": {
+        "en": "Planning specialist",
+        "cs": "Plánovač"
+      },
+      "home": "team",
+      "shirt": "#3C6E9E",
+      "hair": "#3B2A20",
+      "skin": "#E8C4A2"
+    },
+    "jana": {
+      "name": "Jana",
+      "role": {
+        "en": "Senior planner",
+        "cs": "Senior plánovačka"
+      },
+      "home": "team",
+      "shirt": "#A0526B",
+      "hair": "#C98B4B",
+      "skin": "#F1D0B5"
+    },
+    "petr": {
+      "name": "Petr",
+      "role": {
+        "en": "Team coordinator",
+        "cs": "Týmový koordinátor"
+      },
+      "home": "production",
+      "shirt": "#4E8F6A",
+      "hair": "#1F1F1F",
+      "skin": "#D9A982"
+    },
+    "martin": {
+      "name": "Martin",
+      "role": {
+        "en": "Your manager (L2)",
+        "cs": "Tvůj nadřízený (L2)"
+      },
+      "home": "meeting",
+      "shirt": "#2D3B4F",
+      "hair": "#8A8A8A",
+      "skin": "#E5BE9C"
+    },
+    "eva": {
+      "name": "Eva",
+      "role": {
+        "en": "HR Business Partner",
+        "cs": "HR Business Partner"
+      },
+      "home": "hr",
+      "shirt": "#7A5BA6",
+      "hair": "#5A3825",
+      "skin": "#EBC7A8"
+    }
+  },
+  "start": "n1",
+  "nodes": {
+    "n1": {
+      "location": "office",
+      "cast": [],
+      "objective": {
+        "en": "Find out what is really going on",
+        "cs": "Zjisti, co se doopravdy děje"
+      },
+      "inbox": [
+        {
+          "from": "jana",
+          "subject": {
+            "en": "Line-balancing report – again",
+            "cs": "Report vyvažování linky – zase"
+          },
+          "body": {
+            "en": "The report wasn't delivered again, so I did it last night. This is the third time. I'm not covering for Tomáš any more.",
+            "cs": "Report zase nedorazil, tak jsem ho včera večer udělala já. Už potřetí. Za Tomáše to dělat nebudu."
+          }
+        },
+        {
+          "from": "martin",
+          "subject": {
+            "en": "Launch plan – Friday",
+            "cs": "Plán náběhu – pátek"
+          },
+          "body": {
+            "en": "Quick reminder: I need the launch plan on Friday for the steering meeting. Where are we?",
+            "cs": "Jen připomínám: plán náběhu potřebuji v pátek na řídicí výbor. Jak jsme na tom?"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Monday, 8:10. Two messages are waiting for you, and the project tracker on your screen shows a lot of red.",
+            "cs": "Pondělí, 8:10. Čekají na tebe dvě zprávy a projektový tracker na obrazovce svítí červeně."
+          }
+        }
+      ],
+      "investigate": [
+        {
+          "target": "tracker",
+          "label": {
+            "en": "Project tracker",
+            "cs": "Projektový tracker"
+          },
+          "flag": "saw_tracker",
+          "comp": {
+            "problem": 1
+          },
+          "text": {
+            "en": "Three of Tomáš's tasks are overdue by 2, 4 and 6 days. Since September he also owns the tasks of Lukáš, who left the team. His task count has doubled.",
+            "cs": "Tři Tomášovy úkoly jsou po termínu o 2, 4 a 6 dní. Od září má navíc úkoly Lukáše, který z týmu odešel. Počet jeho úkolů se zdvojnásobil."
+          }
+        },
+        {
+          "target": "petr",
+          "label": {
+            "en": "Ask Petr (coordinator)",
+            "cs": "Zeptat se Petra (koordinátor)"
+          },
+          "flag": "asked_petr",
+          "comp": {
+            "communication": 1
+          },
+          "text": {
+            "en": "Petr: \"Tomáš has been quiet lately and leaves early twice a week. He used to be our most reliable planner. I think something's up, but I didn't want to pry.\"",
+            "cs": "Petr: „Tomáš je poslední dobou zamlklý a dvakrát týdně odchází dřív. Býval náš nejspolehlivější plánovač. Myslím, že se něco děje, ale nechtěl jsem se vyptávat.“"
+          }
+        },
+        {
+          "target": "policy",
+          "label": {
+            "en": "Pocket card: conflict interview",
+            "cs": "Kapesní karta: konfliktní rozhovor"
+          },
+          "flag": "read_card",
+          "comp": {
+            "conflict": 1
+          },
+          "text": {
+            "en": "Define the situation: what is happening, what is the impact, what is only an impression? Then find the cause, agree a plan, set the priority.",
+            "cs": "Definuj situaci: co se děje, jaký je dopad, co je jen dojem? Pak najdi příčinu, dohodni plán, stanov prioritu."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "facts-private",
+          "label": {
+            "en": "Gather the facts, then invite Tomáš to a private 1:1 today",
+            "cs": "Zjistit fakta a pak pozvat Tomáše dnes na soukromé 1:1"
+          },
+          "effects": {
+            "reputation": 5
+          },
+          "comp": {
+            "problem": 2,
+            "decision": 1
+          },
+          "flags": [
+            "fact_based",
+            "private"
+          ],
+          "note": {
+            "en": "You started from facts and chose a private setting – the foundation of a fair conversation.",
+            "cs": "Začal/a jsi fakty a zvolil/a soukromé prostředí – základ férového rozhovoru."
+          },
+          "next": "n2"
+        },
+        {
+          "id": "public",
+          "label": {
+            "en": "Raise it in tomorrow's team meeting so everyone hears the expectations",
+            "cs": "Otevřít to zítra na poradě týmu, ať všichni slyší očekávání"
+          },
+          "effects": {
+            "reputation": -8
+          },
+          "comp": {
+            "conflict": -2,
+            "empathy": -1,
+            "decision": 1
+          },
+          "flags": [
+            "public"
+          ],
+          "note": {
+            "en": "Raising an individual performance issue in front of the team risks embarrassment and lost trust.",
+            "cs": "Řešit individuální výkon před týmem riskuje ztrapnění a ztrátu důvěry."
+          },
+          "next": "n2"
+        },
+        {
+          "id": "blunt",
+          "label": {
+            "en": "Message Tomáš: \"Why is the report late again?\"",
+            "cs": "Napsat Tomášovi: „Proč je report zase pozdě?“"
+          },
+          "effects": {
+            "reputation": -3
+          },
+          "comp": {
+            "communication": -2,
+            "decision": 1
+          },
+          "flags": [
+            "blunt_msg"
+          ],
+          "note": {
+            "en": "A blunt chat message is fast, but it starts from blame and invites a defensive answer.",
+            "cs": "Strohá zpráva je rychlá, ale začíná obviňováním a vede k obrannému postoji."
+          },
+          "next": "n2"
+        },
+        {
+          "id": "reassign",
+          "label": {
+            "en": "Focus on Friday: quietly move Tomáš's tasks to Jana",
+            "cs": "Soustředit se na pátek: potichu přesunout Tomášovy úkoly na Janu"
+          },
+          "effects": {
+            "productivity": 5,
+            "reputation": -8
+          },
+          "comp": {
+            "strategic": -1,
+            "empathy": -2
+          },
+          "flags": [
+            "reassigned_silently"
+          ],
+          "note": {
+            "en": "Moving work silently protects the deadline but overloads Jana and leaves the root cause untouched.",
+            "cs": "Tiché přesunutí práce chrání termín, ale přetíží Janu a příčinu neřeší."
+          },
+          "next": "n2"
+        }
+      ]
+    },
+    "n2": {
+      "location": "team",
+      "cast": [
+        "jana"
+      ],
+      "objective": {
+        "en": "Talk to Jana",
+        "cs": "Promluv si s Janou"
+      },
+      "lines": [
+        {
+          "speaker": "jana",
+          "text": {
+            "en": "I've done his part of the line-balancing twice now. It's not fair, and nobody says anything.",
+            "cs": "Jeho část vyvažování linky jsem dělala už dvakrát. Není to fér a nikdo nic neříká."
+          }
+        },
+        {
+          "speaker": "jana",
+          "if": "reassigned_silently",
+          "text": {
+            "en": "And now I found his tasks in my queue too. Seriously?",
+            "cs": "A teď mám jeho úkoly i ve své frontě. Vážně?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "acknowledge",
+          "label": {
+            "en": "Thank her, acknowledge the extra load and ask for concrete examples",
+            "cs": "Poděkovat, uznat její zátěž navíc a zeptat se na konkrétní příklady"
+          },
+          "effects": {
+            "reputation": 6
+          },
+          "comp": {
+            "empathy": 2,
+            "problem": 1,
+            "communication": 1
+          },
+          "flags": [
+            "heard_jana"
+          ],
+          "reply": [
+            {
+              "speaker": "jana",
+              "text": {
+                "en": "Thanks… It's the 3rd, the 10th and last Thursday. And honestly, he looks exhausted.",
+                "cs": "Díky… Bylo to třetího, desátého a minulý čtvrtek. A upřímně, vypadá vyčerpaně."
+              }
+            }
+          ],
+          "note": {
+            "en": "You recognised Jana's effort and turned frustration into facts you can use.",
+            "cs": "Ocenil/a jsi Janino úsilí a frustraci jsi proměnil/a v použitelná fakta."
+          },
+          "next": [
+            {
+              "if": "public",
+              "goto": "n3p"
+            },
+            {
+              "goto": "n3"
+            }
+          ]
+        },
+        {
+          "id": "promise-warning",
+          "label": {
+            "en": "Promise her Tomáš will get a formal warning",
+            "cs": "Slíbit jí, že Tomáš dostane formální výtku"
+          },
+          "effects": {
+            "reputation": 2
+          },
+          "comp": {
+            "decision": -1,
+            "conflict": -2
+          },
+          "flags": [
+            "promised_warning"
+          ],
+          "reply": [
+            {
+              "speaker": "jana",
+              "text": {
+                "en": "Good. Finally.",
+                "cs": "Dobře. Konečně."
+              }
+            }
+          ],
+          "note": {
+            "en": "You committed to a sanction before hearing Tomáš – it may feel decisive, but it is not impartial.",
+            "cs": "Zavázal/a ses k sankci dřív, než jsi slyšel/a Tomáše – působí to rozhodně, ale není to nestranné."
+          },
+          "next": [
+            {
+              "if": "public",
+              "goto": "n3p"
+            },
+            {
+              "goto": "n3"
+            }
+          ]
+        },
+        {
+          "id": "dismiss",
+          "label": {
+            "en": "Tell her to sort it out with Tomáš herself",
+            "cs": "Říct jí, ať si to s Tomášem vyřeší sama"
+          },
+          "effects": {
+            "reputation": -8
+          },
+          "comp": {
+            "conflict": -2,
+            "empathy": -1
+          },
+          "flags": [
+            "dismissed_jana"
+          ],
+          "reply": [
+            {
+              "speaker": "jana",
+              "text": {
+                "en": "Right. Thanks for nothing.",
+                "cs": "Jasně. Díky za nic."
+              }
+            }
+          ],
+          "note": {
+            "en": "When a conflict affects team performance, the supervisor needs to take the lead.",
+            "cs": "Když konflikt ovlivňuje výkon týmu, vedení musí převzít nadřízený."
+          },
+          "next": [
+            {
+              "if": "public",
+              "goto": "n3p"
+            },
+            {
+              "goto": "n3"
+            }
+          ]
+        }
+      ]
+    },
+    "n3p": {
+      "location": "meeting",
+      "cast": [
+        "tomas",
+        "jana",
+        "petr"
+      ],
+      "objective": {
+        "en": "Handle the team meeting",
+        "cs": "Zvládni poradu týmu"
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Tuesday's team meeting. You mention missed deadlines and look at Tomáš. He turns red, says nothing, and leaves right after the meeting. The room is tense.",
+            "cs": "Úterní porada. Zmíníš nesplněné termíny a podíváš se na Tomáše. Zčervená, nic neřekne a hned po poradě odejde. V místnosti je napětí."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "repair",
+          "label": {
+            "en": "Ask Tomáš for a private talk and acknowledge that the meeting was the wrong place",
+            "cs": "Požádat Tomáše o soukromý rozhovor a přiznat, že porada nebyla to správné místo"
+          },
+          "effects": {
+            "reputation": 4
+          },
+          "comp": {
+            "empathy": 2,
+            "communication": 1
+          },
+          "flags": [
+            "repaired",
+            "private"
+          ],
+          "note": {
+            "en": "Owning a misstep quickly rebuilds trust.",
+            "cs": "Rychle přiznaný přešlap obnovuje důvěru."
+          },
+          "next": "n3"
+        },
+        {
+          "id": "move-on",
+          "label": {
+            "en": "Move on – the message was clear",
+            "cs": "Jít dál – sdělení bylo jasné"
+          },
+          "effects": {
+            "reputation": -6,
+            "productivity": -3
+          },
+          "comp": {
+            "empathy": -2,
+            "conflict": -1
+          },
+          "flags": [
+            "no_private"
+          ],
+          "note": {
+            "en": "Without a private follow-up, you never learn the cause and the team learns that mistakes get exposed.",
+            "cs": "Bez soukromého navázání nezjistíš příčinu a tým se naučí, že chyby se ventilují veřejně."
+          },
+          "next": "n4"
+        }
+      ]
+    },
+    "n3": {
+      "location": "office",
+      "cast": [
+        "tomas"
+      ],
+      "objective": {
+        "en": "Open the conversation with Tomáš",
+        "cs": "Otevři rozhovor s Tomášem"
+      },
+      "lines": [
+        {
+          "speaker": "tomas",
+          "text": {
+            "en": "You wanted to see me?",
+            "cs": "Chtěl/a jsi se mnou mluvit?"
+          }
+        },
+        {
+          "speaker": "tomas",
+          "if": "blunt_msg",
+          "text": {
+            "en": "If this is about the report – I know. You already wrote.",
+            "cs": "Jestli jde o ten report – já vím. Už jsi psal/a."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "facts-impact",
+          "label": {
+            "en": "\"Three reports were late this month – by 2, 4 and 6 days, and Jana had to step in. I'd like to understand what's going on.\"",
+            "cs": "„Tři reporty byly tento měsíc pozdě – o 2, 4 a 6 dní – a Jana musela zaskočit. Chci pochopit, co se děje.“"
+          },
+          "effects": {
+            "reputation": 5
+          },
+          "comp": {
+            "communication": 3,
+            "empathy": 1,
+            "conflict": 2
+          },
+          "flags": [
+            "fact_based_opening"
+          ],
+          "note": {
+            "en": "You described facts and impact, then asked – instead of judging. That keeps the conversation open.",
+            "cs": "Popsal/a jsi fakta a dopad a pak ses zeptal/a – místo soudu. Rozhovor tak zůstal otevřený."
+          },
+          "next": "n3b"
+        },
+        {
+          "id": "judgement",
+          "label": {
+            "en": "\"You've seemed unmotivated lately. Is this job still right for you?\"",
+            "cs": "„Poslední dobou působíš nemotivovaně. Je pro tebe tahle práce pořád ta pravá?“"
+          },
+          "effects": {
+            "reputation": -6
+          },
+          "comp": {
+            "communication": -2,
+            "empathy": -2
+          },
+          "flags": [
+            "judgement"
+          ],
+          "note": {
+            "en": "\"Unmotivated\" is an impression, not a fact – it puts him on the defensive.",
+            "cs": "„Nemotivovaný“ je dojem, ne fakt – staví ho to do obrany."
+          },
+          "next": "n3b"
+        },
+        {
+          "id": "only-care",
+          "label": {
+            "en": "\"How are you doing? Is everything OK at home?\" (and leave the deadlines out)",
+            "cs": "„Jak se máš? Je doma všechno v pořádku?“ (a termíny vynechat)"
+          },
+          "effects": {
+            "reputation": 2
+          },
+          "comp": {
+            "empathy": 2,
+            "communication": -1,
+            "problem": -1
+          },
+          "flags": [
+            "avoided_facts"
+          ],
+          "note": {
+            "en": "Care matters, but without naming the facts the performance issue stays unclear.",
+            "cs": "Zájem je důležitý, ale bez pojmenování faktů zůstane problém s výkonem nejasný."
+          },
+          "next": "n3b"
+        }
+      ]
+    },
+    "n3b": {
+      "location": "office",
+      "cast": [
+        "tomas"
+      ],
+      "objective": {
+        "en": "Agree on a way forward",
+        "cs": "Dohodněte se na dalším postupu"
+      },
+      "lines": [
+        {
+          "speaker": "tomas",
+          "if": "judgement",
+          "text": {
+            "en": "Unmotivated? I'm doing two jobs since Lukáš left. Nobody asked how that works.",
+            "cs": "Nemotivovaný? Od Lukášova odchodu dělám dvě práce. Nikdo se nezeptal, jak to zvládám."
+          }
+        },
+        {
+          "speaker": "tomas",
+          "ifNot": "judgement",
+          "text": {
+            "en": "Since Lukáš left in September I've had his planning on top of mine. And my dad has been in hospital – I leave at two, twice a week. I didn't want to complain to a new boss.",
+            "cs": "Od září, kdy odešel Lukáš, mám jeho plánování k tomu svému. A táta je v nemocnici – dvakrát týdně odcházím ve dvě. Novému šéfovi jsem si nechtěl stěžovat."
+          }
+        }
+      ],
+      "investigate": [
+        {
+          "target": "eva",
+          "label": {
+            "en": "Call Eva (HR Business Partner)",
+            "cs": "Zavolat Evě (HR Business Partner)"
+          },
+          "flag": "consulted_hr",
+          "comp": {
+            "decision": 1,
+            "empathy": 1
+          },
+          "text": {
+            "en": "Eva: \"Good that you called. Temporary flexible hours are possible if you agree them in writing. There's also an employee support line. And if the workload gap is permanent, open a requisition for Lukáš's position.\"",
+            "cs": "Eva: „Dobře, že voláš. Dočasně pružnou pracovní dobu lze dohodnout písemně. Je tu i linka podpory pro zaměstnance. A pokud je výpadek kapacity trvalý, otevři žádanku na Lukášovu pozici.“"
+          }
+        },
+        {
+          "target": "policy",
+          "label": {
+            "en": "Check the hiring lesson notes",
+            "cs": "Podívat se do poznámek k náboru"
+          },
+          "flag": "read_hiring",
+          "comp": {
+            "strategic": 1
+          },
+          "text": {
+            "en": "A vacancy that stays open causes stress, mistakes and further turnover. Internal sources first; every requisition goes through SAP SuccessFactors.",
+            "cs": "Neobsazená pozice vede ke stresu, chybám a další fluktuaci. Nejdřív interní zdroje; každá žádanka jde přes SAP SuccessFactors."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "plan",
+          "label": {
+            "en": "Agree a plan together: move the line-balancing report to Petr for six weeks, set priorities and a check-in in two weeks",
+            "cs": "Dohodnout společně plán: na šest týdnů přesunout report k Petrovi, stanovit priority a kontrolu za dva týdny"
+          },
+          "effects": {
+            "productivity": 6,
+            "reputation": 6
+          },
+          "comp": {
+            "decision": 2,
+            "problem": 2,
+            "communication": 1
+          },
+          "flags": [
+            "plan_agreed",
+            "follow_up"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "That would really help. Thank you for asking instead of assuming.",
+                "cs": "To by mi opravdu pomohlo. Díky, že ses zeptal/a místo toho, abys něco předpokládal/a."
+              }
+            }
+          ],
+          "note": {
+            "en": "A clear plan with an owner and a follow-up date turns a good conversation into a lasting result.",
+            "cs": "Jasný plán s odpovědností a termínem kontroly promění dobrý rozhovor v trvalý výsledek."
+          },
+          "next": "n4"
+        },
+        {
+          "id": "support-only",
+          "label": {
+            "en": "Offer flexible hours and HR support, but keep his workload as it is",
+            "cs": "Nabídnout pružnou dobu a podporu HR, ale ponechat mu stejnou zátěž"
+          },
+          "effects": {
+            "reputation": 3,
+            "productivity": -4
+          },
+          "comp": {
+            "empathy": 2,
+            "problem": -1
+          },
+          "flags": [
+            "support_offered"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "Thanks. I'll try… though I'm not sure how I'll catch up.",
+                "cs": "Díky. Zkusím to… i když nevím, jak to doženu."
+              }
+            }
+          ],
+          "note": {
+            "en": "Support is valuable, but without addressing the workload the deadlines are likely to slip again.",
+            "cs": "Podpora je cenná, ale bez řešení zátěže termíny nejspíš znovu ujedou."
+          },
+          "next": "n4"
+        },
+        {
+          "id": "remove-tasks",
+          "label": {
+            "en": "Take all his project tasks away until things settle",
+            "cs": "Vzít mu všechny projektové úkoly, dokud se situace neuklidní"
+          },
+          "effects": {
+            "productivity": 2,
+            "reputation": -4
+          },
+          "comp": {
+            "empathy": 1,
+            "decision": -1
+          },
+          "flags": [
+            "removed_tasks"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "All of them? So you don't trust me any more.",
+                "cs": "Všechny? Takže už mi nevěříš."
+              }
+            }
+          ],
+          "note": {
+            "en": "Removing everything can feel like a demotion. Agreeing the change together keeps ownership.",
+            "cs": "Odebrat všechno může působit jako degradace. Společná dohoda o změně zachová odpovědnost."
+          },
+          "next": "n4"
+        },
+        {
+          "id": "pressure",
+          "label": {
+            "en": "Remind him deadlines are non-negotiable and you expect improvement",
+            "cs": "Připomenout, že termíny jsou nepřekročitelné a čekáš zlepšení"
+          },
+          "effects": {
+            "reputation": -6,
+            "productivity": 1
+          },
+          "comp": {
+            "empathy": -3,
+            "communication": -1
+          },
+          "flags": [
+            "pressure"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "…Understood.",
+                "cs": "…Rozumím."
+              }
+            }
+          ],
+          "note": {
+            "en": "Pressure without addressing the cause rarely fixes performance, and it may push a reliable person to leave.",
+            "cs": "Tlak bez řešení příčiny výkon zřídka zlepší a může spolehlivého člověka vyhnat."
+          },
+          "next": "n4"
+        }
+      ]
+    },
+    "n4": {
+      "location": "meeting",
+      "cast": [
+        "martin"
+      ],
+      "objective": {
+        "en": "Update your manager on Friday's deadline",
+        "cs": "Informuj nadřízeného o pátečním termínu"
+      },
+      "lines": [
+        {
+          "speaker": "martin",
+          "text": {
+            "en": "So – Friday. Are we good?",
+            "cs": "Tak co – pátek. Stihneme to?"
+          }
+        },
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Realistically, one section of the plan will be three days late.",
+            "cs": "Realisticky bude jedna část plánu o tři dny pozdě."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "facts-l2",
+          "label": {
+            "en": "Explain the workload gap since Lukáš left, propose a 3-day extension for one section and open a requisition",
+            "cs": "Vysvětlit výpadek kapacity od Lukášova odchodu, navrhnout 3denní posun jedné části a otevřít žádanku"
+          },
+          "effects": {
+            "reputation": 4,
+            "budget": -5,
+            "productivity": 4
+          },
+          "comp": {
+            "strategic": 3,
+            "communication": 2
+          },
+          "flags": [
+            "escalated_facts",
+            "requisition"
+          ],
+          "reply": [
+            {
+              "speaker": "martin",
+              "text": {
+                "en": "Thanks for being straight with me. Three days for that section is fine – send me the requisition.",
+                "cs": "Díky za upřímnost. Tři dny pro tu část jsou v pořádku – pošli mi žádanku."
+              }
+            }
+          ],
+          "note": {
+            "en": "You escalated early with facts and fixed the root cause – capacity – not just this week.",
+            "cs": "Eskaloval/a jsi včas a s fakty a řešil/a jsi příčinu – kapacitu – ne jen tento týden."
+          },
+          "next": "n5"
+        },
+        {
+          "id": "overtime",
+          "label": {
+            "en": "Promise Friday – the team will do overtime this week",
+            "cs": "Slíbit pátek – tým tento týden udělá přesčasy"
+          },
+          "effects": {
+            "productivity": 6,
+            "budget": -10,
+            "reputation": -6
+          },
+          "comp": {
+            "strategic": -2,
+            "decision": 1
+          },
+          "flags": [
+            "overtime"
+          ],
+          "reply": [
+            {
+              "speaker": "martin",
+              "text": {
+                "en": "Great. Keep me posted.",
+                "cs": "Výborně. Dej vědět."
+              }
+            }
+          ],
+          "note": {
+            "en": "Overtime saves this deadline but costs budget and energy – and the capacity gap remains.",
+            "cs": "Přesčasy zachrání termín, ale stojí rozpočet i energii – a výpadek kapacity zůstává."
+          },
+          "next": "n5"
+        },
+        {
+          "id": "agency",
+          "label": {
+            "en": "Ask for a temporary agency worker for six weeks",
+            "cs": "Požádat o dočasného agenturního pracovníka na šest týdnů"
+          },
+          "effects": {
+            "budget": -12,
+            "productivity": 5
+          },
+          "comp": {
+            "strategic": 1,
+            "decision": 1
+          },
+          "flags": [
+            "agency"
+          ],
+          "reply": [
+            {
+              "speaker": "martin",
+              "text": {
+                "en": "Possible, but it's expensive. Make sure it's really needed.",
+                "cs": "Jde to, ale je to drahé. Ujisti se, že je to opravdu nutné."
+              }
+            }
+          ],
+          "note": {
+            "en": "A quick capacity boost – at a high cost, and onboarding someone new takes time too.",
+            "cs": "Rychlé posílení kapacity – za vysokou cenu a zaškolení nového člověka také zabere čas."
+          },
+          "next": "n5"
+        },
+        {
+          "id": "hide",
+          "label": {
+            "en": "Say nothing about the problems – you'll handle it",
+            "cs": "O problémech pomlčet – zvládneš to"
+          },
+          "effects": {
+            "reputation": -2,
+            "productivity": -5
+          },
+          "comp": {
+            "strategic": -2,
+            "communication": -2
+          },
+          "flags": [
+            "hid_issue"
+          ],
+          "reply": [
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "On Friday the plan is late. Martin hears about it from someone else.",
+                "cs": "V pátek je plán pozdě. Martin se to dozví od někoho jiného."
+              }
+            }
+          ],
+          "note": {
+            "en": "Hiding a risk from your manager removes their chance to help and damages trust when it surfaces.",
+            "cs": "Zamlčené riziko bere nadřízenému šanci pomoct a poškodí důvěru, až vyjde najevo."
+          },
+          "next": "n5"
+        }
+      ]
+    },
+    "n5": {
+      "location": "team",
+      "cast": [
+        "jana",
+        "tomas",
+        "petr"
+      ],
+      "objective": {
+        "en": "Restore cooperation in the team",
+        "cs": "Obnov spolupráci v týmu"
+      },
+      "lines": [
+        {
+          "speaker": "petr",
+          "text": {
+            "en": "Jana and Tomáš still aren't really talking. The coffee corner was very quiet today.",
+            "cs": "Jana a Tomáš spolu pořád moc nemluví. U kávovaru bylo dnes hrobové ticho."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "joint-talk",
+          "label": {
+            "en": "Facilitate a short talk with both: each describes the situation, back to facts, agree who does what",
+            "cs": "Moderovat krátký rozhovor s oběma: každý popíše situaci, zpět k faktům, dohodnout, kdo co dělá"
+          },
+          "effects": {
+            "reputation": 6,
+            "productivity": 3
+          },
+          "comp": {
+            "conflict": 3,
+            "communication": 2
+          },
+          "flags": [
+            "joint_talk"
+          ],
+          "reply": [
+            {
+              "speaker": "jana",
+              "text": {
+                "en": "I didn't know about your dad. I'm sorry. Let's split the report differently.",
+                "cs": "Nevěděla jsem o tvém tátovi. Mrzí mě to. Rozdělme si ten report jinak."
+              }
+            }
+          ],
+          "note": {
+            "en": "You applied the conflict-interview principles: impartial, fact-based and focused on next steps rather than a winner.",
+            "cs": "Použil/a jsi principy konfliktního rozhovoru: nestranně, fakticky a se zaměřením na další kroky, ne na vítěze."
+          },
+          "next": "end"
+        },
+        {
+          "id": "team-manual",
+          "label": {
+            "en": "Plan a team manual workshop next month so working styles become visible",
+            "cs": "Naplánovat na příští měsíc workshop týmový manuál, aby byly pracovní styly vidět"
+          },
+          "effects": {
+            "reputation": 3,
+            "productivity": -1
+          },
+          "comp": {
+            "strategic": 2,
+            "empathy": 1
+          },
+          "flags": [
+            "team_manual"
+          ],
+          "note": {
+            "en": "A good preventive step – but the current tension stays unaddressed until then.",
+            "cs": "Dobrý preventivní krok – ale současné napětí do té doby zůstane neřešené."
+          },
+          "next": "end"
+        },
+        {
+          "id": "let-it-be",
+          "label": {
+            "en": "Let time heal it",
+            "cs": "Nechat to na čase"
+          },
+          "effects": {
+            "reputation": -5,
+            "productivity": -3
+          },
+          "comp": {
+            "conflict": -3
+          },
+          "flags": [
+            "let_it_be"
+          ],
+          "note": {
+            "en": "Conflicts that are not addressed tend to spread through the team.",
+            "cs": "Neřešené konflikty mají tendenci se v týmu šířit."
+          },
+          "next": "end"
+        }
+      ]
+    },
+    "end": {
+      "location": "team",
+      "cast": [
+        "jana",
+        "tomas",
+        "petr"
+      ],
+      "end": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Two weeks later. Time to see how your decisions played out.",
+            "cs": "O dva týdny později. Čas podívat se, jak se tvá rozhodnutí projevila."
+          }
+        }
+      ]
+    }
+  },
+  "requires": {
+    "reputation": 35,
+    "budget": 25,
+    "productivity": 30
+  }
+}
