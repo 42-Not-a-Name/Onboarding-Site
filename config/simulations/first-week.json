@@ -36,7 +36,7 @@
     ],
     "minNetChange": 0,
     "hint": {
-      "en": "Start by listening (1:1s with the team) or by aligning priorities with your manager – and don't lose more resources than you gain.",
+      "en": "Start by listening (1:1s with the team) or by aligning priorities with your manager – and don't end with fewer resources than you started with.",
       "cs": "Začni nasloucháním (1:1 s týmem) nebo sladěním priorit s nadřízeným – a neztrať víc zdrojů, než získáš."
     }
   },
@@ -504,6 +504,5 @@
     "reputation": 18,
     "budget": 12,
     "productivity": 18
-  },
-  "minMissions": 2
+  }
 }

@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { S, L, levelProgress, rankOf, mission, topic, RES, RES_ICON, resColor, cap, gainsFor } from './state.js';
+import { S, L, levelProgress, rankOf, mission, topic, RES, RES_ICON, resColor, cap, gainsFor, recovering, retakeGains } from './state.js';
 import { t } from './i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -117,6 +117,7 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
   const lp = levelProgress();
   const parts = Array.from({ length: 18 }, (_, i) => `<i style="--r:${i * 20}deg;animation-delay:${(i % 3) * 60}ms;${i % 2 ? 'background:#F5C76B' : ''}"></i>`).join('');
   const resLines = Object.keys(r.res || {}).length ? `<div class="row wrap" style="justify-content:center;gap:8px;margin-top:12px">${RES.filter(k => r.res[k]).map(k => `<span>${resChip(k, r.res[k].applied)}${r.res[k].capped && r.res[k].applied < r.res[k].gain ? `<span class="tiny muted"> (${t('capped')})</span>` : ''}</span>`).join('')}</div>${r.penalty ? `<p class="small" style="color:var(--red);margin-top:8px">${t('penaltyNote')}</p>` : ''}` : '';
+  const bonusLines = `${r.quickBonus ? `<div class="unlock-line" style="border-color:rgba(124,200,255,.5)"><span style="font-size:22px">⚡</span><div><div class="tiny" style="color:var(--pro)">${t('quickLearner')}</div><b>+${r.quickBonus} XP · ${t('quickLearnerSub')}</b></div></div>` : ''}${r.streak ? `<div class="unlock-line" style="border-color:rgba(255,154,133,.5)"><span style="font-size:22px">🔥</span><div><div class="tiny" style="color:var(--rep)">${t('streakDay', { n: r.streak.count })}</div><b>${r.streak.milestone ? t('streakMilestone', { n: r.streak.count, xp: r.streak.milestone.xp }) : t('dailyBonus', { xp: r.streak.daily })}</b></div></div>` : ''}`;
   const depthLine = r.newDepth ? `<div class="unlock-line" style="border-color:rgba(120,250,174,.55)">${icon('layers')}<div><div class="tiny mint">${t('depthUnlocked')}</div><b>${t('depth')} ${r.newDepth.depth} · ${esc(L(r.newDepth.title))}</b><div class="tiny muted">${t('newCap', { cap: r.newDepth.cap })}</div></div></div>` : '';
   const nextLine = r.next
     ? (r.next.kind === 'mission'
@@ -131,14 +132,14 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
       ${r.penalty ? `<div style="margin:6px auto 10px;width:110px">${mentorAvatar(110, { bob: true })}</div>` : `<svg class="reward-hex" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#78FAAE"/><circle cx="60" cy="60" r="54" fill="none" stroke="#FFF6E5" stroke-opacity=".6" stroke-width="3"/><path d="M38 61l15 15 30-32" stroke="#0E3A2F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
       <h2>${esc(title || t('missionComplete'))}</h2>
       ${subtitle ? `<p class="muted">${esc(subtitle)}</p>` : ''}
-      ${r.xp ? `<div class="xp-big"><span data-count="${r.xp}">0</span> XP</div>` : r.penalty ? '' : `<p class="muted small">${t('alreadyEarned')}</p>`}
+      ${r.xp ? `<div class="xp-big"><span data-count="${r.xp}">0</span> XP</div>` : r.penalty ? '' : r.retake ? `<p class="muted small">${t('retakeNote')}</p>` : `<p class="muted small">${t('alreadyEarned')}</p>`}
       ${resLines}
       <div style="max-width:320px;margin:10px auto 0">
         <div class="row small" style="justify-content:space-between"><span>${t('level')} ${lp.n} · ${esc(rankOf())}</span><span class="muted">${lp.need ? `${lp.need} XP ${t('toNext')}` : 'MAX'}</span></div>
         <div class="progress" style="margin-top:6px"><i style="width:0" data-w="${lp.pct}"></i></div>
       </div>
       ${r.levelAfter > r.levelBefore ? `<div class="levelup">${icon('crown')} ${t('levelUp')} ${r.levelAfter} · ${esc(rankOf(r.levelAfter))}</div>` : ''}
-      <div style="text-align:left">${depthLine}${topicLines}${achLines}${nextLine}</div>
+      <div style="text-align:left">${bonusLines}${depthLine}${topicLines}${achLines}${nextLine}</div>
     </div>
     <div class="modal-foot">
       ${onMap ? `<button class="btn" data-act="map">${icon('map')} ${t('viewJourney')}</button>` : ''}
@@ -170,4 +171,14 @@ export function reasonText(x) {
   for (const [k, val] of Object.entries(x.vars || {})) v[k] = typeof val === 'string' ? esc(val) : val;
   if (v.r) v.res = t('m_' + v.r);
   return t(x.key, v);
+}
+
+/** Heading for a simulation's resource list: recommendation, or what to regain after a failure. */
+export function reqTitle(s) { return recovering(s) ? t('regainToRetry') : t('recommendedRes'); }
+/** Chips for the next step (retakes give reduced resources). */
+export function nextGainChips(nxt, opts) {
+  if (!nxt || nxt.kind !== 'mission') return '';
+  if (!nxt.retake) return gainChips(nxt.m, opts);
+  const g = retakeGains(nxt.m);
+  return `<span class="chip" style="padding:2px 8px">${icon('refresh', 'sm')} ${t('retakeShort')}</span> ` + RES.filter(r => g[r]).map(r => resChip(r, g[r], opts)).join(' ');
 }

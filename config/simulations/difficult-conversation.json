@@ -35,7 +35,7 @@
     ],
     "minNetChange": 0,
     "hint": {
-      "en": "The key objective is a private conversation with Tomáš that starts from facts and impact, not impressions – and ending with more resources than you started with.",
+      "en": "The key objective is a private conversation with Tomáš that starts from facts and impact, not impressions – and ending with at least as many resources than you started with.",
       "cs": "Klíčovým cílem je soukromý rozhovor s Tomášem, který začíná fakty a dopadem, ne dojmy – a skončit s více zdroji, než jsi začal/a."
     }
   },
@@ -1074,6 +1074,5 @@
     "reputation": 35,
     "budget": 25,
     "productivity": 30
-  },
-  "minMissions": 2
+  }
 }

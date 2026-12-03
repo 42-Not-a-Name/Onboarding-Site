@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup ingest run dev build reset check
+.PHONY: setup ingest run dev reset check
 
 ## setup: check Python and create .env from the example (no packages needed)
 setup:
@@ -17,14 +17,6 @@ ingest:
 run:
 	@test -f data/processed/lessons.json || $(PYTHON) pipelines/ingest.py
 	@$(PYTHON) src/server.py
-
-## dev: start Vite (run make run in a second terminal)
-dev:
-	npm run dev
-
-## build: compile the React frontend
-build:
-	npm run build
 
 ## reset: delete admin drafts and analytics events (back to the config/ seed content)
 reset:

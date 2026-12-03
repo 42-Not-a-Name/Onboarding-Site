@@ -1,9 +1,9 @@
 import { S, L, nextStep, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, topics, topicProgress, topicUnlocked,
   xpFor, minutesOf, weekActivity, recommended, focusTopic, settings, missionState, done, RES, RES_ICON, resColor, cap, maxDepth, depthInfo,
-  depths, targetSim, simRequirements, boosters, gainsFor, depthOf } from '../state.js';
+  depths, targetSim, simRequirements, boosters, gainsFor, depthOf, simReady } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, hexBadge, mentorAvatar, ring, landscape, gainChips, resBar, resChip } from '../ui.js';
+import { esc, hexBadge, mentorAvatar, ring, landscape, gainChips, resBar, resChip, reqTitle, nextGainChips } from '../ui.js';
 
 function typeBadge(type, color = '#78FAAE') {
   return `<div style="width:84px;height:84px;border-radius:26px;background:${color};display:grid;place-items:center;flex:none;box-shadow:0 10px 30px rgba(120,250,174,.25)"><span style="color:#0E3A2F">${icon(TYPE_ICON[type] || type, 'lg')}</span></div>`;
@@ -30,16 +30,17 @@ export function render(el) {
   let hero;
   if (nxt?.kind === 'mission') {
     const m = nxt.m;
-    const why = nxt.reason?.kind === 'res' ? t('whyRes', { r: `<b style="color:${resColor(nxt.reason.r)}">${t('m_' + nxt.reason.r)}</b>`, sim: esc(L(tgt?.s.title)) })
+    const why = nxt.reason?.kind === 'recover' ? t('whyRecover', { r: `<b style="color:${resColor(nxt.reason.r)}">${t('m_' + nxt.reason.r)}</b>`, sim: esc(L(tgt?.s.title)) })
+      : nxt.reason?.kind === 'res' ? t('whyRes', { r: `<b style="color:${resColor(nxt.reason.r)}">${t('m_' + nxt.reason.r)}</b>`, sim: esc(L(tgt?.s.title)) })
       : nxt.reason?.kind === 'topic' ? t('whyTopic', { sim: esc(L(tgt?.s.title)) }) : '';
     hero = `<div class="hero-mission row" style="gap:20px;align-items:center;flex-wrap:wrap">${typeBadge(m.type)}
       <div style="flex:1;min-width:240px;max-width:520px">
         <div class="row wrap" style="gap:8px;margin-bottom:6px"><span class="chip mint">${icon(TYPE_ICON[m.type], 'sm')} ${t('type_' + m.type)}</span><span class="chip">${esc(L(nxt.t.title))}</span></div>
         <h2 style="font-size:25px;margin-bottom:6px">${esc(L(m.title))}</h2>
         <p class="muted" style="margin:0">${esc(L(m.description))}</p>
-        <div class="row wrap" style="margin-top:12px;gap:8px">${gainChips(m)}<span class="res-chip" style="background:rgba(255,255,255,.06);color:var(--text-2)">${icon('clock')} ${minutesOf(m)} min</span><span class="res-chip" style="background:rgba(255,255,255,.06);color:var(--gold)">${icon('bolt')} +${xpFor(m)} XP</span></div>
+        <div class="row wrap" style="margin-top:12px;gap:8px">${nextGainChips(nxt)}<span class="res-chip" style="background:rgba(255,255,255,.06);color:var(--text-2)">${icon('clock')} ${minutesOf(m)} min</span><span class="res-chip" style="background:rgba(255,255,255,.06);color:var(--gold)">${icon('bolt')} +${xpFor(m)} XP</span></div>
         ${why ? `<p class="small" style="margin:10px 0 0">${icon('target', 'sm')} ${why}</p>` : ''}
-        <a class="btn primary lg" style="margin-top:16px" href="#/mission/${m.id}">${t('continue')} ${icon('arrowRight')}</a>
+        <div class="row wrap" style="margin-top:16px"><a class="btn primary lg" href="#/mission/${m.id}">${nxt.retake ? t('retakeShort') : t('continue')} ${icon('arrowRight')}</a>${tgt && simReady(tgt.s) ? `<a class="btn gold" href="#/sim/${tgt.s.id}">${icon('controller', 'sm')} ${t('orTrySim')}</a>` : ''}</div>
       </div></div>`;
   } else if (nxt?.kind === 'sim') {
     hero = `<div class="hero-mission row" style="gap:20px;align-items:center;flex-wrap:wrap">${typeBadge('controller', '#F5C76B')}
@@ -54,12 +55,12 @@ export function render(el) {
   // Next simulation card
   let simCard = '';
   if (tgt) {
-    const s = tgt.s; const ready = reqs.every(x => x.ok);
+    const s = tgt.s; const ready = simReady(s);
     simCard = `<div class="card ${ready ? 'glow' : ''}">
       <div class="card-head"><div><div class="upper">${t('nextSimulation')} · ${t('depth')} ${depthOf(tgt.t)}</div><h3 style="margin-top:4px">${esc(L(s.title))}</h3></div>
       <div style="width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:${ready ? 'var(--gold)' : 'rgba(255,255,255,.07)'};color:${ready ? '#0E3A2F' : 'var(--text-2)'}">${icon('controller')}</div></div>
       <p class="small muted">${esc(L(s.tagline))}</p>
-      <div class="upper" style="margin:10px 0 6px">${t('unlockRequirements')}</div>
+      <div class="upper" style="margin:10px 0 6px">${reqTitle(s)}</div>
       ${reqs.map(x => x.kind === 'res'
         ? `<div class="req ${x.ok ? 'ok' : ''}">${icon(x.ok ? 'check' : RES_ICON[x.r], 'sm')} <span style="flex:1">${t('m_' + x.r)}</span><b style="color:${x.ok ? 'var(--mint)' : resColor(x.r)}">${x.have}% / ${x.need}%</b></div>`
         : `<div class="req ${x.ok ? 'ok' : ''}">${icon(x.ok ? 'check' : 'book', 'sm')} <span style="flex:1">${t('lessonsInTopic', { title: esc(L(x.topic.title)) })}</span><b>${x.have} / ${x.need}</b></div>`).join('')}

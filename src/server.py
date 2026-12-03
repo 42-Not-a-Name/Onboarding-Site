@@ -20,11 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai  # noqa: E402
 import analytics  # noqa: E402
 import store  # noqa: E402
+import users as users_mod  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-LEGACY_WEB = ROOT / "src" / "web"
-REACT_WEB = ROOT / "frontend" / "dist"
-WEB = REACT_WEB if (REACT_WEB / "index.html").is_file() else LEGACY_WEB
+WEB = ROOT / "src" / "web"
 
 
 def load_env() -> None:
@@ -42,6 +41,7 @@ def load_env() -> None:
 
 load_env()
 STORE = store.Store()
+USERS = users_mod.Users(STORE)
 TOKENS: dict[str, float] = {}
 TOKEN_TTL = 12 * 3600
 
@@ -65,6 +65,7 @@ def bootstrap(journey_id: str, preview: bool) -> dict:
         "journeys": [{"id": k, "title": v.get("title")} for k, v in journeys.items()],
         "simulations": {k: v for k, v in sims.items() if k in wanted},
         "resources": store.resources(),
+        "encounters": store._read_json(store.CONFIG / "encounters.json", {}).get("encounters", []),
         "lessons": lessons.get("lessons", {}),
         "meta": {
             "llm": ai.llm_config() is not None,
@@ -97,6 +98,15 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("payload too large")
         raw = self.rfile.read(length) if length else b"{}"
         return json.loads(raw.decode("utf-8") or "{}")
+
+    def current_user(self):
+        return USERS.by_token(self.headers.get("x-user", "").strip())
+
+    def require_user(self):
+        u = self.current_user()
+        if not u:
+            self.send_json({"error": "Sign in required"}, HTTPStatus.UNAUTHORIZED)
+        return u
 
     def require_admin(self) -> bool:
         if admin_ok(self.headers):
@@ -133,6 +143,25 @@ class Handler(BaseHTTPRequestHandler):
             if preview and not admin_ok(self.headers):
                 return self.send_json({"error": "Admin login required for preview"}, 401)
             return self.send_json(bootstrap(q.get("journey", ["new-leader"])[0], preview))
+        if p == "/api/me":
+            u = self.require_user()
+            if not u:
+                return
+            return self.send_json({"user": {"id": u["id"], "name": u["name"]}, "progress": u.get("progress"),
+                                   "tasks": USERS.tasks_for(u["id"]), "grants": USERS.grants_for(u["id"])})
+        if p == "/api/me/tasks":
+            u = self.require_user()
+            if not u:
+                return
+            return self.send_json({"tasks": USERS.tasks_for(u["id"]), "grants": USERS.grants_for(u["id"])})
+        if p == "/api/leaderboard":
+            return self.send_json(USERS.leaderboard(STORE.settings(), self.current_user()))
+        if p == "/api/admin/users":
+            if not self.require_admin():
+                return
+            st = STORE.settings()
+            return self.send_json({"users": [USERS.stats(u, st) for u in STORE.data["users"].values()],
+                                   "tasks": USERS.all_tasks()})
         if p == "/api/health":
             return self.send_json({"ok": True, "llm": ai.llm_config() is not None})
         if p == "/api/admin/state":
@@ -164,6 +193,23 @@ class Handler(BaseHTTPRequestHandler):
             allowed = {k: body.get(k) for k in ("type", "mission", "topic", "journey", "xp", "score", "sim", "passed", "minutes", "anon")}
             STORE.add_event(allowed)
             return self.send_json({"ok": True})
+        if p == "/api/login":
+            u = USERS.login(str(body.get("username", "")), str(body.get("name", "")))
+            if not u:
+                return self.send_json({"error": "Please enter a username"}, 400)
+            return self.send_json({"token": u["token"], "user": {"id": u["id"], "name": u["name"]}, "progress": u.get("progress")})
+        if p == "/api/me/progress":
+            u = self.require_user()
+            if not u:
+                return
+            ok = isinstance(body.get("progress"), dict) and USERS.save_progress(u, body["progress"])
+            return self.send_json({"ok": ok} if ok else {"error": "Invalid or too large"}, 200 if ok else 400)
+        if p.startswith("/api/me/tasks/") and p.endswith("/complete"):
+            u = self.require_user()
+            if not u:
+                return
+            t = USERS.complete_task(u, p.split("/")[4], body.get("note", ""))
+            return self.send_json({"task": t} if t else {"error": "Task is not open (done or past its deadline)"}, 200 if t else 400)
         if p == "/api/ai/mentor":
             journey = STORE.items("journeys").get(body.get("journey", "new-leader")) or {}
             return self.send_json(ai.mentor(body, journey, STORE.settings()))
@@ -196,6 +242,17 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict) or body.get("id") != parts[1]:
                 return self.send_json({"error": "Body must be an object whose id matches the URL"}, 400)
             STORE.save_draft(parts[0], parts[1], body)
+            return self.send_json({"ok": True})
+        if parts == ["tasks"]:
+            try:
+                return self.send_json({"tasks": USERS.create_tasks(body)})
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 400)
+        if len(parts) == 3 and parts[0] == "users" and parts[2] == "grant":
+            g = USERS.grant(parts[1], body.get("level"), body.get("depth"), STORE.settings())
+            return self.send_json({"grant": g} if g else {"error": "Unknown user or nothing to set"}, 200 if g else 400)
+        if len(parts) == 3 and parts[0] == "tasks" and parts[2] == "delete":
+            USERS.delete_task(parts[1])
             return self.send_json({"ok": True})
         if parts == ["settings"]:
             if not isinstance(body.get("xp"), dict) or not isinstance(body.get("levels"), dict):

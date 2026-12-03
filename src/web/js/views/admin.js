@@ -5,7 +5,7 @@ import { esc, $, $$, modal, toast, brandMark } from '../ui.js';
 
 const TYPES = ['article', 'video', 'audio', 'quiz', 'reflection', 'real', 'discovery', 'ai'];
 const ICONS = ['compass', 'users', 'chat', 'heart', 'clipboard', 'target', 'coins', 'sprout', 'cpu', 'shield', 'flag', 'star'];
-const A = { token: sessionStorage.getItem('lq.admin'), state: null, tab: 'content', jid: 'new-leader', work: null, dirty: false, simId: null, simText: '' };
+const A = { token: sessionStorage.getItem('lq.admin'), state: null, tab: 'users', jid: 'new-leader', work: null, dirty: false, simId: null, simText: '' };
 const tr = (v, l = 'en') => (v && typeof v === 'object' ? v[l] || '' : v || '');
 
 async function api(path, opts = {}) {
@@ -50,7 +50,7 @@ function pickJourney(id) {
 }
 
 function shell(app, inner) {
-  const tabs = [['content', 'layers'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
+  const tabs = [['users', 'users'], ['content', 'layers'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
   app.innerHTML = `<div style="min-height:100vh">
     <header class="topbar"><div class="row">${brandMark(30)}<b>LeadQuest</b><span class="chip gold">${t('admin')}</span></div><div class="spacer"></div>
       <span class="chip ${A.state.llm ? 'mint' : ''}">${icon('bolt', 'sm')} ${A.state.llm ? t('llmOn') : t('llmOff')}</span>
@@ -61,7 +61,7 @@ function shell(app, inner) {
 }
 
 function draw(app) {
-  const views = { content, journeys, sims, xp, analytics };
+  const views = { users, content, journeys, sims, xp, analytics };
   views[A.tab](app);
 }
 
@@ -376,5 +376,74 @@ function depthsEditor(app) {
     e.preventDefault(); const d = readForm(e.target);
     A.work.depths = ds.map((x, i) => ({ depth: x.depth, cap: +d['cap_' + i] || 100, multiplier: +d['mul_' + i] || 1, title: { en: d['en_' + i] || x.title.en, ...(d['cs_' + i] ? { cs: d['cs_' + i] } : {}) } }));
     A.dirty = true; m.close(); content(app);
+  };
+}
+
+// ---------------------------------------------------------------- users & tasks
+async function users(app) {
+  shell(app, `<div class="empty">${t('loading')}</div>`);
+  let d;
+  try { d = await api('/api/admin/users'); } catch { return; }
+  const j = A.work || {};
+  const R = ['reputation', 'budget', 'productivity'];
+  const RC = S.data.settings.resources.colors;
+  const inTwoDays = new Date(Date.now() + 2 * 864e5); inTwoDays.setMinutes(0, 0, 0);
+  const local = dt => new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const ago = ts => { if (!ts) return '—'; const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
+  $('#adm', app).innerHTML = `<p class="small muted">${t('usersIntro')}</p>
+    <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);align-items:start">
+      <div class="stack">
+        <div class="card"><h3>${t('kpiLearners')} (${d.users.length})</h3>
+          ${d.users.length ? `<div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr class="muted" style="text-align:left"><th style="padding:6px">${t('colUser')}</th><th>${t('level')}</th><th>XP</th><th>🔥</th><th>${t('colRes')}</th><th>${t('openTasksLower')}</th><th>${t('lastSeen')}</th><th></th></tr></thead><tbody>
+          ${d.users.map(u => `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 6px"><b>${esc(u.name)}</b><div class="tiny muted">@${esc(u.id)}</div></td><td>${u.level}</td><td>${u.xp}</td><td>${u.streak}</td>
+            <td>${R.map(r => `<span style="color:${RC[r]};font-weight:700">${u.res?.[r] ?? '—'}</span>`).join(' / ')}</td><td>${u.openTasks}</td><td class="muted">${ago(u.lastSeen)}</td><td><button class="btn sm" data-grant="${esc(u.id)}">${icon('crown', 'sm')} ${t('setLevel')}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted small">${t('noUsers')}</p>`}</div>
+        <div class="card"><h3>${t('allTasks')}</h3>
+          ${d.tasks.length ? d.tasks.map(x => `<div class="row" style="padding:10px 0;border-top:1px solid var(--line);align-items:flex-start">
+            <span class="chip ${x.state === 'done' ? 'mint' : x.state === 'missed' ? 'red' : 'gold'}" style="flex:none">${t('state_' + x.state)}</span>
+            <div style="flex:1;min-width:0"><b class="small">${esc(x.title)}</b><div class="tiny muted">${esc(x.userName)} · ${t('deadline')}: ${new Date(x.deadline).toLocaleString(S.lang)}${x.mission ? ` · ${icon('book', 'sm')} ${esc(x.mission)}` : ''}</div>${x.note ? `<div class="tiny" style="margin-top:4px">“${esc(x.note)}”</div>` : ''}</div>
+            <button class="icon-btn" data-del="${x.id}" aria-label="${t('deleteTask')}">${icon('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">—</p>`}</div>
+      </div>
+      <form class="card stack" id="tf"><h3>${t('assignTask')}</h3>
+        <div class="field"><label>${t('selectUsers')}</label><div class="stack" style="gap:6px;max-height:180px;overflow:auto">${d.users.length ? d.users.map(u => `<label class="check" style="padding:8px 10px"><input type="checkbox" name="u_${u.id}"><span>${esc(u.name)} <span class="tiny muted">@${esc(u.id)}</span></span></label>`).join('') : `<span class="small muted">${t('noUsers')}</span>`}</div></div>
+        <div class="field"><label for="tt">${t('taskTitle')}</label><input id="tt" class="input" name="title" required placeholder="e.g. Meet your HR Business Partner this week"></div>
+        <div class="field"><label for="td">${t('taskDesc')}</label><textarea id="td" class="textarea" name="description" rows="3"></textarea></div>
+        <div class="field"><label for="tdl">${t('taskDeadline')}</label><input id="tdl" class="input" type="datetime-local" name="deadline" required value="${local(inTwoDays)}"></div>
+        <div class="field"><label>${t('linkMission')}</label><select class="select" name="mission"><option value="">— ${t('noneLinked')} —</option>${(j.missions || []).map(m => `<option value="${m.id}">${esc(tr(m.title))}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('taskReward')}</label><div class="row wrap"><label class="row small" style="gap:6px">XP <input class="input" type="number" min="0" name="r_xp" value="50" style="width:80px"></label>${R.map(r => `<label class="row small" style="gap:6px;color:${RC[r]}">${t('m_' + r)} <input class="input" type="number" min="0" max="20" name="r_${r}" value="${r === 'reputation' ? 3 : 0}" style="width:70px"></label>`).join('')}</div></div>
+        <div class="field"><label>${t('taskPenalty')}</label><div class="row wrap">${R.map(r => `<label class="row small" style="gap:6px;color:${RC[r]}">${t('m_' + r)} <input class="input" type="number" min="0" max="20" name="p_${r}" value="${r === 'reputation' ? 3 : 0}" style="width:70px"></label>`).join('')}</div></div>
+        <div id="terr" class="small red" role="alert"></div>
+        <button class="btn primary" ${d.users.length ? '' : 'disabled'}>${icon('send', 'sm')} ${t('assign')}</button></form>
+    </div>`;
+  $('#tf', app).onsubmit = async e => {
+    e.preventDefault();
+    const f = readForm(e.target);
+    const body = {
+      userIds: Object.keys(f).filter(k => k.startsWith('u_') && f[k]).map(k => k.slice(2)),
+      title: f.title, description: f.description, mission: f.mission || null,
+      deadline: new Date(f.deadline).toISOString(),
+      reward: { xp: +f.r_xp || 0, ...Object.fromEntries(R.map(r => [r, +f['r_' + r] || 0]).filter(([, v]) => v)) },
+      penalty: Object.fromEntries(R.map(r => [r, +f['p_' + r] || 0]).filter(([, v]) => v)),
+    };
+    try { await api('/api/admin/tasks', { method: 'POST', body: JSON.stringify(body) }); toast(t('taskAssigned')); users(app); }
+    catch (err) { $('#terr', app).textContent = err.message; }
+  };
+  $$('[data-grant]', app).forEach(b => { b.onclick = () => levelModal(app, d.users.find(u => u.id === b.dataset.grant)); });
+  $$('[data-del]', app).forEach(b => { b.onclick = async () => { if (!confirm(t('confirmDelete'))) return; await api(`/api/admin/tasks/${b.dataset.del}/delete`, { method: 'POST', body: '{}' }); users(app); }; });
+}
+
+function levelModal(app, u) {
+  const st = A.state.settings; const lv = st.levels;
+  const xpAt = n => Math.round(lv.a * (n - 1) ** 2 + lv.b * (n - 1));
+  const rankAt = n => tr([...lv.ranks].reverse().find(r => n >= r.level)?.title, S.lang);
+  const ds = (A.work?.depths || []);
+  const m = modal(`<form id="gf"><div class="modal-body"><h2>${t('setLevel')}: ${esc(u.name)}</h2><p class="small muted">${t('setLevelIntro', { level: u.level, xp: u.xp })}</p>
+      <div class="field"><label for="gl">${t('level')}</label><select id="gl" class="select" name="level"><option value="">— ${t('keepLevel')} —</option>${Array.from({ length: lv.max }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === u.level ? 'selected' : ''}>${n} · ${esc(rankAt(n))} (${xpAt(n)} XP)</option>`).join('')}</select></div>
+      <div class="field" style="margin-top:12px"><label for="gd">${t('openDepth')}</label><select id="gd" class="select" name="depth"><option value="">— ${t('keepDepth')} —</option>${ds.map(d => `<option value="${d.depth}" ${d.depth === u.depthOverride ? 'selected' : ''}>${t('depth')} ${d.depth} · ${esc(tr(d.title, S.lang))} (${t('capShort')} ${d.cap}%)</option>`).join('')}</select><span class="tiny muted">${t('openDepthHint')}</span></div>
+    </div><div class="modal-foot"><button type="button" class="btn" data-close>${t('cancel')}</button><button class="btn primary">${icon('check', 'sm')} ${t('apply')}</button></div></form>`);
+  m.el.querySelector('#gf').onsubmit = async e => {
+    e.preventDefault(); const f = readForm(e.target);
+    if (!f.level && !f.depth) return m.close();
+    try { await api(`/api/admin/users/${encodeURIComponent(u.id)}/grant`, { method: 'POST', body: JSON.stringify({ level: +f.level || null, depth: +f.depth || null }) }); toast(t('levelSet')); m.close(); users(app); }
+    catch (err) { toast(err.message); }
   };
 }

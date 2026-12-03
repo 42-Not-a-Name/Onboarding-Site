@@ -1,11 +1,11 @@
 import { S, L, sim, topic, simState, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, topics, topicUnlocked, RES, RES_ICON, resColor, simRequirements, depthOf } from '../state.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText } from '../ui.js';
-import { go } from '../navigation.js';
+import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle } from '../ui.js';
+import { go } from '../app.js';
 
 // ---------------------------------------------------------------- isometric office scene
-const iso = (x, y) => [500 + (x - y) * 40, 92 + (x + y) * 20];
+export const iso = (x, y) => [500 + (x - y) * 40, 92 + (x + y) * 20];
 const ZONES = {
   office: [0, 0, 3.8, 3.8], meeting: [8.2, 0, 12, 3.8], team: [4, 4, 8, 8], production: [0, 8.2, 3.8, 12], hr: [8.2, 8.2, 12, 12],
 };
@@ -19,8 +19,8 @@ const SPOTS = {
 const ZONE_RUG = { office: '#8FCFB0', meeting: '#9EC6E8', team: '#A7DDB8', production: '#B9B4A6', hr: '#E8B9A6' };
 const OBJECTS = { tracker: [1.85, 1.55], policy: [0.45, 3.0], calendar: [5.1, 4.6] };
 
-function poly(pts) { return pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); }
-function box(x, y, w, d, h, top = '#2a3d38', left = '#1d2c28', right = '#16231f') {
+export function poly(pts) { return pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); }
+export function box(x, y, w, d, h, top = '#2a3d38', left = '#1d2c28', right = '#16231f') {
   const a = iso(x, y), b = iso(x + w, y), c = iso(x + w, y + d), e = iso(x, y + d);
   const up = p => [p[0], p[1] - h];
   return `<polygon points="${poly([e, c, up(c), up(e)])}" fill="${left}"/><polygon points="${poly([b, c, up(c), up(b)])}" fill="${right}"/><polygon points="${poly([up(a), up(b), up(c), up(e)])}" fill="${top}"/>`;
@@ -69,7 +69,7 @@ function sceneStatic() {
     <g stroke="rgba(120,80,40,.10)" stroke-width="1">${grid}</g>${zones}${furniture}${labels}`;
 }
 
-function figure(c, you = false) {
+export function figure(c, you = false) {
   const shirt = you ? '#78FAAE' : c.shirt, skin = c.skin || '#E5BE9C', hair = c.hair || '#3B2A20';
   return `<ellipse cx="0" cy="0" rx="15" ry="6" fill="rgba(0,0,0,.45)"/>${you ? '<ellipse cx="0" cy="0" rx="21" ry="9" fill="none" stroke="#78FAAE" stroke-width="2"/>' : ''}
     <g class="a-body"><rect x="-7" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/><rect x="1" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/>
@@ -156,7 +156,7 @@ function intro(el, s) {
         <div style="background:radial-gradient(400px 300px at 50% 50%, rgba(28, 107, 81,.6), transparent 70%);border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:16px">
           <svg class="scene" viewBox="40 0 920 600" style="width:100%;height:auto">${sceneStatic()}${chars.map(([id, c], i) => actorSvg(id, c, SPOTS[c.home].cast[i % 3])).join('')}</svg>
           <div><div class="upper" style="margin-bottom:8px">${t('cast')}</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">${chars.map(([, c]) => `<div class="row small"><svg width="30" height="38" viewBox="-20 -72 40 76">${figure(c)}</svg><div><b>${esc(c.name)}</b><div class="tiny muted">${esc(L(c.role))}</div></div></div>`).join('')}</div></div>
-          <div><div class="upper" style="margin-bottom:4px">${t('entryRequirements')}</div><p class="tiny muted" style="margin:0 0 6px">${t('simStartsFrom')}</p>
+          <div><div class="upper" style="margin-bottom:4px">${reqTitle(s)}</div><p class="tiny muted" style="margin:0 0 6px">${t('simStartsFrom')}</p>
             ${simRequirements(s).map(x => x.kind === 'res'
               ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resColor(x.r)}">${icon(RES_ICON[x.r], 'sm')} <b>${t('m_' + x.r)}</b> <span class="muted">– ${t('m_' + x.r + '_d')}</span></span><b style="margin-left:auto;color:${x.ok ? 'var(--mint)' : 'var(--text)'}">${x.have}% / ${x.need}%</b></div>${resBar(x.r, x.have, { req: x.need, showCap: false })}`
               : `<div class="req ${x.ok ? 'ok' : ''}" style="margin-top:10px">${icon(x.ok ? 'check' : 'book', 'sm')} ${t('lessonsInTopic', { title: esc(L(tp.title)) })} <b style="margin-left:auto">${x.have}/${x.need}</b></div>`).join('')}

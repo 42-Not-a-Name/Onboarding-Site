@@ -4,10 +4,12 @@ import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, x
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { go, changeLang } from '../navigation.js';
+import { streakNow } from '../state.js';
+import { go, changeLang, setViewMode, signOut } from '../app.js';
+import { leaderRows } from './world.js';
 
 export function render(el, ctx) {
-  return ({ simulations, real, library, achievements, settings: settingsPage })[ctx.name](el, ctx);
+  return ({ simulations, real, library, achievements, leaderboard, settings: settingsPage })[ctx.name](el, ctx);
 }
 
 function simulations(el) {
@@ -19,7 +21,7 @@ function simulations(el) {
         <div class="row" style="justify-content:space-between"><svg width="54" height="54" viewBox="0 0 100 100"><polygon points="${hexPoints(50, 50, 44)}" fill="${st === 'locked' ? '#134A3B' : st === 'completed' ? '#1F7A5A' : '#4A3E1A'}" stroke="${st === 'locked' ? '#2E5A4B' : '#F5C76B'}" stroke-width="3"/><g transform="translate(30 30) scale(1.65)" fill="none" stroke="${st === 'locked' ? '#B5D3C6' : '#F5C76B'}" stroke-width="1.5">${icon(st === 'locked' ? 'lock' : 'controller').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>
           <span class="chip ${st === 'completed' ? 'mint' : st === 'locked' ? '' : 'gold'}">${t('state_' + st)}</span></div>
         <div class="upper" style="color:${tp.accent}">${t('depth')} ${depthOf(tp)} · ${esc(L(tp.title))}</div><h2 style="margin:0">${esc(L(s.title))}</h2><p class="small muted" style="margin:0">${esc(L(s.tagline))}</p>
-        <div class="row wrap" style="gap:6px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.ok ? x.r : 'neg'}">${icon(RES_ICON[x.r])} ${x.have}/${x.need}%</span>` : `<span class="res-chip" style="background:rgba(255,255,255,.06);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')} ${x.have}/${x.need}</span>`).join('')}</div>
+        <div class="row wrap" style="gap:6px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.ok || !x.hard ? x.r : 'neg'}">${icon(RES_ICON[x.r])} ${x.have}/${x.need}%</span>` : `<span class="res-chip" style="background:rgba(255,255,255,.06);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')} ${x.have}/${x.need}</span>`).join('')}</div>
         <div class="row small muted" style="gap:14px;margin-top:auto">${icon('clock', 'sm')} ${s.minutes} min <span class="gold">${icon('bolt', 'sm')} +${settings().xp.simulation} XP</span>${rec ? `<span>${t('attempts')}: ${rec.attempts}</span>` : ''}</div></a>`;
     }).join('')}
     <div class="card flat lib-item" style="border-style:dashed">${mentorAvatar(48)}<h3 style="margin:0">${t('moreSimsSoon')}</h3><p class="small muted" style="margin:0">${t('moreSimsSoonSub')}</p></div></div>`;
@@ -93,6 +95,32 @@ function achievements(el) {
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${topics().map(tp => { const p = topicProgress(tp); return `<div class="card flat"><div class="row">${icon(tp.icon)}<b class="small" style="flex:1">${esc(L(tp.title))}</b>${p.mastered ? `<span class="chip gold">${t('mastered')}</span>` : ''}</div><div class="progress" style="margin-top:10px"><i style="width:${p.pct}%;background:${tp.accent}"></i></div><div class="tiny muted" style="margin-top:4px">${p.got}/${p.total}</div></div>`; }).join('')}</div>`;
 }
 
+function leaderboard(el) {
+  let tab = 'week', data = null;
+  const draw = () => {
+    const rows = data ? data[tab] : [];
+    const key = tab === 'week' ? 'weekXp' : 'xp';
+    const me = rows.findIndex(r => r.me);
+    el.innerHTML = `<div class="row wrap" style="justify-content:space-between;margin-bottom:14px"><div><h1>${t('nav_leaderboard')}</h1><p class="muted" style="margin:0">${t('lbIntro')}</p></div>
+        <div class="seg"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">${t('thisWeek')}</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">${t('allTime')}</button></div></div>
+      <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)">
+        <div class="card">${!data ? `<div class="empty">${t('loading')}</div>` : `
+          <div class="lb-head"><span>#</span><span>${t('leader')}</span><span>${t('level')}</span><span>🔥 ${t('streakShort')}</span><span>⚡ ${t('quickShort')}</span><span>XP</span></div>
+          ${rows.map((r, i) => `<div class="lb-full ${r.me ? 'me' : ''}"><span class="lb-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-name">${esc(r.name)}${r.me ? ` <span class="chip mint" style="padding:0 6px">${t('you')}</span>` : ''}</span><span>${r.level}</span><span>${r.streak}</span><span>${r.quick}</span><b>${r[key]}</b></div>`).join('')}`}</div>
+        <div class="stack">
+          <div class="card"><div class="row"><span style="font-size:34px">🔥</span><div><b style="font-size:20px">${t('streakDays', { n: streakNow() })}</b><div class="small muted">${t('bestStreak')}: ${S.p.streak?.best || 0}</div></div></div>
+            <div class="stack small" style="margin-top:12px">${(settings().streaks?.milestones || []).map(m => `<div class="row" style="justify-content:space-between"><span>${t('daysN', { n: m.days })}</span><b class="${(S.p.streak?.best || 0) >= m.days ? 'mint' : 'muted'}">+${m.xp} XP</b></div>`).join('')}</div></div>
+          <div class="card"><div class="row"><span style="font-size:30px">⚡</span><div><b>${t('quickLearner')}</b><div class="small muted">${t('quickExplain', { pct: Math.round((settings().speed?.bonusPct ?? .2) * 100) })}</div></div></div></div>
+          ${me >= 0 ? `<div class="card flat small">${t('yourPosition', { n: me + 1, total: rows.length })}</div>` : ''}
+          <p class="tiny muted">${t('lbPrivacy')}</p>
+        </div></div>`;
+    el.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
+  };
+  draw();
+  fetch('/api/leaderboard', { headers: { 'x-user': S.user?.token || '' } }).then(r => r.json()).then(d => { data = d; draw(); }).catch(() => {});
+  void leaderRows;
+}
+
 function settingsPage(el) {
   const st = S.p.settings; const pr = S.p.profile;
   el.innerHTML = `<h1>${t('nav_settings')}</h1>
@@ -100,11 +128,13 @@ function settingsPage(el) {
       <div class="card stack"><h3>${t('profile')}</h3>
         <div class="field"><label for="sn">${t('q_name')}</label><input id="sn" class="input" value="${esc(pr.name)}"></div>
         <div class="field"><label>${t('language')}</label><div class="seg"><button data-l="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button data-l="cs" class="${S.lang === 'cs' ? 'on' : ''}">Čeština</button></div></div>
-        <button class="btn sm" data-act="redo" style="align-self:flex-start">${icon('refresh', 'sm')} ${t('redoQuestionnaire')}</button></div>
+        <div class="row wrap"><button class="btn sm" data-act="redo">${icon('refresh', 'sm')} ${t('redoQuestionnaire')}</button>${S.user ? `<button class="btn danger sm" data-act="signout">${icon('logout', 'sm')} ${t('signOut')} (@${esc(S.user.id)})</button>` : ''}</div></div>
       <div class="card stack"><h3>${t('learning')}</h3>
         <label class="check"><input type="checkbox" data-s="streaks" ${st.streaks ? 'checked' : ''}><span><b>${t('setStreaks')}</b><div class="small muted">${t('setStreaksSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="voice" ${st.voice ? 'checked' : ''}><span><b>${t('setVoice')}</b><div class="small muted">${t('setVoiceSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="captions" ${st.captions ? 'checked' : ''}><span><b>${t('setCaptions')}</b><div class="small muted">${t('setCaptionsSub')}</div></span></label>
+        <label class="check"><input type="checkbox" data-s="anonymous" ${st.anonymous ? 'checked' : ''}><span><b>${t('setAnon')}</b><div class="small muted">${t('setAnonSub')}</div></span></label>
+        <div class="field"><label>${t('homeView')}</label><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div>
         <label class="check"><input type="checkbox" data-s="reduceMotion" ${st.reduceMotion ? 'checked' : ''}><span><b>${t('setMotion')}</b><div class="small muted">${t('setMotionSub')}</div></span></label></div>
       <div class="card stack"><h3>${t('demoTools')}</h3><p class="small muted" style="margin:0">${t('demoToolsSub')}</p>
         <button class="btn sm" data-act="demo1">${icon('bolt', 'sm')} ${t('demoTopic1')}</button>
@@ -120,6 +150,8 @@ function settingsPage(el) {
   $('#sn', el).onchange = e => { pr.name = e.target.value.trim() || pr.name; save(); toast(t('saved')); };
   el.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => changeLang(b.dataset.l); });
   el.querySelectorAll('[data-s]').forEach(x => { x.onchange = () => { st[x.dataset.s] = x.checked; save(); document.body.classList.toggle('reduce-motion', !!st.reduceMotion); toast(t('saved')); }; });
+  el.querySelectorAll('[data-vm]').forEach(b => { b.onclick = () => setViewMode(b.dataset.vm); });
+  const so = el.querySelector('[data-act="signout"]'); if (so) so.onclick = signOut;
   $('[data-act="redo"]', el).onclick = () => { pr.onboarded = false; save(); go('#/'); };
   $('[data-act="tour"]', el).onclick = () => { pr.tourDone = false; save(); go('#/'); };
   $('[data-act="reset"]', el).onclick = () => {

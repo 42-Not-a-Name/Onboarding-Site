@@ -1,0 +1,113 @@
+{
+  "comment": "Random conversations in the common space. Each colleague can be talked to once per day. Effects are resource points (capped by the learner's current depth). All people are fictional.",
+  "encounters": [
+    {
+      "id": "coffee-machine", "who": { "name": "Jana", "role": { "en": "Senior planner", "cs": "Senior plánovačka" }, "shirt": "#A0526B", "hair": "#C98B4B", "skin": "#F1D0B5" },
+      "text": { "en": "The coffee machine broke again. Can't we just buy a new one from the team budget?", "cs": "Kávovar je zase rozbitý. Nemůžeme prostě koupit nový z rozpočtu týmu?" },
+      "choices": [
+        { "label": { "en": "Let me check with facility services first – it may be under service contract.", "cs": "Nejdřív to ověřím u správy budov – možná je v servisní smlouvě." }, "effects": { "budget": 3, "reputation": 1 },
+          "reply": { "en": "Good point, I didn't think of that. Thanks!", "cs": "Dobrý postřeh, na to jsem nepomyslela. Díky!" } },
+        { "label": { "en": "Sure, order a new one today.", "cs": "Jasně, objednej dnes nový." }, "effects": { "budget": -4, "reputation": 3 },
+          "reply": { "en": "Yes! The team will love you.", "cs": "Jo! Tým tě bude milovat." } },
+        { "label": { "en": "Not really my problem, sorry.", "cs": "To fakt není můj problém, sorry." }, "effects": { "reputation": -3 },
+          "reply": { "en": "…Okay then.", "cs": "…Tak dobře." } }
+      ]
+    },
+    {
+      "id": "leave-early", "who": { "name": "Petr", "role": { "en": "Team coordinator", "cs": "Týmový koordinátor" }, "shirt": "#4E8F6A", "hair": "#1F1F1F", "skin": "#D9A982" },
+      "text": { "en": "My son has a school play at three. Could I leave early today? I'll make the hours up tomorrow.", "cs": "Syn má ve tři školní představení. Můžu dnes odejít dřív? Hodiny si zítra napracuju." },
+      "choices": [
+        { "label": { "en": "Of course – just make sure someone covers the afternoon line check.", "cs": "Samozřejmě – jen zajisti, ať někdo pokryje odpolední kontrolu linky." }, "effects": { "reputation": 3, "productivity": 1 },
+          "reply": { "en": "Already sorted with Tomáš. Thank you!", "cs": "Už to mám domluvené s Tomášem. Děkuju!" } },
+        { "label": { "en": "Yes, go ahead.", "cs": "Jo, klidně jdi." }, "effects": { "reputation": 3, "productivity": -2 },
+          "reply": { "en": "Thanks, boss!", "cs": "Díky, šéfe!" } },
+        { "label": { "en": "Sorry, we have deadlines.", "cs": "Promiň, máme termíny." }, "effects": { "reputation": -4, "productivity": 1 },
+          "reply": { "en": "Right. I understand.", "cs": "Jasně. Chápu." } }
+      ]
+    },
+    {
+      "id": "gossip", "who": { "name": "Radek", "role": { "en": "Logistics planner", "cs": "Plánovač logistiky" }, "shirt": "#8A6F3C", "hair": "#4A3222", "skin": "#E2B892" },
+      "text": { "en": "Did you hear? Tomáš missed another deadline. Everyone's talking about it.", "cs": "Slyšel/a jsi? Tomáš zase nestihl termín. Všichni o tom mluví." },
+      "choices": [
+        { "label": { "en": "Let's not talk about colleagues who aren't here. I'll handle it with him directly.", "cs": "Nemluvme o kolezích, kteří tu nejsou. Vyřeším to s ním přímo." }, "effects": { "reputation": 4 },
+          "reply": { "en": "Fair enough. Sorry.", "cs": "To je fér. Promiň." } },
+        { "label": { "en": "Yeah, it's getting ridiculous.", "cs": "Jo, už je to k smíchu." }, "effects": { "reputation": -5 },
+          "reply": { "en": "Ha, I knew you'd agree…", "cs": "Ha, věděl jsem, že budeš souhlasit…" } },
+        { "label": { "en": "Change the topic.", "cs": "Změnit téma." }, "effects": { "reputation": -1 },
+          "reply": { "en": "So… nice weather, huh?", "cs": "Takže… hezky je, co?" } }
+      ]
+    },
+    {
+      "id": "idea", "who": { "name": "Lucie", "role": { "en": "New colleague", "cs": "Nová kolegyně" }, "shirt": "#C2853A", "hair": "#2A1A12", "skin": "#C99872" },
+      "text": { "en": "I have an idea to automate the shift report. It could save us an hour a day.", "cs": "Mám nápad, jak automatizovat směnový report. Mohlo by to ušetřit hodinu denně." },
+      "choices": [
+        { "label": { "en": "Great! Write it up on one page and present it at the team meeting.", "cs": "Skvělé! Sepiš to na jednu stránku a představ to na poradě." }, "effects": { "productivity": 3, "reputation": 2 },
+          "reply": { "en": "I will! Thanks for listening.", "cs": "Udělám to! Díky, že mě posloucháš." } },
+        { "label": { "en": "Do it right away – overtime approved.", "cs": "Udělej to hned – přesčas schválen." }, "effects": { "productivity": 3, "budget": -3 },
+          "reply": { "en": "Oh – okay, I'll stay late then.", "cs": "Aha – dobře, tak zůstanu déle." } },
+        { "label": { "en": "Not now, we're too busy.", "cs": "Teď ne, máme moc práce." }, "effects": { "reputation": -3 },
+          "reply": { "en": "Oh. Okay.", "cs": "Aha. Dobře." } }
+      ]
+    },
+    {
+      "id": "borrow", "who": { "name": "Karel", "role": { "en": "Neighbouring team lead", "cs": "Vedoucí sousedního týmu" }, "shirt": "#5C5F9E", "hair": "#7A7A7A", "skin": "#E5BE9C" },
+      "text": { "en": "Could I borrow Tomáš for two weeks? We're badly short in our team.", "cs": "Můžu si na dva týdny půjčit Tomáše? V týmu nám hrozně chybí lidi." },
+      "choices": [
+        { "label": { "en": "Let me check his workload and talk to him – then we agree clear terms.", "cs": "Ověřím jeho vytížení a promluvím s ním – pak domluvíme jasné podmínky." }, "effects": { "reputation": 3, "productivity": 1 },
+          "reply": { "en": "Sounds fair. Let me know by Friday.", "cs": "To zní fér. Dej mi vědět do pátku." } },
+        { "label": { "en": "Sure, take him from Monday.", "cs": "Jasně, vezmi si ho od pondělí." }, "effects": { "reputation": 2, "productivity": -4 },
+          "reply": { "en": "You're a lifesaver!", "cs": "Zachraňuješ mi život!" } },
+        { "label": { "en": "No, we need everyone.", "cs": "Ne, potřebujeme všechny." }, "effects": { "reputation": -2, "productivity": 1 },
+          "reply": { "en": "Hm. I'll ask elsewhere.", "cs": "Hm. Zeptám se jinde." } }
+      ]
+    },
+    {
+      "id": "spill", "who": { "name": "Ivana", "role": { "en": "Quality engineer", "cs": "Inženýrka kvality" }, "shirt": "#3E8C8C", "hair": "#8C5A2B", "skin": "#F0C9A8" },
+      "text": { "en": "Someone spilled water by the stairs. People keep walking past it…", "cs": "Někdo vylil vodu u schodů. Lidi kolem toho pořád jen chodí…" },
+      "choices": [
+        { "label": { "en": "Put up a warning sign now and report it.", "cs": "Hned tam dát výstražnou ceduli a nahlásit to." }, "effects": { "reputation": 3, "productivity": 1 },
+          "reply": { "en": "Safety first – thanks for acting.", "cs": "Bezpečnost na prvním místě – díky, že jsi jednal/a." } },
+        { "label": { "en": "Ask cleaning to look at it later.", "cs": "Požádat úklid, ať se na to později podívá." }, "effects": { "reputation": -1 },
+          "reply": { "en": "Later? Someone could slip…", "cs": "Později? Někdo by mohl uklouznout…" } },
+        { "label": { "en": "Not our area.", "cs": "To není naše oblast." }, "effects": { "reputation": -4 },
+          "reply": { "en": "Wow. Okay.", "cs": "Páni. Dobře." } }
+      ]
+    },
+    {
+      "id": "training", "who": { "name": "Eva", "role": { "en": "HR Business Partner", "cs": "HR Business Partner" }, "shirt": "#7A5BA6", "hair": "#5A3825", "skin": "#EBC7A8" },
+      "text": { "en": "There are places left in a two-day leadership training next month, paid from your training budget. Interested?", "cs": "Na dvoudenním školení leadershipu příští měsíc jsou ještě místa, hradí se z rozpočtu na vzdělávání. Máš zájem?" },
+      "choices": [
+        { "label": { "en": "Yes – for a team member who asked about development.", "cs": "Ano – pro člena týmu, který se ptal na rozvoj." }, "effects": { "reputation": 4, "budget": -3 },
+          "reply": { "en": "Lovely, I'll send you the form.", "cs": "Skvělé, pošlu ti formulář." } },
+        { "label": { "en": "Yes, for me – I'll plan cover for those days.", "cs": "Ano, pro mě – na ty dny zajistím zástup." }, "effects": { "productivity": 3, "budget": -3 },
+          "reply": { "en": "Good choice for a new leader.", "cs": "Dobrá volba pro nového lídra." } },
+        { "label": { "en": "No, let's save the budget.", "cs": "Ne, ušetříme rozpočet." }, "effects": { "budget": 2, "reputation": -1 },
+          "reply": { "en": "Understood – maybe next time.", "cs": "Rozumím – třeba příště." } }
+      ]
+    },
+    {
+      "id": "credit", "who": { "name": "Martin", "role": { "en": "Your manager (L2)", "cs": "Tvůj nadřízený (L2)" }, "shirt": "#2D3B4F", "hair": "#8A8A8A", "skin": "#E5BE9C" },
+      "text": { "en": "Great work on the launch plan! Anything you'd like me to pass on to the management?", "cs": "Skvělá práce na plánu náběhu! Chceš, abych něco předal vedení?" },
+      "choices": [
+        { "label": { "en": "Yes – Jana's line balancing and Tomáš's capacity model made it work.", "cs": "Ano – Janino vyvážení linky a Tomášův model kapacit to umožnily." }, "effects": { "reputation": 5 },
+          "reply": { "en": "I'll make sure they hear it. That's leadership.", "cs": "Postarám se, ať se to dozví. To je leadership." } },
+        { "label": { "en": "Thanks – it was a lot of work for me.", "cs": "Díky – bylo to pro mě hodně práce." }, "effects": { "reputation": -4, "productivity": 1 },
+          "reply": { "en": "Hm. I'm sure the team helped too.", "cs": "Hm. Určitě pomohl i tým." } },
+        { "label": { "en": "Just thanks to the team in general.", "cs": "Jen obecně díky týmu." }, "effects": { "reputation": 1 },
+          "reply": { "en": "Will do.", "cs": "Vyřídím." } }
+      ]
+    },
+    {
+      "id": "weekend", "who": { "name": "Tomáš", "role": { "en": "Planning specialist", "cs": "Plánovač" }, "shirt": "#3C6E9E", "hair": "#3B2A20", "skin": "#E8C4A2" },
+      "text": { "en": "We could finish the capacity report this weekend if you approve overtime.", "cs": "Report kapacit bychom mohli dodělat o víkendu, když schválíš přesčas." },
+      "choices": [
+        { "label": { "en": "Let's check if it's really needed and what the rules say first.", "cs": "Nejdřív ověřme, jestli je to opravdu nutné a co říkají pravidla." }, "effects": { "budget": 2, "reputation": 1 },
+          "reply": { "en": "Fair – Monday might be enough anyway.", "cs": "Fér – stejně možná stačí pondělí." } },
+        { "label": { "en": "Approved – go for it.", "cs": "Schváleno – jdi do toho." }, "effects": { "productivity": 3, "budget": -4 },
+          "reply": { "en": "Great, it'll be done Monday morning.", "cs": "Super, v pondělí ráno bude hotovo." } },
+        { "label": { "en": "No.", "cs": "Ne." }, "effects": { "reputation": -3 },
+          "reply": { "en": "…Okay.", "cs": "…Dobře." } }
+      ]
+    }
+  ]
+}

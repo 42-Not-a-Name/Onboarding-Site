@@ -12,28 +12,50 @@ export const S = {
   p: null,           // progress
   lang: 'en',
   preview: false,
+  user: null,        // { id, name, token }
+  tasks: [],         // admin-assigned tasks for this user
 };
 export const RES = ['reputation', 'budget', 'productivity'];
 export const RES_ICON = { reputation: 'heart', budget: 'wallet', productivity: 'trend' };
 
-const KEY = () => (S.preview ? 'leadquest.preview.v2' : 'leadquest.v2');
+const KEY = () => (S.preview ? 'leadquest.preview.v2' : 'leadquest.v2.' + (S.user?.id || 'guest'));
 
 function blank() {
   return {
     profile: { name: '', experience: null, dept: null, skills: {}, priorities: [], format: null, onboarded: false, tourDone: false },
     completed: {}, sims: {}, simRun: {}, xp: 0, achievements: {}, mentorQuestions: 0, activeDays: [],
-    res: null, notifications: [], settings: { reduceMotion: false, streaks: true, voice: true, captions: true },
+    res: null, notifications: [], settings: { reduceMotion: false, streaks: true, voice: true, captions: true, viewMode: 'office', panelOpen: true, anonymous: false },
+    xpLog: [], streak: { count: 0, last: null, best: 0 }, encounters: {}, encounterCount: 0, popQuiz: {}, taskPenalized: {}, taskRewarded: {}, tasksDone: 0,
     anon: Math.random().toString(36).slice(2, 10), lang: null,
   };
 }
 
-export function loadProgress() {
-  try { S.p = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY()) || 'null') || {}); }
-  catch { S.p = blank(); }
+export function loadProgress(serverProgress = null) {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch { local = null; }
+  // the newer of server copy and local copy wins
+  const pick = serverProgress && (!local || (serverProgress.savedAt || 0) >= (local.savedAt || 0)) ? serverProgress : local;
+  const b = blank();
+  S.p = Object.assign(b, pick || {});
+  S.p.settings = Object.assign(b.settings, (pick || {}).settings || {});
   if (!S.p.res) S.p.res = { ...(S.data?.settings?.resources?.start || { reputation: 5, budget: 5, productivity: 5 }) };
   return S.p;
 }
-export function save() { try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ } }
+let syncTimer = null;
+export function save() {
+  S.p.savedAt = Date.now();
+  try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ }
+  if (S.preview || !S.user) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+export function syncNow() {
+  if (S.preview || !S.user) return Promise.resolve();
+  clearTimeout(syncTimer);
+  const p = { ...S.p, mentorLog: (S.p.mentorLog || []).slice(-20) };
+  return fetch('/api/me/progress', { method: 'POST', headers: { 'content-type': 'application/json', 'x-user': S.user.token }, body: JSON.stringify({ progress: p }), keepalive: true }).catch(() => {});
+}
+export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export function resetProgress() { S.p = blank(); S.p.res = { ...settings().resources.start }; save(); }
 
 // ---------- localisation of content fields ----------
@@ -80,7 +102,7 @@ export const depthOf = t => t?.depth || 1;
 export function topicsAt(d) { return topics().filter(t => depthOf(t) === d); }
 export function depthUnlocked(d) {
   const first = depths()[0].depth;
-  if (d <= first) return true;
+  if (d <= first || (S.p.depthOverride || 0) >= d) return true;
   const prev = depths().filter(x => x.depth < d).pop();
   if (!prev || !depthUnlocked(prev.depth)) return false;
   const gates = topicsAt(prev.depth).map(simOf).filter(Boolean);
@@ -129,34 +151,41 @@ export function missionState(m) {
 }
 
 // ---------- simulations ----------
+/**
+ * Simulations are always open. Resource levels in `requires` are only recommendations (soft).
+ * After a failed attempt the simulation locks until the learner has regained the resources
+ * they had before the failure (hard) - by taking new lessons or retaking completed ones.
+ */
 export function simRequirements(s) {
-  const t = topic(s.topic);
-  const out = [];
-  for (const r of RES) {
-    const need = s.requires?.[r] || 0;
-    if (need) out.push({ kind: 'res', r, need, have: S.p.res[r], ok: S.p.res[r] >= need });
+  const rec = S.p.sims[s.id];
+  if (rec?.recover && !rec.passed) {
+    return RES.map(r => ({ kind: 'res', r, need: rec.recover[r], have: S.p.res[r], ok: S.p.res[r] >= rec.recover[r], hard: true }));
   }
-  const min = s.minMissions ?? 0;
-  if (min && t) {
-    const have = missionsOf(t.id).filter(m => done(m.id)).length;
-    out.push({ kind: 'missions', need: Math.min(min, missionsOf(t.id).length), have, ok: have >= Math.min(min, missionsOf(t.id).length), topic: t });
-  }
-  return out;
+  return RES.filter(r => s.requires?.[r]).map(r => ({ kind: 'res', r, need: s.requires[r], have: S.p.res[r], ok: S.p.res[r] >= s.requires[r], soft: true }));
 }
-export function simReady(s) { return simRequirements(s).every(x => x.ok); }
+export function simReady(s) { return simRequirements(s).every(x => !x.hard || x.ok); }
+export const recovering = s => !!(S.p.sims[s.id]?.recover && !S.p.sims[s.id]?.passed);
 export function simState(t) {
   const s = simOf(t);
   if (!s) return null;
   if (simPassed(s.id)) return 'completed';
-  if (!topicUnlocked(t) || !simReady(s)) return 'locked';
+  if (!topicUnlocked(t) || !simReady(s)) return 'locked';  // depth closed, or recovering after a failure
   const nxt = nextStep();
   return nxt && nxt.kind === 'sim' && nxt.s.id === s.id ? 'current' : 'available';
 }
 
-/** Best available missions to raise one resource. */
-export function boosters(r, n = 3) {
-  return allMissions().filter(m => !done(m.id) && topicUnlocked(topic(m.topic)) && prereqs(m).every(p => done(p.id)) && (m.gives?.[r] || 0) > 0)
-    .sort((a, b) => (gainsFor(b)[r] || 0) - (gainsFor(a)[r] || 0)).slice(0, n);
+export function canRetake(m) { return done(m.id) && (S.p.retakes?.[m.id] !== today()) && topicUnlocked(topic(m.topic)); }
+export function retakeGains(m) {
+  const f = settings().resources?.retakeFactor ?? 0.5; const out = {};
+  for (const [r, v] of Object.entries(gainsFor(m))) out[r] = Math.max(1, Math.round(v * f));
+  return out;
+}
+/** Best available missions to raise one resource (new ones first; retakes if allowed). */
+export function boosters(r, n = 3, { retakes = false } = {}) {
+  const fresh = allMissions().filter(m => !done(m.id) && topicUnlocked(topic(m.topic)) && prereqs(m).every(p => done(p.id)) && (m.gives?.[r] || 0) > 0)
+    .sort((a, b) => (gainsFor(b)[r] || 0) - (gainsFor(a)[r] || 0));
+  const again = retakes ? allMissions().filter(m => canRetake(m) && (m.gives?.[r] || 0) > 0).sort((a, b) => (retakeGains(b)[r] || 0) - (retakeGains(a)[r] || 0)) : [];
+  return [...fresh, ...again].slice(0, n);
 }
 
 /** The next goal: the first unpassed simulation in an unlocked depth. */
@@ -168,7 +197,7 @@ export function targetSim() {
 /** The one thing the learner should do next, aimed at the next simulation's weakest requirement. */
 let _next = null, _nextKey = '';
 export function nextStep() {
-  const key = JSON.stringify([Object.keys(S.p.completed).length, S.p.res, Object.keys(S.p.sims).filter(k => S.p.sims[k].passed)]);
+  const key = JSON.stringify([Object.keys(S.p.completed).length, S.p.res, Object.entries(S.p.sims).map(([k, v]) => [k, !!v.passed, !!v.recover]), S.p.retakes || {}, S.p.depthOverride || 0]);
   if (key === _nextKey) return _next;
   _nextKey = key; _next = computeNext(); return _next;
 }
@@ -176,17 +205,21 @@ function computeNext() {
   const open = m => !done(m.id) && topicUnlocked(topic(m.topic)) && prereqs(m).every(p => done(p.id));
   const tgt = targetSim();
   if (tgt) {
-    if (simReady(tgt.s)) return { kind: 'sim', s: tgt.s, t: tgt.t };
     const reqs = simRequirements(tgt.s);
-    const missing = reqs.find(x => x.kind === 'missions' && !x.ok);
-    if (missing) {
-      const m = missionsOf(tgt.t.id).filter(open).sort((a, b) => (a.optional ? 1 : 0) - (b.optional ? 1 : 0))[0];
-      if (m) return { kind: 'mission', m, t: topic(m.topic), reason: { kind: 'topic' } };
-    }
-    const deficits = reqs.filter(x => x.kind === 'res' && !x.ok).sort((a, b) => (b.need - b.have) - (a.need - a.have));
-    for (const d of deficits) {
-      const m = boosters(d.r, 1)[0];
-      if (m) return { kind: 'mission', m, t: topic(m.topic), reason: { kind: 'res', r: d.r } };
+    const deficits = reqs.filter(x => !x.ok).sort((a, b) => (b.need - b.have) - (a.need - a.have));
+    if (recovering(tgt.s)) {
+      for (const d of deficits) {
+        const m = boosters(d.r, 1, { retakes: true })[0];
+        if (m) return { kind: 'mission', m, t: topic(m.topic), reason: { kind: 'recover', r: d.r }, retake: done(m.id) };
+      }
+      if (!deficits.length) return { kind: 'sim', s: tgt.s, t: tgt.t };
+    } else {
+      // first attempt is always open; suggest a lesson first while below the recommended level
+      for (const d of deficits) {
+        const m = boosters(d.r, 1)[0];
+        if (m) return { kind: 'mission', m, t: topic(m.topic), reason: { kind: 'res', r: d.r } };
+      }
+      return { kind: 'sim', s: tgt.s, t: tgt.t };
     }
   }
   const m = allMissions().filter(open).sort((a, b) => (a.optional ? 1 : 0) - (b.optional ? 1 : 0))[0];
@@ -210,9 +243,8 @@ export function lockReasons(target) {
   } else {
     const s = simOf(t);
     for (const x of s ? simRequirements(s) : []) {
-      if (x.ok) continue;
-      if (x.kind === 'res') reasons.push({ key: 'needRes', vars: { r: x.r, need: x.need, have: x.have } });
-      else reasons.push({ key: 'needMissions', vars: { n: x.need - x.have, title: L(t.title) } });
+      if (x.ok || !x.hard) continue;
+      reasons.push({ key: 'needRecover', vars: { r: x.r, need: x.need, have: x.have } });
     }
   }
   return reasons;
@@ -313,6 +345,10 @@ export function metric(name) {
     case 'activeWeeks': return new Set(S.p.activeDays.map(d => weekKey(new Date(d)))).size;
     case 'level': return levelOf();
     case 'depth': return maxDepth();
+    case 'streak': return S.p.streak?.best || 0;
+    case 'quick': return Object.values(S.p.completed).filter(c => c.quick).length;
+    case 'encounters': return S.p.encounterCount || 0;
+    case 'tasksDone': return S.p.tasksDone || 0;
     default: return 0;
   }
 }
@@ -335,12 +371,53 @@ export function track(type, extra = {}) {
   }).catch(() => {});
 }
 
-function notify(text) { S.p.notifications.unshift({ text, at: Date.now(), read: false }); S.p.notifications = S.p.notifications.slice(0, 30); }
+/** Small rewards from the common space, pop quizzes and tasks. res values may be negative. */
+export function grantReward({ xp = 0, res: r = {} } = {}, { kind = 'event', learning = false } = {}) {
+  const before = snapshot();
+  const delta = {};
+  for (const [k, v] of Object.entries(r)) {
+    if (!v || !RES.includes(k)) continue;
+    if (v > 0) Object.assign(delta, applyGains({ [k]: v }));
+    else { const b = S.p.res[k]; const after = Math.max(0, b + v); S.p.res[k] = after; delta[k] = { gain: v, applied: after - b, capped: false, after }; }
+  }
+  return award(xp, before, delta, { kind, learning });
+}
+export function notify(text) { S.p.notifications.unshift({ text, at: Date.now(), read: false }); S.p.notifications = S.p.notifications.slice(0, 30); }
 
 /** Award XP and work out everything that changed. Returns a reward summary for the UI. */
+function bumpStreak() {
+  const st = S.p.streak || (S.p.streak = { count: 0, last: null, best: 0 });
+  const d = today(); if (st.last === d) return null;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  st.count = st.last === today(y) ? st.count + 1 : 1;
+  st.last = d; st.best = Math.max(st.best || 0, st.count);
+  const cfg = settings().streaks || {};
+  const ms = (cfg.milestones || []).find(x => x.days === st.count);
+  return { count: st.count, daily: cfg.dailyBonusXp || 0, milestone: ms || null };
+}
+/** Streak shown today: 0 if the last active day is older than yesterday. */
+export function streakNow() {
+  const st = S.p.streak || {}; if (!st.last) return 0;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return st.last === today() || st.last === today(y) ? st.count : 0;
+}
 function award(xp, before, resDelta = {}, extra = {}) {
   const levelBefore = levelOf();
+  let streak = null;
+  if (extra.learning !== false && (xp > 0 || extra.learning === true)) {
+    streak = bumpStreak();
+    if (streak) {
+      xp += streak.daily;
+      if (streak.milestone) {
+        xp += streak.milestone.xp || 0;
+        const d = applyGains(streak.milestone.res || {});
+        for (const [r, v] of Object.entries(d)) resDelta[r] = resDelta[r] ? { ...resDelta[r], applied: resDelta[r].applied + v.applied, after: v.after } : v;
+        notify({ en: `${streak.count}-day streak! +${streak.milestone.xp} XP`, cs: `Série ${streak.count} dní! +${streak.milestone.xp} XP` });
+      }
+    }
+  }
   S.p.xp += xp;
+  if (xp) { S.p.xpLog = [...(S.p.xpLog || []), { at: Date.now(), xp, kind: extra.kind || 'mission' }].slice(-400); }
   touchActivity();
   const levelAfter = levelOf();
   const newlyUnlocked = topics().filter(t => !before.topics.has(t.id) && topicUnlocked(t));
@@ -350,7 +427,7 @@ function award(xp, before, resDelta = {}, extra = {}) {
   if (newDepth) notify({ en: `Depth ${newDepth.depth} unlocked: ${newDepth.title.en}`, cs: `Hloubka ${newDepth.depth} odemčena: ${newDepth.title.cs || newDepth.title.en}` });
   save();
   _nextKey = '';
-  return { xp, levelBefore, levelAfter, achievements, newlyUnlocked, newDepth, res: resDelta, next: nextStep(), ...extra };
+  return { xp, levelBefore, levelAfter, achievements, newlyUnlocked, newDepth, res: resDelta, next: nextStep(), streak, ...extra };
 }
 const snapshot = () => ({ topics: new Set(topics().filter(topicUnlocked).map(t => t.id)), depth: maxDepth() });
 
@@ -358,16 +435,29 @@ export function completeMission(m, extra = {}) {
   const already = done(m.id);
   const before = snapshot();
   let xp = 0, delta = {};
+  let quick = false;
   if (!already) {
     xp = xpFor(m);
     if (m.type === 'quiz' && extra.score === 1) xp += settings().xp.quizPerfectBonus || 0;
+    const sp = settings().speed || {};
+    const est = minutesOf(m) * 60, el = extra.elapsedSec;
+    if (el != null && !(sp.excludeTypes || []).includes(m.type) && el <= est && el >= est * (sp.minFraction ?? 0.25)) {
+      quick = Math.round(xp * (sp.bonusPct ?? 0.2)); xp += quick; extra = { ...extra, quick: true };
+    }
     delta = applyGains(gainsFor(m));
     S.p.completed[m.id] = { at: Date.now(), xp, res: Object.fromEntries(Object.entries(delta).map(([r, d]) => [r, d.applied])), ...extra };
     track('mission_complete', { mission: m.id, topic: m.topic, xp, score: extra.score, minutes: minutesOf(m) });
+  } else if (extra.retake && canRetake(m)) {
+    delta = applyGains(retakeGains(m));
+    (S.p.retakes ||= {})[m.id] = today();
+    const { retake, elapsedSec, ...rest } = extra; void retake; void elapsedSec;
+    Object.assign(S.p.completed[m.id], rest);
+    track('mission_retake', { mission: m.id, topic: m.topic });
+    return award(0, before, delta, { retake: true, learning: true });
   } else {
     Object.assign(S.p.completed[m.id], extra);
   }
-  return award(xp, before, delta);
+  return award(xp, before, delta, { quickBonus: quick });
 }
 
 /** result: { passed, start: {res}, meters: {res}, ... } from the simulation. */
@@ -382,6 +472,7 @@ export function completeSim(s, result) {
   const firstPass = result.passed && !rec.passed;
   if (result.passed) {
     if (firstPass) { xp = settings().xp.simulation || 200; rec.passed = true; }
+    delete rec.recover;
     S.p.sims[s.id] = rec; // depth may unlock now -> higher cap applies to the outcome
     const limit = depthInfo(maxDepth()).cap ?? 100;
     for (const r of RES) {
@@ -393,10 +484,10 @@ export function completeSim(s, result) {
     if (rec.attempts === 1) xp = 20; // effort XP for a first try
     penalty = true;
     const pen = settings().resources?.simFailPenalty ?? 0.1;
+    rec.recover = { ...S.p.res };  // regain these levels to retry
     for (const r of RES) {
       const b = S.p.res[r];
-      const floor = Math.min(b, s.requires?.[r] || 0);
-      const after = Math.max(floor, Math.round(b * (1 - pen)));
+      const after = Math.max(0, Math.min(b - 1, Math.round(b * (1 - pen))));
       S.p.res[r] = after; delta[r] = { gain: after - b, applied: after - b, capped: false, after };
     }
   }
@@ -404,4 +495,20 @@ export function completeSim(s, result) {
   delete S.p.simRun[s.id];
   track('simulation_complete', { sim: s.id, topic: s.topic, passed: result.passed, xp });
   return award(xp, before, delta, { penalty });
+}
+
+/** Level / depth assignments made by an admin. Applied once each. */
+export function applyGrants(grants = []) {
+  let changed = false;
+  S.p.appliedGrants ||= {};
+  for (const g of grants) {
+    if (S.p.appliedGrants[g.id]) continue;
+    S.p.appliedGrants[g.id] = Date.now();
+    if (g.level) S.p.xp = xpForLevel(g.level);
+    if (g.depth) S.p.depthOverride = g.depth;
+    notify({ en: `HR set your level${g.level ? ` to ${g.level}` : ''}${g.depth ? ` and opened depth ${g.depth}` : ''}.`, cs: `HR ti nastavilo úroveň${g.level ? ` ${g.level}` : ''}${g.depth ? ` a otevřelo hloubku ${g.depth}` : ''}.` });
+    changed = true;
+  }
+  if (changed) { _nextKey = ''; checkAchievements(); save(); }
+  return changed;
 }

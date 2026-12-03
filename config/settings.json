@@ -287,16 +287,16 @@
     },
     {
       "id": "weekly-rhythm",
-      "icon": "calendar",
-      "metric": "activeWeeks",
-      "gte": 2,
+      "icon": "bolt",
+      "metric": "streak",
+      "gte": 3,
       "title": {
-        "en": "Steady Rhythm",
-        "cs": "Stálý rytmus"
+        "en": "On Fire",
+        "cs": "V plamenech"
       },
       "desc": {
-        "en": "Learn in 2 different weeks. No penalty for breaks.",
-        "cs": "Uč se ve 2 různých týdnech. Pauzy se netrestají."
+        "en": "Reach a 3-day learning streak.",
+        "cs": "Dosáhni 3denní série učení."
       }
     },
     {
@@ -342,6 +342,48 @@
       }
     },
     {
+      "id": "quick-learner",
+      "icon": "clock",
+      "metric": "quick",
+      "gte": 3,
+      "title": {
+        "en": "Quick Learner",
+        "cs": "Rychlý student"
+      },
+      "desc": {
+        "en": "Finish 3 lessons within their estimated time.",
+        "cs": "Dokonči 3 lekce v odhadovaném čase."
+      }
+    },
+    {
+      "id": "social",
+      "icon": "chat",
+      "metric": "encounters",
+      "gte": 5,
+      "title": {
+        "en": "Open Door",
+        "cs": "Otevřené dveře"
+      },
+      "desc": {
+        "en": "Talk to colleagues 5 times in the common space.",
+        "cs": "Promluv si 5× s kolegy ve společném prostoru."
+      }
+    },
+    {
+      "id": "task-done",
+      "icon": "check",
+      "metric": "tasksDone",
+      "gte": 1,
+      "title": {
+        "en": "Reliable",
+        "cs": "Spolehlivý"
+      },
+      "desc": {
+        "en": "Complete a task assigned by HR on time.",
+        "cs": "Splň včas úkol zadaný z HR."
+      }
+    },
+    {
       "id": "leadership-master",
       "icon": "crown",
       "metric": "level",
@@ -372,6 +414,61 @@
       "reputation": "#FF9A85",
       "budget": "#F5C76B",
       "productivity": "#7CC8FF"
-    }
+    },
+    "retakeFactor": 0.5
+  },
+  "streaks": {
+    "dailyBonusXp": 10,
+    "milestones": [
+      {
+        "days": 3,
+        "xp": 30,
+        "res": {
+          "reputation": 2,
+          "productivity": 2
+        }
+      },
+      {
+        "days": 7,
+        "xp": 75,
+        "res": {
+          "reputation": 3,
+          "budget": 3,
+          "productivity": 3
+        }
+      },
+      {
+        "days": 14,
+        "xp": 150,
+        "res": {
+          "reputation": 5,
+          "budget": 5,
+          "productivity": 5
+        }
+      },
+      {
+        "days": 30,
+        "xp": 300,
+        "res": {
+          "reputation": 8,
+          "budget": 8,
+          "productivity": 8
+        }
+      }
+    ]
+  },
+  "speed": {
+    "bonusPct": 0.2,
+    "minFraction": 0.25,
+    "excludeTypes": [
+      "real"
+    ]
+  },
+  "commons": {
+    "encountersPerVisit": 3,
+    "popQuizChance": 0.5,
+    "popQuizMaxPerDay": 2,
+    "popQuizXp": 15,
+    "popQuizRes": 3
   }
 }

@@ -1,115 +1,57 @@
-import { S, save, L, topics, recommended, track } from '../state.js';
+import { S, save, L, topics, track } from '../state.js';
 import { t, setLang } from '../i18n.js';
 import { icon } from '../icons.js';
 import { esc, brandMark, mentorAvatar, $ } from '../ui.js';
-import { go } from '../navigation.js';
-
-const SKILL_AREAS = ['team', 'communication', 'hr', 'finance', 'digital', 'legal'];
-const LEVELS = ['beginner', 'advanced', 'pro'];
+import { go } from '../app.js';
 
 export function render(app) {
-  let step = 0;
   const pr = S.p.profile;
-  const steps = ['welcome', 'experience', 'skills', 'dept', 'priorities', 'format', 'ready'];
-
-  const canNext = () => ({
-    welcome: pr.name.trim().length > 0,
-    experience: !!pr.experience,
-    skills: SKILL_AREAS.every(a => pr.skills[a]),
-    dept: !!pr.dept,
-    priorities: pr.priorities.length > 0,
-    format: !!pr.format,
-    ready: true,
-  }[steps[step]]);
-
-  function choiceGrid(key, options, multi = false) {
-    return `<div class="choice-grid" role="${multi ? 'group' : 'radiogroup'}">${options.map(([v, title, sub]) => {
-      const on = multi ? pr[key].includes(v) : pr[key] === v;
-      return `<button class="choice ${on ? 'on' : ''}" data-k="${key}" data-v="${v}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`;
-    }).join('')}</div>`;
-  }
-
-  function body() {
-    switch (steps[step]) {
-      case 'welcome': return `
-        <div class="row" style="gap:16px;margin-bottom:18px">${mentorAvatar(84, { bob: true })}<div><div class="upper">${t('onbKicker')}</div><h1 style="margin:0">${t('onbWelcome')}</h1><div class="small muted" style="margin-top:4px">${t('onbMentorHi')}</div></div></div>
-        <p class="muted">${t('onbIntro')}</p>
-        <div class="field" style="margin-top:18px"><label for="nm">${t('q_name')}</label><input id="nm" class="input" value="${esc(pr.name)}" placeholder="Alex" autocomplete="given-name"></div>
-        <div class="field" style="margin-top:14px"><label>${t('language')}</label><div class="seg"><button data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button data-lang="cs" class="${S.lang === 'cs' ? 'on' : ''}">Čeština</button></div></div>`;
-      case 'experience': return `<h2>${t('q_experience')}</h2><p class="muted">${t('q_experience_sub')}</p>` + choiceGrid('experience', [
-        ['first', t('exp_first'), t('exp_first_sub')], ['some', t('exp_some'), t('exp_some_sub')], ['experienced', t('exp_experienced'), t('exp_experienced_sub')]]);
-      case 'skills': return `<h2>${t('q_skills')}</h2><p class="muted">${t('q_skills_sub')}</p>
-        <div style="margin-top:10px">${SKILL_AREAS.map(a => {
-          const tp = topics().find(x => x.id === a);
-          return `<div class="skill-row"><span>${esc(L(tp?.title) || a)}</span><div class="seg" role="radiogroup" aria-label="${esc(L(tp?.title))}">${LEVELS.map(l => `<button data-skill="${a}" data-v="${l}" class="${pr.skills[a] === l ? 'on' : ''}" role="radio" aria-checked="${pr.skills[a] === l}">${t('skill_' + l)}</button>`).join('')}</div></div>`;
-        }).join('')}</div>`;
-      case 'dept': return `<h2>${t('q_dept')}</h2><p class="muted">${t('q_dept_sub')}</p>` + choiceGrid('dept', [
-        ['production', t('dept_production'), t('dept_production_sub')], ['technical', t('dept_technical'), t('dept_technical_sub')],
-        ['admin', t('dept_admin'), t('dept_admin_sub')], ['it', t('dept_it'), t('dept_it_sub')], ['other', t('dept_other'), '']]);
-      case 'priorities': return `<h2>${t('q_priorities')}</h2><p class="muted">${t('q_priorities_sub')}</p>` +
-        choiceGrid('priorities', topics().map(tp => [tp.id, L(tp.title), L(tp.description)]), true);
-      case 'format': return `<h2>${t('q_format')}</h2><p class="muted">${t('q_format_sub')}</p>` + choiceGrid('format', [
-        ['read', t('fmt_read'), t('fmt_read_sub')], ['watch', t('fmt_watch'), t('fmt_watch_sub')],
-        ['listen', t('fmt_listen'), t('fmt_listen_sub')], ['do', t('fmt_do'), t('fmt_do_sub')]]);
-      case 'ready': {
-        const recs = (S.data.journey.missions || []).filter(recommended);
-        const focus = topics().filter(tp => pr.priorities.includes(tp.id) || pr.skills[tp.id] === 'beginner');
-        return `<div class="row" style="gap:14px;align-items:center">${mentorAvatar(64, { bob: true })}<div class="upper mint">${t('onbReadyKicker')}</div></div><h1>${t('onbReady', { name: esc(pr.name) })}</h1>
-          <p class="muted">${t('onbReadySub')}</p>
-          <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px">
-            <div class="card flat"><div class="upper">${t('focusTopics')}</div><div class="stack" style="margin-top:10px">${focus.length ? focus.map(tp => `<div class="row small">${icon(tp.icon, 'sm')} ${esc(L(tp.title))}</div>`).join('') : `<span class="muted small">—</span>`}</div></div>
-            <div class="card flat"><div class="upper">${t('sideMissionsForYou')}</div><div class="stack" style="margin-top:10px">${recs.length ? recs.map(m => `<div class="row small">${icon('star', 'sm')} ${esc(L(m.title))}</div>`).join('') : `<span class="muted small">${t('noRecs')}</span>`}</div></div>
-          </div>
-          <p class="small muted" style="margin-top:14px">${icon('info', 'sm')} ${t('mandatoryNote')}</p>`;
-      }
-    }
-    return '';
-  }
-
+  pr.experience ||= 'first';
+  pr.format ||= 'read';
+  pr.priorities ||= [];
+  const pill = (key, v, label, ic) => `<button type="button" class="pill ${pr[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}" role="radio" aria-checked="${pr[key] === v}">${ic ? icon(ic, 'sm') : ''}${esc(label)}</button>`;
   function draw() {
-    app.innerHTML = `<div class="onb"><div class="onb-card">
-      <div class="onb-steps" aria-hidden="true">${steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="sr-only" aria-live="polite">${t('stepOf', { a: step + 1, b: steps.length })}</div>
-      <div id="onb-body">${body()}</div>
-      <div class="row" style="justify-content:space-between;margin-top:22px">
-        <button class="btn ghost" data-act="back" ${step === 0 ? 'style="visibility:hidden"' : ''}>${icon('chevLeft')} ${t('back')}</button>
-        <button class="btn primary ${step === steps.length - 1 ? 'lg' : ''}" data-act="next" ${canNext() ? '' : 'disabled'}>${step === steps.length - 1 ? t('startJourney') : t('next')} ${icon('arrowRight')}</button>
-      </div></div></div>`;
+    app.innerHTML = `<div class="onb"><form class="onb-card onb-single" id="onb">
+      <div class="row" style="gap:16px;margin-bottom:6px">${mentorAvatar(72, { bob: true })}<div><div class="upper">${t('onbKicker')}</div><h1 style="margin:0">${t('onbWelcome')}</h1><div class="small muted" style="margin-top:4px">${t('onbOneScreen')}</div></div></div>
+      <div class="onb-grid">
+        <div class="field"><label for="nm">${t('q_name')}</label><input id="nm" class="input" value="${esc(pr.name)}" placeholder="Alex" autocomplete="given-name" required></div>
+        <div class="field"><label>${t('language')}</label><div class="pills" role="radiogroup"><button type="button" class="pill ${S.lang === 'en' ? 'on' : ''}" data-lang="en">English</button><button type="button" class="pill ${S.lang === 'cs' ? 'on' : ''}" data-lang="cs">Čeština</button></div></div>
+      </div>
+      <div class="field"><label>${t('q_experience')}</label><div class="pills" role="radiogroup">${pill('experience', 'first', t('exp_first'), 'sprout')}${pill('experience', 'some', t('exp_some'), 'users')}${pill('experience', 'experienced', t('exp_experienced'), 'crown')}</div></div>
+      <div class="field"><label>${t('q_priorities_short')}</label><div class="pills">${topics().map(tp => `<button type="button" class="pill ${pr.priorities.includes(tp.id) ? 'on' : ''}" data-topic="${tp.id}" aria-pressed="${pr.priorities.includes(tp.id)}">${icon(tp.icon, 'sm')}${esc(L(tp.title))}</button>`).join('')}</div></div>
+      <div class="field"><label>${t('q_format')}</label><div class="pills" role="radiogroup">${pill('format', 'read', t('fmt_read'), 'book')}${pill('format', 'watch', t('fmt_watch'), 'play')}${pill('format', 'listen', t('fmt_listen'), 'headphones')}${pill('format', 'do', t('fmt_do'), 'flag')}</div></div>
+      <p class="tiny muted" style="margin:0">${icon('info', 'sm')} ${t('mandatoryNote')}</p>
+      <button class="btn primary lg" style="align-self:flex-start">${t('startJourney')} ${icon('arrowRight')}</button>
+    </form></div>`;
     const nm = $('#nm', app);
-    if (nm) { nm.oninput = () => { pr.name = nm.value; $('[data-act="next"]', app).disabled = !canNext(); }; nm.onkeydown = e => { if (e.key === 'Enter' && canNext()) next(); }; nm.focus(); }
-    app.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { setLang(b.dataset.lang); S.p.lang = b.dataset.lang; draw(); }; });
-    app.querySelectorAll('.choice').forEach(b => {
-      b.onclick = () => {
-        const { k, v } = b.dataset;
-        if (Array.isArray(pr[k])) {
-          pr[k] = pr[k].includes(v) ? pr[k].filter(x => x !== v) : [...pr[k], v].slice(-3);
-        } else pr[k] = v;
-        draw();
-      };
-    });
-    app.querySelectorAll('[data-skill]').forEach(b => { b.onclick = () => { pr.skills[b.dataset.skill] = b.dataset.v; draw(); }; });
-    $('[data-act="back"]', app).onclick = () => { step = Math.max(0, step - 1); draw(); };
-    $('[data-act="next"]', app).onclick = next;
-  }
-  function next() {
-    if (!canNext()) return;
-    if (step < steps.length - 1) { step++; draw(); return; }
-    pr.onboarded = true; save();
-    track('onboarded', {});
-    go('#/');
+    nm.oninput = () => { pr.name = nm.value; };
+    app.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { pr[b.dataset.k] = b.dataset.v; pr.name = nm.value; draw(); }; });
+    app.querySelectorAll('[data-topic]').forEach(b => { b.onclick = () => { const v = b.dataset.topic; pr.name = nm.value; pr.priorities = pr.priorities.includes(v) ? pr.priorities.filter(x => x !== v) : [...pr.priorities, v].slice(-3); draw(); }; });
+    app.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { pr.name = nm.value; setLang(b.dataset.lang); S.p.lang = b.dataset.lang; draw(); }; });
+    $('#onb', app).onsubmit = e => {
+      e.preventDefault();
+      pr.name = nm.value.trim(); if (!pr.name) return nm.focus();
+      pr.onboarded = true; save(); track('onboarded', {}); go('#/');
+    };
+    if (!pr.name) nm.focus();
   }
   draw();
 }
 
 // ---------- guided tour ----------
-const TOUR = [
+const MENU_TOUR = [
   ['nav-dashboard', 'tour_dashboard'], ['nav-journey', 'tour_journey'], ['nav-simulations', 'tour_sims'],
   ['nav-real', 'tour_real'], ['nav-library', 'tour_library'], ['nav-mentor', 'tour_mentor'],
   ['nav-achievements', 'tour_achievements'], ['resources', 'tour_resources'], ['xp', 'tour_xp'], ['completion', 'tour_completion'], ['lang', 'tour_lang'],
   ['continue', 'tour_continue'],
 ];
 
-export function tour() {
+const OFFICE_TOUR = [
+  ['computer', 'otour_computer'], ['door', 'otour_door'], ['whiteboard', 'otour_whiteboard'], ['panel', 'otour_panel'],
+  ['viewtoggle', 'otour_view'], ['resources', 'tour_resources'], ['streak', 'otour_streak'], ['bell', 'otour_bell'],
+];
+export function tour(kind) {
+  const TOUR = kind === 'office' ? OFFICE_TOUR : MENU_TOUR;
   let i = 0;
   const hole = document.createElement('div'); hole.className = 'tour-hole';
   const tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-modal', 'true');

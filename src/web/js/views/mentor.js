@@ -2,7 +2,7 @@ import { S, L, save, nextStep, levelOf, mission, journeyStats, xpFor, minutesOf,
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { esc, md, $, mentorAvatar, avatar, toast } from '../ui.js';
-import { refreshChrome } from '../navigation.js';
+import { refreshChrome } from '../app.js';
 
 export async function askMentor(messages) {
   const nxt = nextStep();

@@ -1,11 +1,12 @@
 import { S, L, mission, topic, missionsOf, missionState, lesson, resource, xpFor, minutesOf, done, completeMission, save,
-  lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, cap, depthOf } from '../state.js';
+  lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, cap, depthOf, canRetake, retakeGains } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, md, $, $$, rewardOverlay, toast, mentorAvatar, gainChips, resBar, reasonText } from '../ui.js';
-import { go } from '../navigation.js';
+import { go } from '../app.js';
 import { difficulty } from './journey.js';
 import { askMentor } from './mentor.js';
+import { autoCompleteFor } from '../tasks.js';
 
 // ---------------------------------------------------------------- narration engine
 function splitSentences(text) { return (text.match(/[^.!?]+[.!?]+["”]?|\S[^.!?]*$/g) || [text]).map(s => s.trim()).filter(Boolean); }
@@ -345,6 +346,8 @@ export function render(el, { parts }) {
   const prev = list.slice(0, idx).reverse().find(x => missionState(x) !== 'locked');
   const next = list.slice(idx + 1).find(x => missionState(x) !== 'locked');
   const already = done(m.id);
+  const retake = already && canRetake(m);
+  const started = Date.now();
 
   el.innerHTML = `
     <a href="#/journey?node=${m.id}" class="small row" style="gap:6px;margin-bottom:14px;width:max-content">${icon('chevLeft', 'sm')} ${t('backToJourney')}</a>
@@ -354,7 +357,7 @@ export function render(el, { parts }) {
           <div style="flex:1;min-width:0"><div class="upper" style="color:${tp.accent}">${esc(L(tp.title))} · ${t('mission')} ${idx + 1}/${list.length}</div>
             <h1 style="margin:4px 0 6px">${esc(L(m.title))}${missingLang(m.title) ? '<span class="lang-flag">EN</span>' : ''}</h1>
             <p class="muted" style="margin:0">${esc(L(m.description))}</p>
-            <div class="row wrap" style="gap:8px;margin-top:12px"><span class="chip mint">${icon(TYPE_ICON[m.type], 'sm')} ${t('type_' + m.type)}</span><span class="chip">${icon('layers', 'sm')} ${difficulty(m.topic)}</span><span class="chip">${icon('clock', 'sm')} ${minutesOf(m)} min</span><span class="chip gold">${icon('bolt', 'sm')} +${xpFor(m)} XP</span>${already ? '' : gainChips(m)}${m.optional ? `<span class="chip">${t('sideMission')}</span>` : ''}${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}${already ? `<span class="chip mint">${icon('check', 'sm')} ${t('state_completed')}</span>` : ''}</div>
+            <div class="row wrap" style="gap:8px;margin-top:12px"><span class="chip mint">${icon(TYPE_ICON[m.type], 'sm')} ${t('type_' + m.type)}</span><span class="chip">${icon('layers', 'sm')} ${difficulty(m.topic)}</span><span class="chip" title="${t('quickHint')}">${icon('clock', 'sm')} ${minutesOf(m)} min${already || m.type === 'real' ? '' : ` · ⚡ ${t('quickChip')}`}</span><span class="chip gold">${icon('bolt', 'sm')} +${xpFor(m)} XP</span>${already ? '' : gainChips(m)}${m.optional ? `<span class="chip">${t('sideMission')}</span>` : ''}${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}${already ? `<span class="chip mint">${icon('check', 'sm')} ${t('state_completed')}</span>` : ''}${retake ? `<span class="chip">${icon('refresh', 'sm')} ${t('retakeChip')}</span>` : ''}</div>
           </div></div>
         <div class="row small muted" style="justify-content:space-between"><span>${t('missionProgress')}</span><span id="pct">0%</span></div>
         <div class="progress" style="margin:6px 0 20px"><i id="pbar" style="width:0"></i></div>
@@ -362,13 +365,13 @@ export function render(el, { parts }) {
         <section id="content" aria-label="${t('lessonContent')}">${v.html}</section>
         <div class="mission-foot">
           <div class="row">${prev ? `<a class="btn ghost sm" href="#/mission/${prev.id}">${icon('chevLeft', 'sm')} ${t('previous')}</a>` : ''}${next ? `<a class="btn ghost sm" href="#/mission/${next.id}">${t('next')} ${icon('chevRight', 'sm')}</a>` : ''}</div>
-          <div class="row"><span class="small muted" id="hint"></span><button class="btn primary lg" id="complete">${icon('check')} ${already ? t('saveUpdate') : t('completeMission')}</button></div>
+          <div class="row"><span class="small muted" id="hint"></span><button class="btn primary lg" id="complete">${icon(retake ? 'refresh' : 'check')} ${retake ? t('retakeFor') : already ? t('saveUpdate') : t('completeMission')}</button></div>
         </div>
       </div>
       <aside class="side-card stack">
         <div class="card"><h3>${t('learningObjectives')}</h3>${(m.objectives || []).map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}</div>
-        <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${already ? t('youGained') : t('youGain')}</h3><b class="gold">+${xpFor(m)} XP</b></div>
-          ${RES.map(r => { const g = already ? (S.p.completed[m.id].res?.[r] || 0) : (gainsFor(m)[r] || 0); return `<div style="margin-top:12px"><div class="row small" style="justify-content:space-between"><span style="color:${resColor(r)}">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</span><span><b>${S.p.res[r]}%</b>${g ? ` <span style="color:${resColor(r)};font-weight:800">+${g}</span>` : ''}</span></div><div style="margin-top:6px">${resBar(r, S.p.res[r], { showCap: true, capLabel: false })}</div></div>`; }).join('')}
+        <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${retake ? t('retakeGain') : already ? t('youGained') : t('youGain')}</h3><b class="gold">${retake ? '' : `+${xpFor(m)} XP`}</b></div>
+          ${RES.map(r => { const g = retake ? (retakeGains(m)[r] || 0) : already ? (S.p.completed[m.id].res?.[r] || 0) : (gainsFor(m)[r] || 0); return `<div style="margin-top:12px"><div class="row small" style="justify-content:space-between"><span style="color:${resColor(r)}">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</span><span><b>${S.p.res[r]}%</b>${g ? ` <span style="color:${resColor(r)};font-weight:800">+${g}</span>` : ''}</span></div><div style="margin-top:6px">${resBar(r, S.p.res[r], { showCap: true, capLabel: false })}</div></div>`; }).join('')}
           <p class="tiny muted" style="margin:12px 0 0">${t('depthGainNote', { d: depthOf(tp), cap: cap() })}</p></div>
         ${m.real?.resources || m.source ? `<div class="card"><h3>${t('resources')}</h3>${resourcesHtml(m.real?.resources)}${les ? `<div class="tiny muted" style="margin-top:8px">${icon('file', 'sm')} ${t('sourceFiles')}: ${esc(Object.values(les.files).join(', '))}</div>` : ''}</div>` : ''}
         <div class="card flat"><div class="row small">${icon('user', 'sm')}<span>${t('needHelp')} <a href="#/library?kind=contact">${t('contacts')}</a> · <a href="#/mentor">${t('nav_mentor')}</a></span></div></div>
@@ -377,9 +380,9 @@ export function render(el, { parts }) {
 
   const content = $('#content', el), btn = $('#complete', el), pbar = $('#pbar', el), pct = $('#pct', el), hint = $('#hint', el);
   ctx.update = () => {
-    const p = already ? 1 : Math.max(0, Math.min(1, v.progress()));
+    const p = already && !retake ? 1 : Math.max(0, Math.min(1, v.progress()));
     pbar.style.width = Math.round(p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%';
-    const ok = already || v.ready();
+    const ok = (already && !retake) || v.ready();
     btn.disabled = !ok;
     hint.textContent = ok ? '' : t('hint_' + m.type);
   };
@@ -388,10 +391,12 @@ export function render(el, { parts }) {
   btn.onclick = () => {
     if (btn.disabled) return;
     v.destroy?.();
-    const r = completeMission(m, v.extra?.() || {});
-    if (already) { toast(t('saved')); return; }
+    const r = completeMission(m, { ...(v.extra?.() || {}), elapsedSec: Math.round((Date.now() - started) / 1000), retake });
+    autoCompleteFor(m.id);
+    if (already && !r.retake) { toast(t('saved')); return; }
     const nxt = r.next;
     rewardOverlay(r, {
+      title: r.retake ? t('refresherDone') : undefined,
       subtitle: L(m.title),
       continueLabel: nxt ? (nxt.kind === 'sim' ? t('toSimulation') : t('nextMission')) : t('backToDashboard'),
       onContinue: () => go(nxt ? (nxt.kind === 'sim' ? `#/sim/${nxt.s.id}` : `#/mission/${nxt.m.id}`) : '#/'),
