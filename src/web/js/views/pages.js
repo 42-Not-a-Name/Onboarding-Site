@@ -4,7 +4,7 @@ import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, x
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow } from '../state.js';
+import { streakNow, syncNow } from '../state.js';
 import { go, changeLang, setViewMode, signOut } from '../app.js';
 import { leaderRows } from './world.js';
 
@@ -21,7 +21,7 @@ function simulations(el) {
         <div class="row" style="justify-content:space-between"><svg width="54" height="54" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="14" fill="${st === 'locked' ? '#EEF2F0' : st === 'completed' ? '#0E3A2F' : '#FEF5DC'}" stroke="${st === 'locked' ? '#CBD4D0' : st === 'completed' ? '#0E3A2F' : '#D4930A'}" stroke-width="3"/><g transform="translate(30 30) scale(1.65)" fill="none" stroke="${st === 'locked' ? '#7B8883' : st === 'completed' ? '#78FAAE' : '#0E3A2F'}" stroke-width="1.6">${icon(st === 'locked' ? 'lock' : 'controller').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>
           <span class="chip status-flag ${st === 'completed' ? 'mint' : st === 'locked' ? '' : 'gold'}">${t('state_' + st)}</span></div>
         <div class="upper" style="color:${tp.accent}">${t('depth')} ${depthOf(tp)} · ${esc(L(tp.title))}</div><h2 style="margin:0">${esc(L(s.title))}</h2><p class="small muted" style="margin:0">${esc(L(s.tagline))}</p>
-        <div class="row wrap" style="gap:6px;margin-top:4px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.ok || !x.hard ? x.r : 'neg'}">${icon(RES_ICON[x.r])}<b class="res-num">${x.have}/${x.need}</b><span class="res-lbl">${t('m_' + x.r)}</span></span>` : `<span class="res-chip" style="background:var(--bg-2);border:1.5px solid var(--line-2);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')}<b class="res-num">${x.have}/${x.need}</b></span>`).join('')}</div>
+        <div class="row wrap" style="gap:6px;margin-top:4px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.r}">${icon(RES_ICON[x.r])}<b class="res-num">${x.have}/${x.need}</b><span class="res-lbl">${t('m_' + x.r)}</span></span>` : `<span class="res-chip" style="background:var(--bg-2);border:1.5px solid var(--line-2);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')}<b class="res-num">${x.have}/${x.need}</b></span>`).join('')}</div>
         <div class="row small muted" style="gap:14px;margin-top:auto">${icon('clock', 'sm')} ${s.minutes} min ${rec ? `<span>${t('attempts')}: ${rec.attempts}</span>` : ''}</div></a>`;
     }).join('')}
     <div class="card flat lib-item" style="border-style:dashed">${mentorAvatar(48)}<h3 style="margin:0">${t('moreSimsSoon')}</h3><p class="small muted" style="margin:0">${t('moreSimsSoonSub')}</p></div></div>`;
@@ -140,6 +140,7 @@ function settingsPage(el) {
         <label class="check"><input type="checkbox" data-s="captions" ${st.captions ? 'checked' : ''}><span><b>${t('setCaptions')}</b><div class="small muted">${t('setCaptionsSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="anonymous" ${st.anonymous ? 'checked' : ''}><span><b>${t('setAnon')}</b><div class="small muted">${t('setAnonSub')}</div></span></label>
         <div class="field"><label>${t('homeView')}</label><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div>
+        <label class="check"><input type="checkbox" data-s="simTimers" ${st.simTimers !== false ? 'checked' : ''}><span><b>${t('setSimTimers')}</b><div class="small muted">${t('setSimTimersSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="reduceMotion" ${st.reduceMotion ? 'checked' : ''}><span><b>${t('setMotion')}</b><div class="small muted">${t('setMotionSub')}</div></span></label></div>
       <div class="card stack"><h3>${t('demoTools')}</h3><p class="small muted" style="margin:0">${t('demoToolsSub')}</p>
         <button class="btn sm" data-act="demo1">${icon('bolt', 'sm')} ${t('demoTopic1')}</button>
@@ -163,7 +164,12 @@ function settingsPage(el) {
     const m = modal(`<div class="modal-body"><h2>${t('resetProgress')}?</h2><p class="muted">${t('resetConfirm')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('cancel')}</button><button class="btn danger" data-yes>${t('resetProgress')}</button></div>`);
     m.el.querySelector('[data-yes]').onclick = () => { const keepLang = S.p.lang; resetProgress(); S.p.lang = keepLang; save(); m.close(); go('#/'); };
   };
-  const demo = upto => {
+  let preparingDemo = false;
+  const demo = async upto => {
+    if (preparingDemo) return;
+    preparingDemo = true;
+    if (!S.p.demoMode) await syncNow();
+    S.p.demoMode = true;
     for (const tp of topics().slice(0, upto)) {
       for (const m of missionsOf(tp.id)) if (!done(m.id)) completeMission(m, { score: m.type === 'quiz' ? 1 : undefined });
       const s = simOf(tp);

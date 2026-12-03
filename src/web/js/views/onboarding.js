@@ -1,8 +1,9 @@
 import { S, save, L, topics, track } from '../state.js';
 import { t, setLang } from '../i18n.js';
 import { icon } from '../icons.js';
-import { esc, brandMark, mentorAvatar, $ } from '../ui.js';
+import { esc, mentorAvatar, $ } from '../ui.js';
 import { go } from '../app.js';
+import { characterState } from '../character.js';
 
 export function render(app) {
   const pr = S.p.profile;
@@ -22,7 +23,7 @@ export function render(app) {
       <div class="field"><label>${t('q_priorities_short')}</label><div class="pills">${topics().map(tp => `<button type="button" class="pill ${pr.priorities.includes(tp.id) ? 'on' : ''}" data-topic="${tp.id}" aria-pressed="${pr.priorities.includes(tp.id)}">${icon(tp.icon, 'sm')}${esc(L(tp.title))}</button>`).join('')}</div></div>
       <div class="field"><label>${t('q_format')}</label><div class="pills" role="radiogroup">${pill('format', 'read', t('fmt_read'), 'book')}${pill('format', 'watch', t('fmt_watch'), 'play')}${pill('format', 'listen', t('fmt_listen'), 'headphones')}${pill('format', 'do', t('fmt_do'), 'flag')}</div></div>
       <p class="tiny muted" style="margin:0">${icon('info', 'sm')} ${t('mandatoryNote')}</p>
-      <button class="btn primary lg" style="align-self:flex-start">${t('startJourney')} ${icon('arrowRight')}</button></div>
+      <button class="btn primary lg" style="align-self:flex-start">${characterState().customized ? t('startJourney') : t('characterCustomize')} ${icon('arrowRight')}</button></div>
     </form></div>`;
     const nm = $('#nm', app);
     nm.oninput = () => { pr.name = nm.value; };
@@ -32,7 +33,17 @@ export function render(app) {
     $('#onb', app).onsubmit = e => {
       e.preventDefault();
       pr.name = nm.value.trim(); if (!pr.name) return nm.focus();
-      pr.onboarded = true; save(); track('onboarded', {}); go('#/');
+      if (characterState().customized) {
+        pr.onboarded = true;
+        delete pr.characterPending;
+        save();
+        track('onboarded', {});
+        go('#/');
+      } else {
+        pr.characterPending = true;
+        save();
+        go('#/character-creator');
+      }
     };
     if (!pr.name) nm.focus();
   }
@@ -58,7 +69,13 @@ export function tour(kind) {
   const tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-modal', 'true');
   const blocker = document.createElement('div'); blocker.style.cssText = 'position:fixed;inset:0;z-index:149';
   document.body.append(blocker, hole, tip);
-  const end = () => { hole.remove(); tip.remove(); blocker.remove(); document.removeEventListener('keydown', onKey); S.p.profile.tourDone = true; save(); };
+  const end = () => {
+    hole.remove(); tip.remove(); blocker.remove();
+    document.removeEventListener('keydown', onKey);
+    S.p.profile.tourDone = true;
+    save();
+    document.dispatchEvent(new Event('lq:overlay-closed'));
+  };
   const onKey = e => { if (e.key === 'Escape') end(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); };
   document.addEventListener('keydown', onKey);
   function step(d) { i += d; if (i < 0) i = 0; if (i >= TOUR.length) return end(); show(); }

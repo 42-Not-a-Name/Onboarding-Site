@@ -2,7 +2,7 @@
   "id": "vacation-puzzle",
   "topic": "hr",
   "status": "published",
-  "minutes": 8,
+  "minutes": 16,
   "title": {
     "en": "The January Vacation Puzzle",
     "cs": "Lednový hlavolam s dovolenými"
@@ -102,6 +102,17 @@
       "shirt": "#7A5BA6",
       "hair": "#5A3825",
       "skin": "#EBC7A8"
+    },
+    "martin": {
+      "name": "Martin",
+      "role": {
+        "en": "Your manager (L2)",
+        "cs": "Tvůj nadřízený (L2)"
+      },
+      "home": "meeting",
+      "shirt": "#2D3B4F",
+      "hair": "#8A8A8A",
+      "skin": "#E5BE9C"
     }
   },
   "start": "n1",
@@ -245,7 +256,10 @@
             "en": "You covered operations and protected the legal right to 14 consecutive days.",
             "cs": "Zajistil/a jsi provoz a ochránil/a zákonné právo na 14 dní v kuse."
           },
-          "next": "n3"
+          "next": "n2b",
+          "mood": {
+            "petr": "happy"
+          }
         },
         {
           "id": "newest",
@@ -267,7 +281,10 @@
             "en": "Newcomers may lack the know-how for emergencies, and it signals that seniority beats fairness.",
             "cs": "Nováčkům může chybět know-how pro nouzové situace a vysílá to signál, že seniorita vítězí nad férovostí."
           },
-          "next": "n3"
+          "next": "n2b",
+          "mood": {
+            "petr": "worried"
+          }
         },
         {
           "id": "myself",
@@ -289,7 +306,7 @@
             "en": "Generous, but a leader with no rest leads a team with no energy – and you may lack the technical skills.",
             "cs": "Velkorysé, ale lídr bez odpočinku vede tým bez energie – a technické znalosti ti mohou chybět."
           },
-          "next": "n3"
+          "next": "n2b"
         }
       ]
     },
@@ -350,7 +367,11 @@
             "en": "Involving both people led to a solution neither would have found alone.",
             "cs": "Zapojení obou vedlo k řešení, které by sami nenašli."
           },
-          "next": "n4"
+          "next": "n4",
+          "mood": {
+            "tomas": "happy",
+            "jana": "happy"
+          }
         },
         {
           "id": "senior",
@@ -372,7 +393,11 @@
             "en": "A simple rule, but it ignores individual circumstances and leaves one person disappointed.",
             "cs": "Jednoduché pravidlo, ale ignoruje individuální okolnosti a jeden zůstane zklamaný."
           },
-          "next": "n4"
+          "next": "n4",
+          "mood": {
+            "tomas": "angry",
+            "jana": "neutral"
+          }
         },
         {
           "id": "both",
@@ -470,7 +495,10 @@
             "en": "You did not rely on assumptions – exactly what the lesson recommends for special cases.",
             "cs": "Nespoléhal/a ses na domněnky – přesně jak lekce doporučuje u zvláštních případů."
           },
-          "next": "n5"
+          "next": "n4b",
+          "mood": {
+            "lucie": "happy"
+          }
         },
         {
           "id": "assume-full",
@@ -492,7 +520,7 @@
             "en": "A generous guess – but entitlement for mid-year joiners differs, and correcting it later hurts trust.",
             "cs": "Velkorysý odhad – ale nárok při nástupu během roku je jiný a pozdější oprava poškodí důvěru."
           },
-          "next": "n5"
+          "next": "n4b"
         },
         {
           "id": "none",
@@ -514,7 +542,10 @@
             "en": "This is simply wrong – and it could become a compliance issue.",
             "cs": "To je prostě špatně – a mohlo by z toho být porušení předpisů."
           },
-          "next": "n5"
+          "next": "n4b",
+          "mood": {
+            "lucie": "sad"
+          }
         }
       ]
     },
@@ -596,6 +627,482 @@
           "text": {
             "en": "February. The plan is in place – let's see how it landed.",
             "cs": "Únor. Plán je hotový – podívejme se, jak dopadl."
+          }
+        },
+        {
+          "speaker": "jana",
+          "text": {
+            "en": "Thanks for sorting out my sick days so quickly.",
+            "cs": "Díky, že jsi mi tak rychle vyřešil/a ty dny nemoci."
+          },
+          "if": "sick_checked"
+        },
+        {
+          "speaker": "jana",
+          "text": {
+            "en": "I had to go to HR myself to fix my sick days. Next time I'll start there.",
+            "cs": "Kvůli dnům nemoci jsem musela jít na HR sama. Příště začnu rovnou tam."
+          },
+          "if": "sick_wrong"
+        },
+        {
+          "speaker": "lucie",
+          "text": {
+            "en": "Thanks for checking my entitlement properly – the number was right.",
+            "cs": "Díky, že jsi můj nárok pořádně ověřil/a – číslo sedělo."
+          },
+          "if": "checked_policy"
+        },
+        {
+          "speaker": "tomas",
+          "text": {
+            "en": "March in Patagonia is booked. The plan holds!",
+            "cs": "Březen v Patagonii je zarezervovaný. Plán drží!"
+          },
+          "if": "carryover_planned"
+        },
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Two people withdrew their summer requests 'just in case'. Trust in planning has dropped.",
+            "cs": "Dva lidé „pro jistotu“ stáhli letní žádosti. Důvěra v plánování klesla."
+          },
+          "if": "cancelled_vacation"
+        }
+      ]
+    },
+    "n2b": {
+      "location": "hr",
+      "cast": [
+        "eva"
+      ],
+      "objective": {
+        "en": "Handle a sickness during vacation",
+        "cs": "Vyřeš nemoc během dovolené"
+      },
+      "inbox": [
+        {
+          "from": "jana",
+          "subject": {
+            "en": "Sick during vacation",
+            "cs": "Nemocná během dovolené"
+          },
+          "body": {
+            "en": "Hi, I got sick on day two of my vacation – I have a doctor's note. Do I lose those days? – Jana",
+            "cs": "Ahoj, druhý den dovolené jsem onemocněla – mám potvrzení od lékaře. Přijdu o ty dny? – Jana"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "A message from Jana arrives: she got sick on day two of her vacation and has a doctor's note. You walk over to HR.",
+            "cs": "Přijde zpráva od Jany: druhý den dovolené onemocněla a má potvrzení od lékaře. Zamíříš na HR."
+          }
+        },
+        {
+          "speaker": "eva",
+          "text": {
+            "en": "Hi! Is this about the vacation planning?",
+            "cs": "Ahoj! Jde o plánování dovolených?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "check-hr",
+          "label": {
+            "en": "Ask Eva how sickness during vacation is handled, then tell Jana exactly what to submit",
+            "cs": "Zeptat se Evy, jak se řeší nemoc během dovolené, a pak Janě přesně říct, co má doložit"
+          },
+          "effects": {
+            "reputation": 5
+          },
+          "comp": {
+            "problem": 2,
+            "communication": 1
+          },
+          "flags": [
+            "sick_checked"
+          ],
+          "reply": [
+            {
+              "speaker": "eva",
+              "text": {
+                "en": "Good that you asked. With a doctor's confirmation, the sick days generally aren't counted as vacation – she submits the note and we correct it in eAbsence.",
+                "cs": "Dobře, že se ptáš. S potvrzením od lékaře se dny nemoci obecně nepočítají jako dovolená – doloží potvrzení a my to opravíme v eAbsence."
+              }
+            }
+          ],
+          "note": {
+            "en": "In many countries – including Czech law – a confirmed sickness interrupts vacation. Checking with HR gets it right and shows Jana you have her back.",
+            "cs": "V mnoha zemích – včetně české legislativy – potvrzená nemoc dovolenou přerušuje. Ověření u HR zajistí správný postup a Jana vidí, že stojíš za ní."
+          },
+          "next": "n3",
+          "mood": {
+            "eva": "happy",
+            "jana": "happy"
+          }
+        },
+        {
+          "id": "bad-luck",
+          "label": {
+            "en": "Reply to Jana: \"Vacation is vacation – bad luck.\"",
+            "cs": "Odepsat Janě: „Dovolená je dovolená – smůla.“"
+          },
+          "effects": {
+            "reputation": -6
+          },
+          "comp": {
+            "empathy": -2,
+            "problem": -1
+          },
+          "flags": [
+            "sick_wrong"
+          ],
+          "reply": [
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "Jana forwards your reply to HR.",
+                "cs": "Jana tvou odpověď přepošle na HR."
+              }
+            },
+            {
+              "speaker": "eva",
+              "text": {
+                "en": "…that's not how it works. Sick days with a doctor's note don't count as vacation. Please correct it with her.",
+                "cs": "…takhle to nefunguje. Dny nemoci s potvrzením se jako dovolená nepočítají. Prosím, naprav to s ní."
+              }
+            }
+          ],
+          "note": {
+            "en": "Answering from gut feeling on legal entitlements damages trust – and is often simply wrong.",
+            "cs": "Odpovídat na zákonné nároky podle pocitu poškozuje důvěru – a často je to prostě špatně."
+          },
+          "next": "n3",
+          "mood": {
+            "eva": "worried",
+            "jana": "angry"
+          }
+        },
+        {
+          "id": "off-books",
+          "label": {
+            "en": "Promise Jana two extra days off \"off the books\"",
+            "cs": "Slíbit Janě dva dny volna navíc „mimo systém“"
+          },
+          "effects": {
+            "reputation": 1,
+            "budget": -3
+          },
+          "comp": {
+            "decision": -2
+          },
+          "flags": [
+            "off_books"
+          ],
+          "reply": [
+            {
+              "speaker": "eva",
+              "text": {
+                "en": "Off the books? That's an unrecorded absence – a problem for payroll, insurance and fairness. Let's do it properly.",
+                "cs": "Mimo systém? To je neevidovaná nepřítomnost – problém pro mzdy, pojištění i férovost. Udělejme to pořádně."
+              }
+            }
+          ],
+          "note": {
+            "en": "Well-meant side deals bypass the system; they create unequal treatment and compliance risk.",
+            "cs": "Dobře míněné dohody bokem obcházejí systém; vytvářejí nerovné zacházení a riziko porušení pravidel."
+          },
+          "next": "n3",
+          "mood": {
+            "eva": "worried",
+            "jana": "happy"
+          }
+        }
+      ]
+    },
+    "n4b": {
+      "location": "team",
+      "cast": [
+        "tomas"
+      ],
+      "objective": {
+        "en": "Decide about unused vacation",
+        "cs": "Rozhodni o nevyčerpané dovolené"
+      },
+      "lines": [
+        {
+          "speaker": "tomas",
+          "text": {
+            "en": "Quick one: I still have eight days from last year. Can I just carry them all over? I'm saving up for a long trip.",
+            "cs": "Rychlá otázka: mám ještě osm dní z loňska. Můžu je prostě všechny převést? Šetřím si je na dlouhou cestu."
+          }
+        }
+      ],
+      "investigate": [
+        {
+          "target": "policy",
+          "label": {
+            "en": "ON.1.020 – unused vacation",
+            "cs": "ON.1.020 – nevyčerpaná dovolená"
+          },
+          "flag": "checked_carryover",
+          "comp": {
+            "problem": 1
+          },
+          "text": {
+            "en": "(Fictional summary) Vacation should be taken in the year it's earned. Carry-over is possible, but it must be scheduled and taken by the end of the following year; the manager plans it with the employee.",
+            "cs": "(Smyšlené shrnutí) Dovolená se má čerpat v roce, kdy vznikla. Převod je možný, ale musí být naplánován a vyčerpán do konce následujícího roku; vedoucí ji plánuje se zaměstnancem."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "plan-now",
+          "label": {
+            "en": "Plan the eight days with him now, in quieter months, within the carry-over rules",
+            "cs": "Naplánovat s ním těch osm dní hned, do klidnějších měsíců, v rámci pravidel pro převod"
+          },
+          "effects": {
+            "reputation": 4,
+            "productivity": 2
+          },
+          "comp": {
+            "strategic": 2,
+            "problem": 1
+          },
+          "flags": [
+            "carryover_planned"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "Makes sense – March is quiet anyway, and I'd rather go than lose them.",
+                "cs": "To dává smysl – březen je stejně klidný a radši pojedu, než o ně přijít."
+              }
+            }
+          ],
+          "note": {
+            "en": "Planning carried-over leave early protects both the employee's rest and the team's capacity.",
+            "cs": "Včasné naplánování převedené dovolené chrání odpočinek zaměstnance i kapacitu týmu."
+          },
+          "next": "n4c",
+          "mood": {
+            "tomas": "happy"
+          }
+        },
+        {
+          "id": "carry-all",
+          "label": {
+            "en": "\"Sure, carry them all over – we'll plan later.\"",
+            "cs": "„Jasně, převeď všechno – naplánujeme to později.“"
+          },
+          "effects": {
+            "reputation": 2,
+            "productivity": -3,
+            "budget": -2
+          },
+          "comp": {
+            "strategic": -2
+          },
+          "flags": [
+            "carryover_piled"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "Great, thanks!",
+                "cs": "Super, díky!"
+              }
+            },
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "In November three more people have the same idea. December capacity collapses.",
+                "cs": "V listopadu dostanou stejný nápad další tři lidé. Prosincová kapacita se zhroutí."
+              }
+            }
+          ],
+          "note": {
+            "en": "Happy now, painful later: untaken leave piles up into a capacity problem – and leave exists for rest, not as savings.",
+            "cs": "Teď radost, později bolest: nevyčerpaná dovolená se kupí v problém s kapacitou – a dovolená je na odpočinek, ne na spoření."
+          },
+          "next": "n4c",
+          "mood": {
+            "tomas": "happy"
+          }
+        },
+        {
+          "id": "use-or-lose",
+          "label": {
+            "en": "\"Use them by Christmas or lose them.\"",
+            "cs": "„Vyčerpej je do Vánoc, nebo o ně přijdeš.“"
+          },
+          "effects": {
+            "reputation": -5,
+            "productivity": -2
+          },
+          "comp": {
+            "empathy": -1,
+            "problem": -2
+          },
+          "flags": [
+            "use_or_lose"
+          ],
+          "reply": [
+            {
+              "speaker": "tomas",
+              "text": {
+                "en": "That's… not what the regulation says, is it?",
+                "cs": "To… ale směrnice neříká, ne?"
+              }
+            }
+          ],
+          "note": {
+            "en": "A manager can't simply cancel a leave entitlement; scheduling and carry-over follow the law and the regulation.",
+            "cs": "Vedoucí nemůže nárok na dovolenou jen tak zrušit; plánování a převod se řídí zákonem a směrnicí."
+          },
+          "next": "n4c",
+          "mood": {
+            "tomas": "angry"
+          }
+        }
+      ]
+    },
+    "n4c": {
+      "location": "meeting",
+      "cast": [
+        "martin"
+      ],
+      "objective": {
+        "en": "Respond to a request to cancel approved vacations",
+        "cs": "Zareaguj na žádost zrušit schválené dovolené"
+      },
+      "timer": 30,
+      "timeout": "cancel-two",
+      "lines": [
+        {
+          "speaker": "martin",
+          "text": {
+            "en": "Bad news. Two big orders moved into June – exactly when four of your people have approved vacation. Can you cancel two of them? I need an answer before my plant meeting.",
+            "cs": "Špatná zpráva. Dvě velké zakázky se posunuly do června – přesně když mají čtyři tvoji lidé schválenou dovolenou. Můžeš dvě zrušit? Odpověď potřebuju před poradou závodu."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "alternatives",
+          "label": {
+            "en": "Not by default: approved vacation changes only exceptionally and by agreement – first let me check overtime volunteers, a temp from the pool and moving tasks",
+            "cs": "Ne automaticky: schválená dovolená se mění jen výjimečně a po dohodě – nejdřív prověřím dobrovolné přesčasy, výpomoc z poolu a přesun úkolů"
+          },
+          "effects": {
+            "reputation": 5,
+            "productivity": 2,
+            "budget": -3
+          },
+          "comp": {
+            "decision": 2,
+            "strategic": 2
+          },
+          "flags": [
+            "protected_vacation"
+          ],
+          "reply": [
+            {
+              "speaker": "martin",
+              "text": {
+                "en": "Fair. Give me options by Thursday.",
+                "cs": "Fér. Pošli mi varianty do čtvrtka."
+              }
+            }
+          ],
+          "note": {
+            "en": "Cancelling approved leave is a last resort – it needs serious operational reasons, agreement and covering costs already incurred. Exhaust the alternatives first.",
+            "cs": "Zrušení schválené dovolené je až poslední možnost – vyžaduje vážné provozní důvody, dohodu a úhradu již vzniklých nákladů. Nejdřív vyčerpej alternativy."
+          },
+          "next": "n5",
+          "mood": {
+            "martin": "neutral"
+          }
+        },
+        {
+          "id": "cancel-two",
+          "label": {
+            "en": "Cancel the two most recent approvals",
+            "cs": "Zrušit dvě naposledy schválené dovolené"
+          },
+          "effects": {
+            "reputation": -7,
+            "productivity": 4,
+            "budget": -4
+          },
+          "comp": {
+            "empathy": -2,
+            "decision": -1
+          },
+          "flags": [
+            "cancelled_vacation"
+          ],
+          "reply": [
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "Tomáš had already paid for flights. The company has to reimburse the costs – and the team now wonders whether any approval is safe.",
+                "cs": "Tomáš už měl zaplacené letenky. Firma musí náklady uhradit – a tým teď přemýšlí, jestli je vůbec nějaké schválení jisté."
+              }
+            }
+          ],
+          "note": {
+            "en": "Cancelling approved leave costs money, trust and often isn't possible without agreement. It should be the very last option.",
+            "cs": "Zrušení schválené dovolené stojí peníze i důvěru a bez dohody často ani není možné. Má to být úplně poslední možnost."
+          },
+          "next": "n5",
+          "mood": {
+            "martin": "happy",
+            "tomas": "angry",
+            "jana": "worried"
+          }
+        },
+        {
+          "id": "ask-volunteers",
+          "label": {
+            "en": "Ask the team whether anyone would voluntarily move their vacation, offering something in return",
+            "cs": "Zeptat se týmu, jestli by někdo dobrovolně přesunul dovolenou, a nabídnout něco na oplátku"
+          },
+          "effects": {
+            "reputation": 2,
+            "productivity": 2,
+            "budget": -2
+          },
+          "comp": {
+            "communication": 1,
+            "empathy": 1
+          },
+          "flags": [
+            "asked_volunteers"
+          ],
+          "reply": [
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "One person moves a week. It helps, but not enough – you still need a plan B.",
+                "cs": "Jeden člověk posune týden. Pomůže to, ale nestačí – pořád potřebuješ plán B."
+              }
+            }
+          ],
+          "note": {
+            "en": "Voluntary moves are fair, but on their own they don't solve a structural capacity gap.",
+            "cs": "Dobrovolné přesuny jsou férové, ale samy o sobě strukturální výpadek kapacity nevyřeší."
+          },
+          "next": "n5",
+          "mood": {
+            "martin": "neutral"
           }
         }
       ]

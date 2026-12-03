@@ -2,7 +2,7 @@
   "id": "first-week",
   "topic": "transition",
   "status": "published",
-  "minutes": 6,
+  "minutes": 15,
   "title": {
     "en": "Week One",
     "cs": "První týden"
@@ -90,6 +90,28 @@
       "shirt": "#2D3B4F",
       "hair": "#8A8A8A",
       "skin": "#E5BE9C"
+    },
+    "ondrej": {
+      "name": "Ondřej",
+      "role": {
+        "en": "Line operator",
+        "cs": "Operátor linky"
+      },
+      "home": "production",
+      "shirt": "#3F6F8F",
+      "hair": "#6B4A2E",
+      "skin": "#E3B48F"
+    },
+    "lucie": {
+      "name": "Lucie",
+      "role": {
+        "en": "Junior planner",
+        "cs": "Junior plánovačka"
+      },
+      "home": "team",
+      "shirt": "#C2853A",
+      "hair": "#2A1A12",
+      "skin": "#C99872"
     }
   },
   "start": "n1",
@@ -159,7 +181,12 @@
             "en": "Listening first signals respect and gets you the information you need to lead well.",
             "cs": "Naslouchání na začátku ukazuje respekt a přinese ti informace, které k vedení potřebuješ."
           },
-          "next": "n2"
+          "next": "n2",
+          "mood": {
+            "jana": "happy",
+            "tomas": "happy",
+            "petr": "neutral"
+          }
         },
         {
           "id": "change-plan",
@@ -182,7 +209,12 @@
             "en": "Changing things before you understand them often meets resistance – even if the ideas are good.",
             "cs": "Měnit věci dřív, než jim rozumíš, často naráží na odpor – i když jsou nápady dobré."
           },
-          "next": "n2"
+          "next": "n2",
+          "mood": {
+            "jana": "worried",
+            "tomas": "surprised",
+            "petr": "angry"
+          }
         },
         {
           "id": "skip",
@@ -203,7 +235,12 @@
             "en": "Your first week is when the team forms its picture of you. Being visible matters.",
             "cs": "V prvním týdnu si o tobě tým utváří obraz. Být vidět je důležité."
           },
-          "next": "n2"
+          "next": "n2",
+          "mood": {
+            "jana": "sad",
+            "tomas": "sad",
+            "petr": "angry"
+          }
         }
       ]
     },
@@ -246,7 +283,10 @@
             "en": "Naming the change openly protects both the relationship and your fairness.",
             "cs": "Otevřené pojmenování změny chrání vztah i tvou férovost."
           },
-          "next": "n3"
+          "next": "n2b",
+          "mood": {
+            "jana": "neutral"
+          }
         },
         {
           "id": "nothing-changes",
@@ -267,7 +307,7 @@
             "en": "Something did change – pretending otherwise can create perceived favouritism later.",
             "cs": "Něco se změnilo – předstírat opak může později působit jako protežování."
           },
-          "next": "n3"
+          "next": "n2b"
         },
         {
           "id": "distance",
@@ -288,7 +328,10 @@
             "en": "Sudden distance can feel like rejection. Boundaries work better with warmth.",
             "cs": "Náhlý odstup může působit jako odmítnutí. Hranice fungují lépe s vlídností."
           },
-          "next": "n3"
+          "next": "n2b",
+          "mood": {
+            "jana": "sad"
+          }
         }
       ]
     },
@@ -348,7 +391,10 @@
             "en": "Checking first is not slowness – labour-law mistakes are expensive.",
             "cs": "Ověřit si to není zdržování – chyby v pracovním právu jsou drahé."
           },
-          "next": "n4"
+          "next": "n3b",
+          "mood": {
+            "tomas": "happy"
+          }
         },
         {
           "id": "approve",
@@ -370,7 +416,7 @@
             "en": "Fast, but you approved without knowing the rules or whether it fits the budget.",
             "cs": "Rychlé, ale schválil/a jsi to bez znalosti pravidel a rozpočtu."
           },
-          "next": "n4"
+          "next": "n3b"
         },
         {
           "id": "decline",
@@ -391,7 +437,10 @@
             "en": "A 'no' without a reason feels arbitrary.",
             "cs": "„Ne“ bez důvodu působí svévolně."
           },
-          "next": "n4"
+          "next": "n3b",
+          "mood": {
+            "tomas": "angry"
+          }
         }
       ]
     },
@@ -411,6 +460,14 @@
             "en": "So, how was your first week? What do you need from me?",
             "cs": "Tak jaký byl první týden? Co ode mě potřebuješ?"
           }
+        },
+        {
+          "speaker": "martin",
+          "text": {
+            "en": "And I just got a call from the safety officer about an injury on your line. We'll talk about that separately.",
+            "cs": "A právě mi volal bezpečák kvůli úrazu na tvé lince. O tom si promluvíme zvlášť."
+          },
+          "if": "safety_ignored"
         }
       ],
       "choices": [
@@ -435,7 +492,10 @@
             "en": "Clarifying priorities and decision rights early saves weeks of guessing.",
             "cs": "Včasné vyjasnění priorit a rozhodovacích pravomocí ušetří týdny hádání."
           },
-          "next": "end"
+          "next": "end",
+          "mood": {
+            "martin": "happy"
+          }
         },
         {
           "id": "tell-me",
@@ -477,7 +537,10 @@
             "en": "Skipping alignment with L2 is how new leaders end up working on the wrong things.",
             "cs": "Vynechat sladění s L2 je cesta, jak noví lídři skončí u špatných priorit."
           },
-          "next": "end"
+          "next": "end",
+          "mood": {
+            "martin": "angry"
+          }
         }
       ]
     },
@@ -495,6 +558,493 @@
           "text": {
             "en": "Friday afternoon. Your first week is done.",
             "cs": "Pátek odpoledne. První týden je za tebou."
+          }
+        },
+        {
+          "speaker": "petr",
+          "text": {
+            "en": "I'll present the new shift handover on Monday. Thanks for giving me the space.",
+            "cs": "V pondělí představím nové předávání směn. Díky, že jsi mi dal/a prostor."
+          },
+          "if": "petr_ally"
+        },
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Petr has started copying your manager on every email.",
+            "cs": "Petr začal dávat tvého nadřízeného do kopie každého e-mailu."
+          },
+          "if": "petr_rival"
+        },
+        {
+          "speaker": "lucie",
+          "text": {
+            "en": "After the tool training I leave on time. Thank you!",
+            "cs": "Po zaškolení v nástroji odcházím včas. Díky!"
+          },
+          "if": "listened_lucie"
+        },
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "The injury report lands on your manager's desk with your name on it.",
+            "cs": "Záznam o úrazu přistane na stole tvého nadřízeného s tvým jménem."
+          },
+          "if": "safety_ignored"
+        },
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Ondřej now reminds newcomers about glasses himself.",
+            "cs": "Ondřej teď sám připomíná nováčkům brýle."
+          },
+          "if": "safety_first"
+        }
+      ]
+    },
+    "n2b": {
+      "location": "production",
+      "cast": [
+        "petr"
+      ],
+      "objective": {
+        "en": "Handle a colleague who wanted your job",
+        "cs": "Zvládni kolegu, který chtěl tvoje místo"
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "On the way back you pass the production line. Petr, the team coordinator, stops you.",
+            "cs": "Cestou zpátky jdeš kolem linky. Zastaví tě Petr, týmový koordinátor."
+          }
+        },
+        {
+          "speaker": "petr",
+          "text": {
+            "en": "Let's not pretend. I applied for your position. Everyone knows. I'm not sure what you need me for now.",
+            "cs": "Nebudeme si nic nalhávat. Hlásil jsem se na tvoje místo. Všichni to vědí. Nevím, k čemu mě teď potřebuješ."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "acknowledge",
+          "label": {
+            "en": "Acknowledge it openly, say you value his experience and ask which area he would like to own",
+            "cs": "Otevřeně to uznat, říct, že si ceníš jeho zkušeností, a zeptat se, kterou oblast by chtěl vlastnit"
+          },
+          "effects": {
+            "reputation": 6,
+            "productivity": 3
+          },
+          "comp": {
+            "empathy": 2,
+            "communication": 2
+          },
+          "flags": [
+            "petr_ally"
+          ],
+          "reply": [
+            {
+              "speaker": "petr",
+              "text": {
+                "en": "…Fair. I've wanted to fix the shift handover for a year. Nobody let me.",
+                "cs": "…Fér. Rok už chci opravit předávání směn. Nikdo mě nenechal."
+              }
+            }
+          ],
+          "note": {
+            "en": "Naming the elephant in the room and giving the disappointed internal candidate real ownership turns a potential critic into an ally.",
+            "cs": "Pojmenovat slona v místnosti a dát zklamanému internímu kandidátovi skutečnou odpovědnost mění potenciálního kritika ve spojence."
+          },
+          "next": "n3",
+          "mood": {
+            "petr": "happy"
+          }
+        },
+        {
+          "id": "boss",
+          "label": {
+            "en": "\"I got the job. Let's just respect that and move on.\"",
+            "cs": "„Místo jsem dostal/a já. Respektujme to a jdeme dál.“"
+          },
+          "effects": {
+            "reputation": -6
+          },
+          "comp": {
+            "empathy": -2,
+            "communication": -1
+          },
+          "flags": [
+            "petr_rival"
+          ],
+          "reply": [
+            {
+              "speaker": "petr",
+              "text": {
+                "en": "Sure, boss.",
+                "cs": "Jasně, šéfe."
+              }
+            }
+          ],
+          "note": {
+            "en": "Pulling rank confirms Petr's fear of being sidelined. The disappointed internal candidate is often your most valuable ally – or your most persistent critic.",
+            "cs": "Ohánění se pozicí potvrdí Petrovu obavu, že je odstavený. Zklamaný interní kandidát bývá nejcennějším spojencem – nebo nejvytrvalejším kritikem."
+          },
+          "next": "n3",
+          "mood": {
+            "petr": "angry"
+          }
+        },
+        {
+          "id": "avoid",
+          "label": {
+            "en": "Change the topic – it's awkward and will pass",
+            "cs": "Změnit téma – je to trapné a přejde to"
+          },
+          "effects": {
+            "reputation": -3,
+            "productivity": -1
+          },
+          "comp": {
+            "communication": -2
+          },
+          "flags": [
+            "petr_avoided"
+          ],
+          "reply": [
+            {
+              "speaker": "petr",
+              "text": {
+                "en": "Right. Talk later, then.",
+                "cs": "Jasně. Tak pak."
+              }
+            }
+          ],
+          "note": {
+            "en": "Avoiding the topic leaves the tension in place; it will come back in meetings instead.",
+            "cs": "Vyhnout se tématu znamená, že napětí zůstane; vrátí se pak na poradách."
+          },
+          "next": "n3",
+          "mood": {
+            "petr": "worried"
+          }
+        }
+      ]
+    },
+    "n3b": {
+      "location": "production",
+      "cast": [
+        "ondrej",
+        "petr"
+      ],
+      "objective": {
+        "en": "Act on a safety risk – fast",
+        "cs": "Zareaguj na bezpečnostní riziko – rychle"
+      },
+      "timer": 20,
+      "timeout": "ignore",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Back at the line, output is 40 pieces behind plan. Ondřej is grinding a part – without safety glasses.",
+            "cs": "Na lince je výroba 40 kusů pod plánem. Ondřej brousí díl – bez ochranných brýlí."
+          }
+        },
+        {
+          "speaker": "ondrej",
+          "text": {
+            "en": "Just two more pieces, then I'll put them on. We're behind.",
+            "cs": "Jen dva kusy a pak si je nasadím. Jsme pozadu."
+          }
+        },
+        {
+          "speaker": "petr",
+          "text": {
+            "en": "I can cover his station for a minute if you need.",
+            "cs": "Jestli chceš, na minutku ho na stanovišti zastoupím."
+          },
+          "if": "petr_ally"
+        }
+      ],
+      "choices": [
+        {
+          "id": "stop-now",
+          "label": {
+            "en": "Stop the work now, calmly: glasses on first, then continue – and raise it at the next safety briefing",
+            "cs": "Hned, klidně zastavit práci: nejdřív brýle, pak pokračovat – a otevřít to na příští bezpečnostní instruktáži"
+          },
+          "effects": {
+            "reputation": 4,
+            "productivity": -2
+          },
+          "comp": {
+            "decision": 3
+          },
+          "flags": [
+            "safety_first"
+          ],
+          "reply": [
+            {
+              "speaker": "ondrej",
+              "text": {
+                "en": "Okay, okay. You're right.",
+                "cs": "Dobře, dobře. Máš pravdu."
+              }
+            },
+            {
+              "speaker": "petr",
+              "text": {
+                "en": "Good call. The last guy never came down here.",
+                "cs": "Dobře ty. Tvůj předchůdce sem dolů nikdy nepřišel."
+              },
+              "if": "petr_ally"
+            }
+          ],
+          "note": {
+            "en": "Safety rules are non-negotiable and you are responsible for your area: stop, fix, continue. Being behind plan is never a reason.",
+            "cs": "Bezpečnostní pravidla jsou nepodkročitelná a za svou oblast odpovídáš ty: zastavit, napravit, pokračovat. Skluz v plánu není nikdy důvod."
+          },
+          "next": "n3c",
+          "mood": {
+            "ondrej": "neutral",
+            "petr": "happy"
+          }
+        },
+        {
+          "id": "remind-later",
+          "label": {
+            "en": "Remind him after the batch is finished",
+            "cs": "Připomenout mu to, až dokončí dávku"
+          },
+          "effects": {
+            "reputation": -4,
+            "productivity": 1
+          },
+          "comp": {
+            "decision": -2
+          },
+          "flags": [
+            "safety_delayed"
+          ],
+          "reply": [
+            {
+              "speaker": "ondrej",
+              "text": {
+                "en": "Sure, after this batch.",
+                "cs": "Jasně, po téhle dávce."
+              }
+            },
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "He forgets. So do you. Next week's safety audit finds three people without protection in your area.",
+                "cs": "Zapomene. Ty taky. Bezpečnostní audit příští týden najde ve tvé oblasti tři lidi bez ochrany."
+              }
+            }
+          ],
+          "note": {
+            "en": "'Later' signals that the rule is optional. Leaders set the safety standard by what they tolerate.",
+            "cs": "„Později“ dává najevo, že pravidlo je dobrovolné. Vedoucí nastavuje bezpečnostní standard tím, co toleruje."
+          },
+          "next": "n3c",
+          "mood": {
+            "ondrej": "neutral",
+            "petr": "worried"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": {
+            "en": "Keep walking – the line is behind and he's experienced",
+            "cs": "Jít dál – linka je pozadu a on je zkušený"
+          },
+          "effects": {
+            "reputation": -8,
+            "productivity": -5,
+            "budget": -4
+          },
+          "comp": {
+            "decision": -3
+          },
+          "flags": [
+            "safety_ignored"
+          ],
+          "reply": [
+            {
+              "speaker": "narrator",
+              "text": {
+                "en": "Ten minutes later a metal chip hits Ondřej's cheek, just below the eye. First aid, an injury report and a stopped line.",
+                "cs": "O deset minut později zasáhne Ondřeje kovová špona do tváře, těsně pod oko. První pomoc, záznam o úrazu a zastavená linka."
+              }
+            }
+          ],
+          "note": {
+            "en": "Most injuries happen in 'just two more pieces' moments. Ignoring a violation makes you co-responsible – and costs far more time than stopping.",
+            "cs": "Většina úrazů se stane ve chvílích „jen dva kusy“. Přehlédnutí porušení tě činí spoluodpovědným – a stojí mnohem víc času než zastavení."
+          },
+          "next": "n3c",
+          "mood": {
+            "ondrej": "sad",
+            "petr": "angry"
+          }
+        }
+      ]
+    },
+    "n3c": {
+      "location": "team",
+      "cast": [
+        "lucie"
+      ],
+      "objective": {
+        "en": "Run your first 1:1 with a quiet team member",
+        "cs": "Veď první 1:1 s tichou kolegyní"
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": {
+            "en": "Your first 1:1 with Lucie, a junior planner who joined three months ago. She hasn't said a word in team meetings.",
+            "cs": "Tvoje první 1:1 s Lucií, junior plánovačkou, která nastoupila před třemi měsíci. Na poradách zatím nepromluvila."
+          }
+        },
+        {
+          "speaker": "lucie",
+          "text": {
+            "en": "Hi. Um… is something wrong? You wanted to see me.",
+            "cs": "Ahoj. Ehm… stalo se něco? Chtěl/a jsi mě vidět."
+          }
+        }
+      ],
+      "investigate": [
+        {
+          "target": "calendar",
+          "label": {
+            "en": "Look at the team's time records",
+            "cs": "Podívat se na docházku týmu"
+          },
+          "flag": "saw_overtime",
+          "comp": {
+            "problem": 1
+          },
+          "text": {
+            "en": "Lucie has stayed about two hours after her shift almost every day this month.",
+            "cs": "Lucie tento měsíc zůstává skoro každý den asi dvě hodiny po směně."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "open-questions",
+          "label": {
+            "en": "Reassure her it's a regular 1:1, then ask open questions – what's going well, what's hard, how she likes feedback – and really listen",
+            "cs": "Uklidnit ji, že jde o běžné 1:1, a pak klást otevřené otázky – co jde dobře, co je těžké, jak chce dostávat zpětnou vazbu – a opravdu naslouchat"
+          },
+          "effects": {
+            "reputation": 5,
+            "productivity": 3
+          },
+          "comp": {
+            "communication": 2,
+            "empathy": 2
+          },
+          "flags": [
+            "listened_lucie"
+          ],
+          "reply": [
+            {
+              "speaker": "lucie",
+              "text": {
+                "en": "Honestly? Nobody showed me the planning tool. I've been rebuilding the reports by hand every evening.",
+                "cs": "Upřímně? Nikdo mi neukázal plánovací nástroj. Každý večer přepisuju reporty ručně."
+              }
+            },
+            {
+              "speaker": "lucie",
+              "text": {
+                "en": "…you noticed the late evenings, didn't you?",
+                "cs": "…všiml/a sis těch pozdních večerů, že?"
+              },
+              "if": "saw_overtime"
+            }
+          ],
+          "note": {
+            "en": "Open questions and patience give quiet people space – you found a hidden productivity problem in ten minutes.",
+            "cs": "Otevřené otázky a trpělivost dávají tichým lidem prostor – za deset minut jsi našel/našla skrytý problém s produktivitou."
+          },
+          "next": "n4",
+          "mood": {
+            "lucie": "happy"
+          }
+        },
+        {
+          "id": "short",
+          "label": {
+            "en": "Keep it short: \"All good? Great – my door is always open.\"",
+            "cs": "Zkrátit to: „Vše v pohodě? Super – moje dveře jsou vždy otevřené.“"
+          },
+          "effects": {
+            "reputation": -1
+          },
+          "comp": {
+            "communication": -1
+          },
+          "flags": [
+            "short_1on1"
+          ],
+          "reply": [
+            {
+              "speaker": "lucie",
+              "text": {
+                "en": "Yes… all good.",
+                "cs": "Jo… všechno dobrý."
+              }
+            }
+          ],
+          "note": {
+            "en": "'My door is always open' rarely works for quiet people; they need an invitation and a structure.",
+            "cs": "„Moje dveře jsou vždy otevřené“ u tichých lidí málokdy funguje; potřebují pozvání a strukturu."
+          },
+          "next": "n4",
+          "mood": {
+            "lucie": "neutral"
+          }
+        },
+        {
+          "id": "monologue",
+          "label": {
+            "en": "Fill the silence by explaining your plans for the team",
+            "cs": "Vyplnit ticho vysvětlováním svých plánů pro tým"
+          },
+          "effects": {
+            "reputation": -3,
+            "productivity": -1
+          },
+          "comp": {
+            "communication": -2,
+            "empathy": -1
+          },
+          "flags": [
+            "monologue"
+          ],
+          "reply": [
+            {
+              "speaker": "lucie",
+              "text": {
+                "en": "Okay. Sounds… ambitious.",
+                "cs": "Dobře. Zní to… ambiciózně."
+              }
+            }
+          ],
+          "note": {
+            "en": "A 1:1 is the employee's meeting. Talking about your plans teaches her that her view isn't needed.",
+            "cs": "1:1 je schůzka zaměstnance. Mluvení o tvých plánech ji naučí, že její pohled není potřeba."
+          },
+          "next": "n4",
+          "mood": {
+            "lucie": "worried"
           }
         }
       ]

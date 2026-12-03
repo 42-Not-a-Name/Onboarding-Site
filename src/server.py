@@ -19,6 +19,8 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai  # noqa: E402
 import analytics  # noqa: E402
+import character  # noqa: E402
+import office  # noqa: E402
 import store  # noqa: E402
 import users as users_mod  # noqa: E402
 
@@ -65,6 +67,8 @@ def bootstrap(journey_id: str, preview: bool) -> dict:
         "journeys": [{"id": k, "title": v.get("title")} for k, v in journeys.items()],
         "simulations": {k: v for k, v in sims.items() if k in wanted},
         "resources": store.resources(),
+        "cosmetics": character.catalog(),
+        "office": office.catalog(),
         "encounters": store._read_json(store.CONFIG / "encounters.json", {}).get("encounters", []),
         "lessons": lessons.get("lessons", {}),
         "meta": {
@@ -148,7 +152,18 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return
             return self.send_json({"user": {"id": u["id"], "name": u["name"]}, "progress": u.get("progress"),
-                                   "tasks": USERS.tasks_for(u["id"]), "grants": USERS.grants_for(u["id"])})
+                                   "tasks": USERS.tasks_for(u["id"]), "grants": USERS.grants_for(u["id"]),
+                                   "character": USERS.character_for(u), "office": USERS.office_for(u)})
+        if p == "/api/me/character":
+            u = self.require_user()
+            if not u:
+                return
+            return self.send_json({"character": USERS.character_for(u)})
+        if p == "/api/me/office":
+            u = self.require_user()
+            if not u:
+                return
+            return self.send_json({"office": USERS.office_for(u)})
         if p == "/api/me/tasks":
             u = self.require_user()
             if not u:
@@ -188,6 +203,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_json()
         except (ValueError, json.JSONDecodeError):
             return self.send_json({"error": "Invalid JSON"}, 400)
+        if not isinstance(body, dict):
+            return self.send_json({"error": "Expected a JSON object"}, 400)
 
         if p == "/api/events":
             allowed = {k: body.get(k) for k in ("type", "mission", "topic", "journey", "xp", "score", "sim", "passed", "minutes", "anon")}
@@ -197,13 +214,39 @@ class Handler(BaseHTTPRequestHandler):
             u = USERS.login(str(body.get("username", "")), str(body.get("name", "")))
             if not u:
                 return self.send_json({"error": "Please enter a username"}, 400)
-            return self.send_json({"token": u["token"], "user": {"id": u["id"], "name": u["name"]}, "progress": u.get("progress")})
+            return self.send_json({"token": u["token"], "user": {"id": u["id"], "name": u["name"]},
+                                   "progress": u.get("progress"), "character": USERS.character_for(u),
+                                   "office": USERS.office_for(u)})
         if p == "/api/me/progress":
             u = self.require_user()
             if not u:
                 return
-            ok = isinstance(body.get("progress"), dict) and USERS.save_progress(u, body["progress"])
-            return self.send_json({"ok": ok} if ok else {"error": "Invalid or too large"}, 200 if ok else 400)
+            progress = body.get("progress")
+            try:
+                view = USERS.save_progress(u, progress) if isinstance(progress, dict) else None
+            except office.OfficeError as e:
+                return self.send_json({"error": str(e), "code": e.code, "office": USERS.office_for(u)}, e.status)
+            if view is None:
+                return self.send_json({"error": "Invalid or too large"}, 400)
+            return self.send_json({"ok": True, "character": view, "office": USERS.office_for(u)})
+        if p == "/api/me/character":
+            u = self.require_user()
+            if not u:
+                return
+            try:
+                return self.send_json({"character": USERS.character_for(u, body)})
+            except character.LockedCosmetic as e:
+                return self.send_json({"error": str(e)}, 409)
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 400)
+        if p == "/api/me/office":
+            u = self.require_user()
+            if not u:
+                return
+            try:
+                return self.send_json({"office": USERS.office_for(u, body)})
+            except office.OfficeError as e:
+                return self.send_json({"error": str(e), "code": e.code, "office": USERS.office_for(u)}, e.status)
         if p.startswith("/api/me/tasks/") and p.endswith("/complete"):
             u = self.require_user()
             if not u:

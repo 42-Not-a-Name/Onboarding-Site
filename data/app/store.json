@@ -4,78 +4,26 @@
  "settings": null,
  "events": [
   {
-   "type": "onboarded",
-   "mission": null,
-   "topic": null,
-   "journey": "new-leader",
-   "xp": null,
-   "score": null,
-   "sim": null,
-   "passed": null,
-   "minutes": null,
-   "anon": "zvabqukg",
-   "ts": 1796322094.3533032
-  },
-  {
    "type": "simulation_complete",
    "mission": null,
-   "topic": "transition",
+   "topic": "hr",
    "journey": "new-leader",
-   "xp": 200,
+   "xp": 0,
    "score": null,
-   "sim": "first-week",
-   "passed": true,
-   "minutes": null,
-   "anon": "zvabqukg",
-   "ts": 1796326339.725906
-  },
-  {
-   "type": "simulation_complete",
-   "mission": null,
-   "topic": "team",
-   "journey": "new-leader",
-   "xp": 20,
-   "score": null,
-   "sim": "difficult-conversation",
+   "sim": "vacation-puzzle",
    "passed": false,
    "minutes": null,
    "anon": "zvabqukg",
-   "ts": 1796326484.4137092
-  },
-  {
-   "type": "mission_complete",
-   "mission": "tm-hrbp",
-   "topic": "team",
-   "journey": "new-leader",
-   "xp": 100,
-   "score": null,
-   "sim": null,
-   "passed": null,
-   "minutes": 45,
-   "anon": "zvabqukg",
-   "ts": 1796326535.0240314
-  },
-  {
-   "type": "simulation_complete",
-   "mission": null,
-   "topic": "team",
-   "journey": "new-leader",
-   "xp": 200,
-   "score": null,
-   "sim": "difficult-conversation",
-   "passed": true,
-   "minutes": null,
-   "anon": "zvabqukg",
-   "ts": 1796326609.5325966
+   "ts": 1796335739.4018235
   }
  ],
  "users": {
   "petr": {
    "id": "petr",
    "name": "Petr",
-   "token": "VIi-TA9nPJqLnbrA1rvLNSM9BXu_rIA-",
-   "createdAt": 1796322074.380841,
-   "lastSeen": 1796331354.9639797,
+   "token": "zueY4XlcsjYyyR4yi4RF87Ca1ejD7gzC",
+   "createdAt": 1796335556.854947,
+   "lastSeen": 1796335740.6048737,
    "progress": {
     "profile": {
      "name": "Petr",
@@ -348,82 +296,196 @@
         "productivity": 12
        }
       }
-     }
-    },
-    "simRun": {
+     },
      "vacation-puzzle": {
-      "node": "n2",
-      "meters": {
-       "reputation": 50,
-       "budget": 2,
-       "productivity": 15
+      "attempts": 1,
+      "passed": false,
+      "at": 1796335739399,
+      "minutes": 16,
+      "last": {
+       "passed": false,
+       "net": -24,
+       "flagOk": false,
+       "comps": {
+        "communication": 71,
+        "empathy": 43,
+        "decision": 8,
+        "problem": 29,
+        "conflict": 50,
+        "strategic": 29
+       },
+       "timeline": [
+        {
+         "node": "n1",
+         "objective": "Kick off vacation planning",
+         "choice": "explain",
+         "label": "Explain the rules to the team first and set a deadline for proposals",
+         "note": "Everyone proposes dates knowing the same rules – fewer conflicts later.",
+         "effects": {
+          "reputation": 3
+         },
+         "score": 3.6,
+         "grade": "good",
+         "best": null
+        },
+        {
+         "node": "n2",
+         "objective": "Cover on-call duty during the company-wide holiday",
+         "choice": "myself",
+         "label": "Do it yourself so nobody has to",
+         "note": "Generous, but a leader with no rest leads a team with no energy – and you may lack the technical skills.",
+         "effects": {
+          "reputation": 2,
+          "productivity": -3
+         },
+         "score": -2.2,
+         "grade": "bad",
+         "best": {
+          "label": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
+          "note": "You covered operations and protected the legal right to 14 consecutive days."
+         }
+        },
+        {
+         "node": "n2b",
+         "objective": "Handle a sickness during vacation",
+         "choice": "off-books",
+         "label": "Promise Jana two extra days off \"off the books\"",
+         "note": "Well-meant side deals bypass the system; they create unequal treatment and compliance risk.",
+         "effects": {
+          "reputation": 1,
+          "budget": -3
+         },
+         "score": -2.4,
+         "grade": "bad",
+         "best": {
+          "label": "Ask Eva how sickness during vacation is handled, then tell Jana exactly what to submit",
+          "note": "In many countries – including Czech law – a confirmed sickness interrupts vacation. Checking with HR gets it right and shows Jana you have her back."
+         }
+        },
+        {
+         "node": "n3",
+         "objective": "Resolve the June clash",
+         "choice": "both",
+         "label": "Approve both and hope it works out",
+         "note": "Vacation must be planned with departmental needs in mind – this leaves the line uncovered.",
+         "effects": {
+          "productivity": -8,
+          "reputation": 2
+         },
+         "score": -4.2,
+         "grade": "bad",
+         "best": {
+          "label": "Talk to both, look at coverage options and agree a fair solution together",
+          "note": "Involving both people led to a solution neither would have found alone."
+         }
+        },
+        {
+         "node": "n4",
+         "objective": "Answer Lucie's question",
+         "choice": "none",
+         "label": "Tell her there is no vacation in the first year",
+         "note": "This is simply wrong – and it could become a compliance issue.",
+         "effects": {
+          "reputation": -8
+         },
+         "score": -4.6,
+         "grade": "bad",
+         "best": {
+          "label": "Check the regulation / HR Service Desk and get back to her with the exact entitlement",
+          "note": "You did not rely on assumptions – exactly what the lesson recommends for special cases."
+         }
+        },
+        {
+         "node": "n4b",
+         "objective": "Decide about unused vacation",
+         "choice": "use-or-lose",
+         "label": "\"Use them by Christmas or lose them.\"",
+         "note": "A manager can't simply cancel a leave entitlement; scheduling and carry-over follow the law and the regulation.",
+         "effects": {
+          "reputation": -5,
+          "productivity": -2
+         },
+         "score": -4.4,
+         "grade": "bad",
+         "best": {
+          "label": "Plan the eight days with him now, in quieter months, within the carry-over rules",
+          "note": "Planning carried-over leave early protects both the employee's rest and the team's capacity."
+         }
+        },
+        {
+         "node": "n4c",
+         "objective": "Respond to a request to cancel approved vacations",
+         "choice": "ask-volunteers",
+         "label": "Ask the team whether anyone would voluntarily move their vacation, offering something in return",
+         "note": "Voluntary moves are fair, but on their own they don't solve a structural capacity gap.",
+         "effects": {
+          "reputation": 2,
+          "productivity": 2,
+          "budget": -2
+         },
+         "score": 2.4,
+         "grade": "good",
+         "best": {
+          "label": "Not by default: approved vacation changes only exceptionally and by agreement – first let me check overtime volunteers, a temp from the pool and moving tasks",
+          "note": "Cancelling approved leave is a last resort – it needs serious operational reasons, agreement and covering costs already incurred. Exhaust the alternatives first."
+         }
+        },
+        {
+         "node": "n5",
+         "objective": "Approve the plan",
+         "choice": "wait",
+         "label": "Wait until February in case anything changes",
+         "note": "Missing the deadline delays approval by the Unions and leaves the team uncertain.",
+         "effects": {
+          "reputation": -3,
+          "productivity": -2
+         },
+         "score": -3,
+         "grade": "bad",
+         "best": {
+          "label": "Approve by 31 January, forward to the Unions, and schedule a spring check of how leave is being used",
+          "note": "On time, and you will monitor leave during the year as the role requires."
+         }
+        }
+       ],
+       "strengths": [
+        "Everyone proposes dates knowing the same rules – fewer conflicts later.",
+        "Voluntary moves are fair, but on their own they don't solve a structural capacity gap."
+       ],
+       "improvements": [
+        "Generous, but a leader with no rest leads a team with no energy – and you may lack the technical skills.",
+        "Well-meant side deals bypass the system; they create unequal treatment and compliance risk.",
+        "Vacation must be planned with departmental needs in mind – this leaves the line uncovered.",
+        "This is simply wrong – and it could become a compliance issue.",
+        "A manager can't simply cancel a leave entitlement; scheduling and carry-over follow the law and the regulation.",
+        "Missing the deadline delays approval by the Unions and leaves the team uncertain.",
+        "You decided without investigating. Gathering facts first (tracker, coordinator, policy) leads to fairer decisions."
+       ],
+       "recommended": [
+        "tr-first-90",
+        "hr-find-policy",
+        "tm-conflict-video"
+       ],
+       "meters": {
+        "reputation": 37,
+        "budget": 0,
+        "productivity": 2
+       },
+       "start": {
+        "reputation": 43,
+        "budget": 5,
+        "productivity": 15
+       },
+       "officeSpent": 0
       },
-      "start": {
+      "recover": {
        "reputation": 43,
        "budget": 5,
        "productivity": 15
-      },
-      "log": [
-       {
-        "node": "n1",
-        "objective": "Kick off vacation planning",
-        "choice": "explain",
-        "label": "Explain the rules to the team first and set a deadline for proposals",
-        "note": "Everyone proposes dates knowing the same rules – fewer conflicts later.",
-        "effects": {
-         "reputation": 3
-        },
-        "score": 3.6
-       },
-       {
-        "node": "n2",
-        "objective": "Cover on-call duty during the company-wide holiday",
-        "choice": "volunteers",
-        "label": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
-        "note": "You covered operations and protected the legal right to 14 consecutive days.",
-        "effects": {
-         "reputation": 4,
-         "budget": -3
-        },
-        "score": 3.2
-       }
-      ],
-      "flags": [
-       "rules_explained",
-       "oncall_fair"
-      ],
-      "comps": {
-       "communication": 2,
-       "strategic": 3,
-       "empathy": 1
-      },
-      "inv": {},
-      "inbox": [
-       {
-        "from": "system",
-        "subject": {
-         "en": "eAbsence: plans due 31 January",
-         "cs": "eAbsence: plány do 31. ledna"
-        },
-        "body": {
-         "en": "Reminder: the vacation plan for your organisational unit must be approved by 31 January and forwarded to the Unions.",
-         "cs": "Připomínka: plán dovolených tvého útvaru musí být schválen do 31. ledna a předán odborům."
-        },
-        "node": "n1",
-        "new": true
-       }
-      ],
-      "phase": "reply",
-      "reply": {
-       "label": "Ask for volunteers, explain the conditions, and make sure their 14 consecutive days are planned at another time",
-       "lines": []
-      },
-      "started": 1796328487703,
-      "shownLines": 1,
-      "entered": true,
-      "pendingNext": "n3"
+      }
      }
     },
+    "simRun": {},
     "xp": 530,
     "achievements": {
      "sim-first": 1796326339722,
@@ -436,9 +498,9 @@
      "2026-12-03"
     ],
     "res": {
-     "reputation": 43,
-     "budget": 5,
-     "productivity": 15
+     "reputation": 39,
+     "budget": 4,
+     "productivity": 14
     },
     "notifications": [
      {
@@ -539,10 +601,62 @@
     "anon": "zvabqukg",
     "lang": "en",
     "appliedGrants": {},
-    "savedAt": 1796331353757,
+    "savedAt": 1796335739400,
     "lastRoom": "office",
     "mentorLog": [],
-    "taskSeenInBell": {}
+    "taskSeenInBell": {},
+    "officeSpent": 0
+   },
+   "character": {
+    "appearance": {
+     "skin": "medium-light",
+     "hair": "crop",
+     "hairColor": "espresso",
+     "clothing": "lantern-tailcoat",
+     "headwear": null,
+     "eyewear": null,
+     "accessory": null
+    },
+    "customized": true,
+    "earned": [
+     "first-step-pin",
+     "lantern-tailcoat",
+     "navigator-cap",
+     "steward-vest",
+     "trailhead-hoodie"
+    ],
+    "seen": [
+     "first-step-pin",
+     "lantern-tailcoat",
+     "navigator-cap",
+     "steward-vest",
+     "trailhead-hoodie"
+    ],
+    "progression": {
+     "level": 6,
+     "achievement": [
+      "first-steps",
+      "real-world",
+      "sim-first",
+      "deep-diver"
+     ],
+     "streak": 1,
+     "simulations": 2
+    },
+    "revision": 4
+   },
+   "office": {
+    "personalEarned": [
+     "chair-mesh",
+     "decor-blueprint",
+     "desk-sit-stand",
+     "lighting-focus",
+     "plants-ficus",
+     "shelves-steel",
+     "walls-sage"
+    ],
+    "personalLevel": 6,
+    "revision": 3
    }
   }
  },
