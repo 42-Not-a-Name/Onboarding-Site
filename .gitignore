@@ -1,0 +1,207 @@
+# Shared template for all projects.
+# Generic folder names that can also be source folders (lib, var, parts, downloads)
+# are anchored to the repository root with a leading slash.
+
+# ----- Project specific -----
+
+# Local working notes. Only the README explaining the folder is tracked.
+docs/temp/*
+!docs/temp/README.md
+
+# ----- Secrets and environment -----
+
+# Environment files. Example files are kept.
+**/.env/**
+**/.env*
+!**/.env*.example
+!**/.env.example.*
+
+# Secret manifests and credentials. Example files are kept.
+secrets.yaml
+secrets.yml
+*.secret.yaml
+*.secret.yml
+!*.example.yaml
+!*.example.yml
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Infrastructure state can contain secrets.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.example.tfvars
+
+# Local Docker Compose overrides
+docker-compose.override.yml
+compose.override.yaml
+
+# ----- AI tools -----
+
+*repomix*
+!.repomixignore
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ----- Editors -----
+
+# Shared extension recommendations are tracked.
+**/.vscode/*
+!**/.vscode/extensions.json
+.idea/
+*.swp
+*.sw?
+*~
+
+# ----- Operating systems -----
+
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# ----- Logs and runtime files -----
+
+logs/
+*.log
+*.sock
+*.pid
+
+# ----- Node and frontend -----
+
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+.eslintcache
+coverage/
+dist-ssr/
+*.local
+
+# ----- Python -----
+
+# Byte-compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution and packaging
+.Python
+build/
+dist/
+develop-eggs/
+/downloads/
+eggs/
+.eggs/
+/lib/
+/lib64/
+/parts/
+sdist/
+/var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Tests and coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Type checkers and linters
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# Translations. Compiled files are built with compilemessages.
+*.mo
+*.pot
+
+# Django
+local_settings.py
+*.sqlite3
+db*.json
+/media/
+/staticfiles/
+
+# Flask
+instance/
+.webassets-cache
+
+# Scrapy
+.scrapy
+
+# Sphinx and mkdocs
+docs/_build/
+/site
+
+# PyBuilder
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Celery beat schedule file
+celerybeat-schedule
+
+# SageMath
+*.sage.py
+
+# Virtual environments
+# .python-version is tracked because uv reads it to pick the Python version.
+.venv
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder and Rope
+.spyderproject
+.spyproject
+.ropeproject
+# Hackathon data. Keep directory placeholders.
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+
+# LeadQuest runtime state (admin drafts, anonymous events)
+/data/app/
+
+# React + Vite
+/node_modules/
+/frontend/dist/

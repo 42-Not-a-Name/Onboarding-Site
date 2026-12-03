@@ -4,7 +4,7 @@ import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, x
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow } from '../state.js';
+import { streakNow, syncNow } from '../state.js';
 import { go, changeLang, setViewMode, signOut } from '../app.js';
 import { leaderRows } from './world.js';
 
@@ -140,6 +140,7 @@ function settingsPage(el) {
         <label class="check"><input type="checkbox" data-s="captions" ${st.captions ? 'checked' : ''}><span><b>${t('setCaptions')}</b><div class="small muted">${t('setCaptionsSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="anonymous" ${st.anonymous ? 'checked' : ''}><span><b>${t('setAnon')}</b><div class="small muted">${t('setAnonSub')}</div></span></label>
         <div class="field"><label>${t('homeView')}</label><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div>
+        <label class="check"><input type="checkbox" data-s="simTimers" ${st.simTimers !== false ? 'checked' : ''}><span><b>${t('setSimTimers')}</b><div class="small muted">${t('setSimTimersSub')}</div></span></label>
         <label class="check"><input type="checkbox" data-s="reduceMotion" ${st.reduceMotion ? 'checked' : ''}><span><b>${t('setMotion')}</b><div class="small muted">${t('setMotionSub')}</div></span></label></div>
       <div class="card stack"><h3>${t('demoTools')}</h3><p class="small muted" style="margin:0">${t('demoToolsSub')}</p>
         <button class="btn sm" data-act="demo1">${icon('bolt', 'sm')} ${t('demoTopic1')}</button>
@@ -163,7 +164,12 @@ function settingsPage(el) {
     const m = modal(`<div class="modal-body"><h2>${t('resetProgress')}?</h2><p class="muted">${t('resetConfirm')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('cancel')}</button><button class="btn danger" data-yes>${t('resetProgress')}</button></div>`);
     m.el.querySelector('[data-yes]').onclick = () => { const keepLang = S.p.lang; resetProgress(); S.p.lang = keepLang; save(); m.close(); go('#/'); };
   };
-  const demo = upto => {
+  let preparingDemo = false;
+  const demo = async upto => {
+    if (preparingDemo) return;
+    preparingDemo = true;
+    if (!S.p.demoMode) await syncNow();
+    S.p.demoMode = true;
     for (const tp of topics().slice(0, upto)) {
       for (const m of missionsOf(tp.id)) if (!done(m.id)) completeMission(m, { score: m.type === 'quiz' ? 1 : undefined });
       const s = simOf(tp);
