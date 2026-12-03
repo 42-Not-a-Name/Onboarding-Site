@@ -1263,8 +1263,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .scene-overlay .rest { visibility: hidden; }
 .scene-overlay .caption { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); width: max-content; max-width: min(620px, 86%); background: rgba(6, 24, 18, .86); border: 1px solid var(--line-2); color: #F7F8F2; border-radius: 12px; padding: 10px 16px; font-size: 14px; font-style: italic; text-align: center; animation: fade .3s both; transition: opacity .3s; }
 @keyframes bubbleIn { from { opacity: 0; transform: translate(-50%, -88%) scale(.85); } }
-.scene-overlay .pop { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: 16px; color: #0A2C23; background: var(--c); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .25); animation: popRise 2.4s var(--ease) both; white-space: nowrap; }
-.scene-overlay .pop.down { background: #2a1416; color: var(--c); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 0 2px var(--c); }
+.scene-overlay .pop { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: 16px; color: #0A0B0B; background: var(--c); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .25); animation: popRise 2.4s var(--ease) both; white-space: nowrap; }
+.scene-overlay .pop.down { box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 0 2px var(--c); }
 .scene-overlay .pop .icon { width: 16px; height: 16px; }
 @keyframes popRise { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -110%) scale(1.18); } 26% { transform: translate(-50%, -110%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%) scale(.95); } }
 .scene-overlay .emo { position: absolute; transform: translate(-50%, -50%); font-size: 28px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .4)); animation: emoPop 2.3s var(--ease) both; }

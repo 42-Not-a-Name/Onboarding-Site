@@ -181,12 +181,12 @@
   height: 6px;
   border: none;
   border-radius: 8px;
-  background: #2a5143;
+  background: var(--char-progress-track, #2a5143);
   color: var(--tier);
   overflow: hidden;
 }
 .char-progress::-moz-meter-bar { background: var(--tier); }
-.char-progress::-webkit-meter-bar { background: #2a5143; border: none; }
+.char-progress::-webkit-meter-bar { background: var(--char-progress-track, #2a5143); border: none; }
 .char-progress::-webkit-meter-optimum-value { background: var(--tier); }
 .char-collection { --tier: var(--mint); }
 .char-wardrobe-grid {
@@ -278,6 +278,29 @@
 .char-jump:hover, .char-filters button:hover { color: var(--text); }
 .char-empty { padding: 24px 12px; }
 .char-edit-look { display: grid; gap: 14px; justify-items: start; padding: 18px; }
+.char-wardrobe:has(.char-edit-look) {
+  --bg: inherit;
+  --bg-2: inherit;
+  --text: inherit;
+  --text-2: inherit;
+  --mint: inherit;
+  --red: inherit;
+  --line-2: inherit;
+  --char-panel: var(--bg-2);
+  --char-edge: var(--line-2);
+  --char-progress-track: var(--line-2);
+}
+.char-wardrobe:has(.char-edit-look) .char-stage {
+  background: radial-gradient(ellipse at 50% 32%, var(--bg), var(--bg-2) 66%);
+}
+.char-wardrobe:has(.char-edit-look) .char-stage::before {
+  background: var(--card-2);
+  border-color: var(--line-2);
+  box-shadow: 0 7px 0 var(--line), 0 15px 20px rgba(14, 58, 47, .12);
+}
+.char-wardrobe:has(.char-edit-look) :is(.char-option, .char-stage-caption) { background: var(--bg); }
+.char-wardrobe:has(.char-edit-look) .char-stage-caption .icon { color: var(--mint); }
+.char-wardrobe:has(.char-edit-look) :is(.char-option, .char-categories button)[aria-pressed="true"] { background: var(--mint-dim); }
 .cosmetic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr)); gap: 10px; }
 .cosmetic-card {
   display: flex;
