@@ -1,0 +1,198 @@
+{
+  "comment": "English texts and app settings for the requirement-profile self-assessment. The Czech statements, the competency of each statement, reversed statements and the Czech tips are read from the Slack workbook by make ingest (data/processed/self-assessment.json). statements_en follows the order of the statements in the workbook.",
+  "intro": {
+    "en": "Rate each statement from 1 (not like me at all) to 5 (very much like me). Use the whole scale and answer spontaneously – it takes about 10 minutes. You get your profile across the 10 competencies of the Škoda requirement profile, with your strengths and your potentials for development. This is a tool for self-reflection only: it is not used for appraisals or career decisions, and your answers stay in your profile.",
+    "cs": "Ohodnoťte každý výrok na stupnici 1 (vůbec mě nevystihuje) až 5 (velmi mě vystihuje). Využijte celou stupnici a odpovídejte spontánně – zabere to asi 10 minut. Dostanete svůj profil v 10 kompetencích požadavkového profilu Škoda Auto se silnými stránkami a potenciály k rozvoji. Jde pouze o nástroj pro sebereflexi: není podkladem pro hodnoticí pohovor ani kariérní rozhodnutí a vaše odpovědi zůstávají ve vašem profilu."
+  },
+  "scaleLabels": {
+    "en": [
+      "Not like me",
+      "Rarely",
+      "Partly",
+      "Mostly",
+      "Very much like me"
+    ],
+    "cs": [
+      "Nevystihuje mě",
+      "Spíše ne",
+      "Částečně",
+      "Spíše ano",
+      "Velmi mě vystihuje"
+    ]
+  },
+  "competencies": {
+    "efektivnispoluprace": {
+      "id": "perform-together",
+      "en": "Perform together",
+      "topics": [
+        "communication",
+        "team"
+      ],
+      "desc": {
+        "en": "We treat each other with trust and respect, share knowledge and solve difficult situations together – across divisions and brands.",
+        "cs": "Chovat se k sobě s důvěrou a respektem, sdílet znalosti a obtížné situace řešit společně – i napříč útvary a značkami."
+      },
+      "strength_en": "You seem to believe a team achieves more than individuals and that contacts are valuable. Actively support cooperation – connect with other teams, organise team activities and different ways of sharing knowledge.",
+      "potential_en": "How do you find working with other people? Do you manage to involve others and reach compromises? Company communities and the Degreed learning offer show how active, open cooperation works."
+    },
+    "zachazeniskomplexitou": {
+      "id": "handle-complexity",
+      "en": "Handle complexity",
+      "topics": [
+        "strategy"
+      ],
+      "desc": {
+        "en": "We solve complex issues in time, analyse them from different angles, see connections, focus on the essentials and explain our thinking clearly.",
+        "cs": "Řešit komplexní témata v přiměřeném čase, analyzovat je z různých hledisek, vidět souvislosti, soustředit se na podstatné a jasně vyjadřovat své úvahy."
+      },
+      "strength_en": "Processing complex information and seeing connections seems easy for you. Lead or moderate team discussions – new, complex topics that need a lot of research could be just right for you.",
+      "potential_en": "How do you make sense of large amounts of information? Can you explain your topics simply? Do you weigh opportunities and risks, and plan your work? A colleague, your manager, a mentor or Degreed can help."
+    },
+    "zakaznickenadseni": {
+      "id": "excite-customers",
+      "en": "Excite customers",
+      "topics": [
+        "culture"
+      ],
+      "desc": {
+        "en": "We look at products and services through the eyes of internal and external customers, build their trust and balance their interests with the company's.",
+        "cs": "Dívat se na produkty a služby očima interních i externích zákazníků, budovat jejich důvěru a vyvažovat jejich zájmy se zájmy firmy."
+      },
+      "strength_en": "Customer-oriented thinking is your thing! Start regular conversations with internal and external customers, or help your team see products and services from the customer's side.",
+      "potential_en": "Do you know your internal and external customers? Keep asking: who are our customers and how would they see this? What would I expect as a customer? Involve them from the very start."
+    },
+    "strategickeuvazovani": {
+      "id": "think-ahead",
+      "en": "Think ahead",
+      "topics": [
+        "strategy"
+      ],
+      "desc": {
+        "en": "We make the company fit for the future: we follow trends, markets and competitors, set a clear vision and goals, and implement them.",
+        "cs": "Připravovat firmu na budoucnost: sledovat trendy, trhy a konkurenci, formulovat jasnou vizi a cíle a realizovat je."
+      },
+      "strength_en": "To use this strength further, take even more responsibility for your topics and work on cross-division or group projects. Be active in strategic initiatives.",
+      "potential_en": "Get to know the Škoda Auto and Volkswagen Group strategies. Which trends shape your field, and what do you think about them? Share your views and follow current discussions."
+    },
+    "udrzitelneapodnikatelskejednani": {
+      "id": "act-as-owner",
+      "en": "Act as an owner",
+      "topics": [
+        "finance"
+      ],
+      "desc": {
+        "en": "We act with commitment as if it were our own company, decide under uncertainty, use resources efficiently and put the whole company above our own area.",
+        "cs": "Jednat s nasazením, jako by to byla naše firma, rozhodovat se i v nejistotě, efektivně využívat zdroje a stavět zájmy celé firmy nad vlastní oblast."
+      },
+      "strength_en": "This looks like one of your strengths. Use it even more: review processes for efficiency and sustainability, take responsibility and start change.",
+      "potential_en": "Do you take ownership? Are you efficient and do you think about sustainability? Do you decide in time and think through the costs and resources of your ideas?",
+      "cs": "Udržitelné a podnikatelské jednání"
+    },
+    "otevrenostnovemu": {
+      "id": "be-a-pioneer",
+      "en": "Be a pioneer",
+      "topics": [
+        "culture",
+        "digital"
+      ],
+      "desc": {
+        "en": "We are curious, question the status quo, dare to try new things and see failure as inspiration for the next innovation.",
+        "cs": "Být zvídavý, kriticky zkoumat současný stav, odvážně zkoušet nové věci a neúspěch brát jako inspiraci k dalším inovacím."
+      },
+      "strength_en": "Many company initiatives can help you use this strength – look for them and join in. Cross-division projects and actively sharing your ideas could be interesting for you.",
+      "potential_en": "Look at your routine work from a different angle and look for ways to improve it. Look for inspiration around you – podcasts or discussions with colleagues can help."
+    },
+    "vedenitymukuspechu": {
+      "id": "empower-teams",
+      "en": "Empower teams",
+      "topics": [
+        "team",
+        "development"
+      ],
+      "desc": {
+        "en": "We create trust and give orientation even when things change, develop people as individuals, celebrate success together and build an open feedback culture.",
+        "cs": "Vytvářet důvěru a dávat orientaci i v měnících se podmínkách, rozvíjet lidi jako jednotlivce, společně slavit úspěchy a budovat otevřenou kulturu zpětné vazby."
+      },
+      "strength_en": "Leading teams to success seems to give you joy! Keep learning about leading people and share your experience. Have you thought about becoming a mentor or leading a project?",
+      "potential_en": "The company offers tools for reflection, feedback and qualification. Learn about leading people and teams, talk with peers at your level and share experience. Join the Leadership community."
+    },
+    "osobninadseni": {
+      "id": "live-passion",
+      "en": "Live passion",
+      "topics": [
+        "culture"
+      ],
+      "desc": {
+        "en": "We are proud of the brand and what we do, work with energy, see meaning in our work and take others along.",
+        "cs": "Být hrdý na značku a na to, co děláme, pracovat s nasazením, vidět ve své práci smysl a strhnout pro něj i ostatní."
+      },
+      "strength_en": "You are enthusiastic about what you do. Share interesting stories about the company, discuss them with others and support the good image of your department.",
+      "potential_en": "Everybody has something they enjoy at work. What is it for you? Which topics excite you – or is it just hard to show your enthusiasm? The career map or Degreed can help."
+    },
+    "osobnirustastabilita": {
+      "id": "grow-personally",
+      "en": "Grow personally",
+      "topics": [
+        "transition",
+        "development"
+      ],
+      "desc": {
+        "en": "We strive to grow, leave our comfort zone, see change as an opportunity, know our emotions and resilience and learn from feedback.",
+        "cs": "Usilovat o osobní růst, vystupovat z komfortní zóny, vnímat změnu jako příležitost, znát své emoce a odolnost a učit se ze zpětné vazby."
+      },
+      "strength_en": "Openness to change and new things seems to be among your strengths. Take part in changes in your team and the company and inspire others with your approach.",
+      "potential_en": "How do you cope with change and unknown situations? Do you actively ask others for feedback? Find someone who inspires you and can support your development."
+    },
+    "integritaacompliance": {
+      "id": "live-integrity",
+      "en": "Live integrity and compliance",
+      "topics": [
+        "legal"
+      ],
+      "desc": {
+        "en": "We act with integrity and by the company's values, follow laws and rules at all times, address errors and risks openly and keep our word.",
+        "cs": "Jednat čestně a v souladu s hodnotami firmy, vždy dodržovat zákony a pravidla, otevřeně řešit chyby a rizika a dodržovat dohody."
+      },
+      "strength_en": "Stay a role model and support open conversations on this topic. Maybe your department has an integrity and compliance ambassador role – it could suit you.",
+      "potential_en": "These competencies matter a lot to the company. Talk with your manager, for example about the Code of Conduct, follow integrity and compliance topics in your area and keep up to date with e-learning.",
+      "cs": "Integrita a compliance"
+    }
+  },
+  "statements_en": [
+    "I prefer working alone to working in a group.",
+    "I actively share my knowledge with others, even when nobody asked me to.",
+    "Colleagues describe me as someone who stands up for others.",
+    "Quick results matter more to me than solutions worked out together.",
+    "I find it easy to set priorities when I have many tasks.",
+    "Others describe me as someone who can explain complex topics simply.",
+    "I find it easy to see opportunities and risks and draw conclusions from them.",
+    "For all my topics, I know who my internal or external customers are.",
+    "Protecting the company's interests matters more to me than meeting customers' wishes.",
+    "Quick results matter more to me than getting regular feedback from customers.",
+    "I am especially good at offering solutions (products or services) that fit my customers' needs.",
+    "I prefer developing my own ideas based on current trends to carrying out ideas given in advance.",
+    "I like to boldly question current trends and follow new ones.",
+    "I like routine tasks with clear instructions.",
+    "I actively look for tasks that bring environmental and social value besides value for the company.",
+    "A working day feels especially successful when resources (such as time or material) were used as well as possible.",
+    "I ask myself whether topics and projects bring success only to my department or to the whole company.",
+    "I feel especially good when I can take responsibility for my work.",
+    "I have the courage to keep proposing new topics, even when people around me reject them at first.",
+    "Colleagues describe me as someone with particularly innovative ideas.",
+    "I quickly see when a process can be improved and work out a solution.",
+    "I prefer developing people and teams to pushing technical topics.",
+    "In recent months I have given positive feedback several times.",
+    "Colleagues describe me as someone who gives critical feedback actively and constructively.",
+    "I like helping people find their way, take responsibility, and I support them.",
+    "I can encourage others while they work on their tasks.",
+    "My motivation and enthusiasm spread to my colleagues.",
+    "Results matter more to me than fun and motivation at work.",
+    "I talk about my work with enthusiasm to friends and family.",
+    "Mistakes and failures frustrate and demotivate me for a long time.",
+    "To be successful, I always have to go beyond my limits.",
+    "I like facing new situations.",
+    "I find it easy to deal with risks and mistakes openly.",
+    "Others know which values matter most to me.",
+    "Even under pressure, I can weigh the consequences of my actions."
+  ]
+}
