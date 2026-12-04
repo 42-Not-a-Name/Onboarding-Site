@@ -82,6 +82,7 @@ def bootstrap(journey_id: str, preview: bool) -> dict:
         "encounters": store._read_json(store.CONFIG / "encounters.json", {}).get("encounters", []),
         "lessons": lessons.get("lessons", {}),
         "digest": _digest_for(journey),
+        "selfAssessment": store.self_assessment(),
         "meta": {
             "llm": ai.llm_config() is not None,
             "ingestedAt": lessons.get("generatedAt"),
@@ -132,6 +133,19 @@ class Handler(BaseHTTPRequestHandler):
     # ----- static files -----
     def serve_static(self, path: str):
         rel = path.lstrip("/") or "index.html"
+        if rel.startswith("media/"):  # summary-sheet pictures made by make ingest
+            base = (store.ROOT / "data" / "processed").resolve()
+            target = (base / rel).resolve()
+            if not str(target).startswith(str(base)) or not target.is_file():
+                return self.send_json({"error": "Not found"}, 404)
+            data = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=3600")
+            self.end_headers()
+            self.wfile.write(data)
+            return None
         target = (WEB / rel).resolve()
         if not str(target).startswith(str(WEB.resolve())) or not target.is_file():
             target = WEB / "index.html"  # single-page app fallback
@@ -201,7 +215,8 @@ class Handler(BaseHTTPRequestHandler):
                 "journeys": STORE.admin_view("journeys"),
                 "simulations": STORE.admin_view("simulations"),
                 "settings": STORE.settings(),
-                "lessons": {k: {"title": v["title"], "slides": len(v["slides"]), "durationSec": v["durationSec"]}
+                "lessons": {k: {"title": v["title"], "slides": len(v["slides"]), "durationSec": v["durationSec"],
+                                "langs": ["en", "cs"] if v.get("cs") else [v.get("lang", "en")], "summary": bool(v.get("summary"))}
                             for k, v in store.lessons().get("lessons", {}).items()},
                 "resources": store.resources(),
                 "llm": ai.llm_config() is not None,
@@ -225,7 +240,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Expected a JSON object"}, 400)
 
         if p == "/api/events":
-            allowed = {k: body.get(k) for k in ("type", "mission", "topic", "journey", "xp", "score", "sim", "passed", "minutes", "anon")}
+            allowed = {k: body.get(k) for k in ("type", "mission", "topic", "journey", "xp", "score", "sim", "passed", "minutes", "anon", "rating")}
+            if isinstance(body.get("scores"), dict):  # anonymous self-assessment averages (no answers)
+                allowed["scores"] = {str(k)[:40]: round(float(v), 1) for k, v in list(body["scores"].items())[:20]
+                                     if isinstance(v, (int, float))}
+            if isinstance(body.get("comment"), str) and body["comment"].strip():
+                allowed["comment"] = body["comment"].strip()[:400]  # anonymous lesson feedback
             STORE.add_event(allowed)
             return self.send_json({"ok": True})
         if p == "/api/login":

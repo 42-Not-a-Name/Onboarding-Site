@@ -3,12 +3,12 @@ import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, $$, modal, toast, brandMark, brandLockup } from '../ui.js';
 
-const TYPES = ['article', 'video', 'audio', 'quiz', 'reflection', 'real', 'discovery', 'ai'];
+const TYPES = ['article', 'video', 'audio', 'module', 'quiz', 'reflection', 'real', 'discovery', 'ai', 'selfcheck'];
 const ICONS = ['compass', 'users', 'chat', 'heart', 'clipboard', 'target', 'coins', 'sprout', 'cpu', 'shield', 'flag', 'star'];
 const A = { token: sessionStorage.getItem('lq.admin'), state: null, tab: 'overview', jid: 'new-leader', work: null, dirty: false, simId: null, simText: '' };
 const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const uniqueId = (base, taken) => { let id = base || 'item', n = 2; while (taken.has(id)) id = `${base}-${n++}`; return id; };
-const TYPE_HELP = { article: 'typeHelp_article', video: 'typeHelp_video', audio: 'typeHelp_audio', quiz: 'typeHelp_quiz', reflection: 'typeHelp_reflection', real: 'typeHelp_real', discovery: 'typeHelp_discovery', ai: 'typeHelp_ai' };
+const TYPE_HELP = { article: 'typeHelp_article', video: 'typeHelp_video', audio: 'typeHelp_audio', quiz: 'typeHelp_quiz', reflection: 'typeHelp_reflection', real: 'typeHelp_real', discovery: 'typeHelp_discovery', ai: 'typeHelp_ai', module: 'typeHelp_module', selfcheck: 'typeHelp_selfcheck' };
 const tr = (v, l = 'en') => (v && typeof v === 'object' ? v[l] || '' : v || '');
 
 async function api(path, opts = {}) {
@@ -54,7 +54,7 @@ function pickJourney(id) {
 
 function shell(app, inner) {
   const tabs = [['overview', 'home'], ['content', 'layers'], ['users', 'users'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
-  app.innerHTML = `<div style="min-height:100vh">
+  app.innerHTML = `<div class="admin-shell" style="min-height:100vh">
     <header class="topbar"><div class="row">${brandLockup()}<span class="chip gold">${t('admin')}</span></div><div class="spacer"></div>
       <span class="chip ${A.state.llm ? 'mint' : ''}">${icon('bolt', 'sm')} ${A.state.llm ? t('llmOn') : t('llmOff')}</span>
       <a class="btn sm" href="#/">${icon('home', 'sm')} ${t('backToApp')}</a><button class="btn ghost sm" data-act="logout">${icon('logout', 'sm')}</button></header>
@@ -156,7 +156,8 @@ function addWizard(app, { kind = null, topic = null } = {}) {
       <div class="field"><label>${t('title')} · EN *</label><input class="input" name="en" required placeholder="e.g. Giving feedback that lands"></div>
       <div class="field"><label>${t('title')} · CZ</label><input class="input" name="cs" placeholder="${t('optional')}"></div>
       <div class="field full"><label>${t('description')} · EN</label><input class="input" name="den" placeholder="${t('oneLine')}"></div>
-      <div class="field"><label>${t('minutes')}</label><input class="input" type="number" min="1" name="min" value="${{ article: 4, video: 5, audio: 5, quiz: 3, reflection: 5, real: 20, discovery: 3, ai: 5 }[type]}"></div>
+      ${['video', 'audio', 'module'].includes(type) ? `<div class="field full"><label>${t('sourceLesson')}</label><select class="select" name="source">${Object.entries(A.state.lessons).filter(([, v]) => type !== 'module' || v.summary).map(([k, v]) => `<option value="${k}">${esc(v.title)}</option>`).join('') || '<option value="">—</option>'}</select><span class="tiny muted">${t('sourceHint')}</span></div>` : ''}
+      <div class="field"><label>${t('minutes')}</label><input class="input" type="number" min="1" name="min" value="${{ article: 4, video: 5, audio: 5, quiz: 3, reflection: 5, real: 20, discovery: 3, ai: 5, module: 3, selfcheck: 10 }[type]}"></div>
       <label class="check" style="align-self:end"><input type="checkbox" name="opt"><span>${t('optionalSide')}</span></label></form>
       <p class="tiny muted" style="margin-top:10px">${icon('info', 'sm')} ${t('wizardNext')}</p>`;
     foot.innerHTML = `<button class="btn" data-back>${icon('chevLeft', 'sm')} ${t('back')}</button><button class="btn primary" data-ok>${t('createAndEdit')} ${icon('arrowRight', 'sm')}</button>`;
@@ -169,6 +170,7 @@ function addWizard(app, { kind = null, topic = null } = {}) {
         title: { en: f.en.value.trim(), ...(f.cs.value.trim() ? { cs: f.cs.value.trim() } : {}) }, description: { en: f.den.value.trim() }, objectives: [], status: 'draft', ...(f.opt.checked ? { optional: true } : {}) };
       if (PAYLOAD_KEY[type]) m[PAYLOAD_KEY[type]] = structuredClone(PAYLOAD_TEMPLATE[type]);
       if (type === 'article') m.body = { en: '## ' + m.title.en + '\n\nWrite the lesson here.' };
+      if (f.source?.value) m.source = f.source.value;
       const last = A.work.missions.map(x => x.topic).lastIndexOf(tid); A.work.missions.splice(last + 1, 0, m);
       A.dirty = true; md.close(); goContent(); missionEditor(app, m.id);
     };
@@ -323,7 +325,7 @@ function missionEditor(app, id, topicId) {
   const sameTopic = A.work.missions.filter(x => x.topic === m0.topic && x.id !== m0.id);
   const body = m => {
     const pk = PAYLOAD_KEY[m.type];
-    const usesSource = ['article', 'video', 'audio'].includes(m.type);
+    const usesSource = ['article', 'video', 'audio', 'module'].includes(m.type);
     return `<div class="form-grid">
       <div class="field"><label>ID</label><input class="input" name="id" value="${esc(m.id)}" ${isNew ? `pattern="[a-z0-9-]*" placeholder="${t('autoFromTitle')}"` : 'readonly'}></div>
       <div class="field"><label>${t('type')}</label><select class="select" name="type" id="mtype">${TYPES.map(x => `<option value="${x}" ${x === m.type ? 'selected' : ''}>${t('type_' + x)}</option>`).join('')}</select></div>
@@ -334,7 +336,7 @@ function missionEditor(app, id, topicId) {
       <div class="field"><label>${t('status')}</label><select class="select" name="status"><option value="published" ${m.status !== 'draft' ? 'selected' : ''}>${t('published')}</option><option value="draft" ${m.status === 'draft' ? 'selected' : ''}>${t('draft')}</option></select></div>
       <div class="field full"><label>${t('resourceGains')}</label><div class="row wrap">${['reputation', 'budget', 'productivity'].map(r => `<label class="row small" style="gap:6px;color:${S.data.settings.resources.colors[r]}">${icon({ reputation: 'heart', budget: 'wallet', productivity: 'trend' }[r], 'sm')} ${t('m_' + r)} <input class="input" type="number" min="0" max="30" name="g_${r}" value="${m.gives?.[r] || 0}" style="width:80px"></label>`).join('')}</div><span class="tiny muted">${t('gainsHint')}</span></div>
       <label class="check" style="align-self:end"><input type="checkbox" name="optional" ${m.optional ? 'checked' : ''}><span>${t('optionalSide')}</span></label>
-      ${usesSource ? `<div class="field full"><label>${t('sourceLesson')}</label><select class="select" name="source"><option value="">— ${t('authoredText')} —</option>${Object.entries(lessons).map(([k, v]) => `<option value="${k}" ${k === m.source ? 'selected' : ''}>${esc(v.title)} (${v.slides} slides, ${Math.round(v.durationSec / 60)} min)</option>`).join('')}</select><span class="tiny muted">${t('sourceHint')}</span></div>` : ''}
+      ${usesSource ? `<div class="field full"><label>${t('sourceLesson')}</label><select class="select" name="source"><option value="">— ${t('authoredText')} —</option>${Object.entries(lessons).filter(([, v]) => m.type !== 'module' || v.summary).map(([k, v]) => `<option value="${k}" ${k === m.source ? 'selected' : ''}>${esc(v.title)} (${v.slides} slides, ${Math.round(v.durationSec / 60)} min${v.langs ? ', ' + v.langs.join('+') : ''}${v.summary ? ', summary sheet' : ''})</option>`).join('')}</select><span class="tiny muted">${t('sourceHint')}</span></div>` : ''}
       ${m.type === 'article' ? bilingual('body', t('articleBody'), m.body, true, 8) : ''}
       ${pk ? `<div class="field full"><label>${t('payload_' + m.type)} (JSON)</label><textarea class="textarea code" name="payload" id="payload">${esc(JSON.stringify(m[pk] || PAYLOAD_TEMPLATE[m.type], null, 2))}</textarea><div id="pv"></div></div>` : ''}
       <div class="field full"><label>${t('prerequisites')} (${t('prereqDefault')})</label><div class="row wrap" style="gap:6px">${sameTopic.map(x => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="pre_${x.id}" ${(m.prereqs || []).includes(x.id) ? 'checked' : ''}> ${esc(tr(x.title))}</label>`).join('') || '<span class="small muted">—</span>'}</div></div>
@@ -374,7 +376,7 @@ function missionEditor(app, id, topicId) {
     let m; try { m = collect(); } catch (err) { toast(t('fixJson') + ': ' + err.message, 4000); return; }
     if (!m.title.en) return toast(t('titleRequired'));
     if (isNew && !m.id) m.id = uniqueId(`${m.topic}-${slug(m.title.en)}`.slice(0, 48), new Set(A.work.missions.map(x => x.id)));
-    if (['article', 'video', 'audio'].includes(m.type) && !m.source && !(m.type === 'article' && m.body)) return toast(t('needSourceOrBody'));
+    if (['article', 'video', 'audio', 'module'].includes(m.type) && !m.source && !(m.type === 'article' && m.body)) return toast(t('needSourceOrBody'));
     if (isNew) { if (A.work.missions.some(x => x.id === m.id)) return toast(t('idExists')); const last = A.work.missions.map(x => x.topic).lastIndexOf(m.topic); A.work.missions.splice(last + 1, 0, m); }
     else A.work.missions[A.work.missions.findIndex(x => x.id === m0.id)] = m;
     A.dirty = true; md.close(); content(app);
@@ -485,7 +487,17 @@ async function analytics(app) {
       <div class="card"><h3>${t('simCompletion')}</h3>${d.simulations.map(s => `<div class="bar-h"><span>${esc(tr(s.topic, S.lang))}</span><div class="progress gold"><i style="width:${s.passRate}%"></i></div><b>${s.passRate}%</b></div><div class="tiny muted" style="margin:-4px 0 10px">${s.attempts} ${t('attemptsLower')}</div>`).join('')}
         <h3 style="margin-top:18px">${t('formatMix')}</h3><div class="row" style="height:14px;border-radius:9999px;overflow:hidden;gap:0">${d.formats.map((f, i) => `<i title="${f.type} ${f.share}%" style="display:block;height:100%;width:${f.share}%;background:${['#0E3A2F', '#78FAAE', '#0961A1', '#F7B046', '#F15252', '#1ED4DF'][i]}"></i>`).join('')}</div><div class="row wrap tiny muted" style="margin-top:6px;gap:10px">${d.formats.map(f => `<span>${t('type_' + f.type)} ${f.share}%</span>`).join('')}</div></div>
       <div class="card"><h3>${t('anonFeedback')}</h3>${d.feedback.map(f => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="small">“${esc(f.text)}”</div><div class="tiny gold">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</div></div>`).join('')}</div>
+      <div class="card"><h3>${t('saCohort')}</h3>${(() => {
+        const sa = d.live.selfAssessment || { count: 0, avg: {} };
+        if (!sa.count) return `<p class="small muted">${t('saNone')}</p>`;
+        const comps = S.data?.selfAssessment?.competencies || Object.keys(sa.avg).map(id => ({ id, name: { en: id } }));
+        const nm = c => (c.name?.[S.lang] || c.name?.en || c.id);
+        return `<p class="tiny muted" style="margin-top:-4px">${t('saCohortSub', { n: sa.count })}</p>` + comps.filter(c => sa.avg[c.id] != null).sort((x, y) => sa.avg[x.id] - sa.avg[y.id]).map(c => `<div class="sc-row ${sa.avg[c.id] < 3.1 ? 'potential' : sa.avg[c.id] > 3.9 ? 'strength' : ''}"><span>${esc(nm(c))}</span><div class="sc-bar"><i style="width:${((sa.avg[c.id] - 1) / 4 * 100).toFixed(0)}%"></i></div><b>${sa.avg[c.id].toFixed(1)}</b></div>`).join('');
+      })()}</div>
       <div class="card"><h3>${t('liveServer')}</h3><div class="row wrap" style="gap:26px"><div class="kpi"><b>${d.live.learners}</b><span>${t('kpiLearners')}</span></div><div class="kpi"><b>${d.live.missionsCompleted}</b><span>${t('missionsDone')}</span></div><div class="kpi"><b>${d.live.simulationsFinished}</b><span>${t('simsFinished')}</span></div></div>
+        <div class="row wrap" style="gap:26px;margin-top:12px"><div class="kpi"><b>${d.live.avgRating ?? '—'}${d.live.avgRating ? '<span class="small muted"> / 5</span>' : ''}</b><span>${t('liveRating')} (${d.live.ratings || 0})</span></div><div class="kpi"><b>${d.live.avgMinutes ?? '—'}</b><span>${t('liveMinutes')}</span></div></div>
+        ${d.live.comments?.length ? `<div style="margin-top:12px"><div class="upper">${t('liveComments')}</div>${d.live.comments.map(c => `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="small">“${esc(c.text)}”</div><div class="tiny gold">${'★'.repeat(c.rating)}${'☆'.repeat(5 - c.rating)} <span class="muted">· ${esc(c.mission || '')}</span></div></div>`).join('')}</div>` : ''}
+        ${d.live.lowest?.length ? `<div class="small" style="margin-top:12px"><div class="upper">${t('lowestRated')}</div>${d.live.lowest.map(([id, avg, n]) => `<div class="row" style="justify-content:space-between"><span>${esc(id)}</span><b>${avg} ★ <span class="tiny muted">(${n})</span></b></div>`).join('')}</div>` : ''}
         ${d.live.topMissions.length ? `<div class="small" style="margin-top:12px">${d.live.topMissions.map(([id, n]) => `<div class="row" style="justify-content:space-between"><span>${esc(id)}</span><b>${n}</b></div>`).join('')}</div>` : `<p class="small muted" style="margin-top:10px">${t('noLiveYet')}</p>`}</div>
     </div>`;
 }

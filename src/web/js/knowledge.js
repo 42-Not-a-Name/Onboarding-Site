@@ -1,6 +1,6 @@
 // "Test your knowledge": a mixed quiz over the modules (topics) the learner has reached.
 // Opened from the kiosk in the common space and from the top of the Resource Library.
-import { S, L, save, topics, mission, missionsOf, topicUnlocked, nextStep, grantReward, today, settings, gainsFor, RES, RES_ICON } from './state.js';
+import { S, L, save, bumpDaily, topics, mission, missionsOf, topicUnlocked, nextStep, grantReward, today, settings, gainsFor, RES, RES_ICON } from './state.js';
 import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { esc, modal, shuffled, ring } from './ui.js';
@@ -98,7 +98,7 @@ export function knowledgeTest({ scene = false, onClose, quick = false } = {}) {
     foot.querySelector('[data-close]').onclick = () => md.close();
     body.querySelectorAll('[data-k]').forEach(b => {
       b.onclick = () => {
-        const k = +b.dataset.k; const right = k === q.answer;
+        const k = +b.dataset.k; const right = k === q.answer; if (right) bumpDaily('quiz');
         run.answers.push({ q, k, right });
         let gain = '';
         if (right) {

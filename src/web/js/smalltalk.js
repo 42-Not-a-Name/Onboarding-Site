@@ -49,3 +49,22 @@ const GENERIC = [
 ];
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 export const smalltalkFor = who => SMALLTALK[slug(who?.name)] || GENERIC;
+
+// Relationship hearts: good conversations build trust (0–5). At 3 hearts a colleague shares a
+// personal leadership tip; at 5 you have a trusted colleague (achievement).
+export const BOND_MAX = 5;
+export const BOND_TIP_AT = 3;
+export const TIPS = {
+  jana: T('Between us: before you change any plan, ask me why it looks the way it does. Half of the “strange” steps protect us from a supplier who is often late.', 'Mezi námi: než změníš jakýkoli plán, zeptej se mě, proč vypadá tak, jak vypadá. Polovina „divných“ kroků nás chrání před dodavatelem, který často mešká.'),
+  petr: T('The line trusts leaders who come to the shop floor when nothing is wrong. Five minutes at the start of the shift is worth more than a long e-mail.', 'Linka věří vedoucím, kteří přijdou do provozu, i když se nic neděje. Pět minut na začátku směny má větší cenu než dlouhý e-mail.'),
+  radek: T('If you need budget, bring me the problem, not the solution. We find the money faster when I understand what hurts.', 'Když potřebuješ rozpočet, přines mi problém, ne řešení. Peníze najdeme rychleji, když pochopím, co bolí.'),
+  lucie: T('I learn fastest when someone shows me once and then lets me try. Please don’t take tasks back when I am slow at first.', 'Nejrychleji se učím, když mi to někdo jednou ukáže a pak mě nechá zkusit. Prosím, neber mi úkoly zpátky, když jsem ze začátku pomalejší.'),
+  karel: T('Thirty years here taught me one thing: say what you will do, then do it. People forgive a lot, but not broken promises.', 'Třicet let tady mě naučilo jednu věc: řekni, co uděláš, a pak to udělej. Lidé odpustí hodně, ale ne nedodržené slovo.'),
+  ivana: T('Call HR early. A five-minute question in January saves a week of fixing vacation plans in July.', 'Volej HR včas. Pětiminutová otázka v lednu ušetří týden oprav plánu dovolených v červenci.'),
+  eva: T('Give feedback within a day, even if it is short. Old feedback feels like criticism, fresh feedback feels like help.', 'Dávej zpětnou vazbu do druhého dne, i kdyby krátkou. Stará zpětná vazba zní jako kritika, čerstvá jako pomoc.'),
+  martin: T('I don’t expect you to know everything. I expect you to tell me early when something is going wrong – then we fix it together.', 'Nečekám, že budeš vědět všechno. Čekám, že mi včas řekneš, když se něco nedaří – a pak to spolu vyřešíme.'),
+  tomas: T('Share the numbers with the team, not just the targets. When we see the whole picture, we suggest better solutions.', 'Sdílej s týmem čísla, ne jen cíle. Když vidíme celý obrázek, navrhujeme lepší řešení.'),
+  ondrej: T('Safety first is not a slogan for us. If you stop the line for safety once, the team will trust you for years.', 'Bezpečnost na prvním místě pro nás není heslo. Když jednou zastavíš linku kvůli bezpečnosti, tým ti bude věřit roky.'),
+};
+export const bondKey = who => slug(who?.name);
+export const tipFor = who => TIPS[slug(who?.name)] || null;

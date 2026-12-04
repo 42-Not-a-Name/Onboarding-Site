@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { S, L, rarityOf, levelProgress, rankOf, mission, topic, RES, RES_ICON, resColor, cap, gainsFor, recovering, retakeGains } from './state.js';
+import { S, L, rarityOf, track, levelProgress, rankOf, mission, RES, RES_ICON, resColor, cap, gainsFor, recovering, retakeGains, topicsAt, gateSims } from './state.js';
 import { t } from './i18n.js';
 import { C } from './theme.js';
 
@@ -81,23 +81,112 @@ export function hexPoints(cx, cy, r, flat = false) {
 export function tierBadge(inner = '') {
   return `<svg class="hexbg tier" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="10" style="fill:var(--tier)"/><polygon points="62,6 94,6 94,34" fill="#fff" fill-opacity=".32"/>${inner}</svg>`;
 }
-/** Achievement unlocked: a separate bubble that slides in, stacks and fades on its own. */
-export function achievementBubble(list) {
+// ---------- celebrations: one at a time ----------
+// Achievement bubbles, level-ups, chapter cards and colleague shout-outs all go through one queue,
+// so they never pile up on top of each other or on top of an open window.
+const celebQ = [];
+let celebBusy = false;
+// never interrupt a running simulation or an open window; full-screen cards also wait until the sim review is left
+const celebBlocked = () => !!document.querySelector('.overlay, .tour-tip, .boss-intro') || /^#\/sim\/[^/]+\/play/.test(location.hash);
+const bigBlocked = () => /^#\/sim\/[^/]+\/(play|review)/.test(location.hash);
+function pumpCeleb() {
+  if (celebBusy || !celebQ.length || celebBlocked()) return;
+  // a chapter card goes before waiting bubbles as soon as it is allowed; otherwise first come, first served
+  let i = celebQ.findIndex(c => c.urgent);
+  if (i < 0 && !bigBlocked()) i = celebQ.findIndex(c => c.big);
+  if (i < 0) i = celebQ.findIndex(c => !c.big || !bigBlocked());
+  if (i < 0) return;
+  celebBusy = true;
+  const { job } = celebQ.splice(i, 1)[0];
+  let finished = false;
+  const done = () => { if (finished) return; finished = true; celebBusy = false; setTimeout(pumpCeleb, 260); };
+  try { job(done); } catch { done(); }
+  setTimeout(done, 12000); // safety net
+}
+/** Queue a celebration. `job(done)` shows something and calls done() once it is gone. `big` = a window that should not cover a sim review. */
+export function celebrate(job, { first = false, big = false } = {}) { const item = { job, big, urgent: first }; first ? celebQ.unshift(item) : celebQ.push(item); setTimeout(pumpCeleb, 60); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('lq:overlay-closed', () => setTimeout(pumpCeleb, 380));
+  window.addEventListener('hashchange', () => setTimeout(pumpCeleb, 700));
+  setInterval(pumpCeleb, 1500);
+}
+function popStack() {
   let wrap = $('.ach-pop-stack');
   if (!wrap) { wrap = document.createElement('div'); wrap.className = 'ach-pop-stack'; wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); document.body.append(wrap); }
-  list.forEach((a, i) => setTimeout(() => {
+  return wrap;
+}
+/** Show one bubble (an element) in the corner; resolves when it has faded out. */
+export function showPop(el, done, ms = 3400) {
+  const wrap = popStack();
+  let gone = false;
+  const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); done?.(); }, 320); };
+  el.addEventListener('click', e => { if (!e.target.closest('button')) close(); });
+  el.addEventListener('lq:close', close);
+  wrap.append(el);
+  let timer = setTimeout(close, ms);
+  el.addEventListener('mouseenter', () => clearTimeout(timer));
+  el.addEventListener('mouseleave', () => { clearTimeout(timer); timer = setTimeout(close, 1600); });
+  return close;
+}
+/** Achievement unlocked: bubbles shown one after another; a big batch is summarised. */
+export function achievementBubble(list) {
+  const shown = list.length > 3 ? list.slice(0, 2) : list;
+  shown.forEach(a => celebrate(done => {
     const r = rarityOf(a);
     const el = document.createElement('a');
     el.href = '#/achievements'; el.className = `ach-pop tier-${r}`;
     el.innerHTML = `<div class="badge">${tierBadge()}${icon(a.icon)}</div>
       <div class="ach-pop-text"><div class="ach-pop-kicker">${icon('trophy', 'sm')} ${t('achievementUnlocked')}</div><b>${esc(L(a.title))}</b><span>${esc(L(a.desc))}</span></div>
       <span class="rarity-pill">${t('characterRarity_' + r)}</span>`;
-    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
-    el.onclick = () => close();
-    wrap.append(el);
-    while (wrap.children.length > 3) wrap.firstElementChild.remove();
-    setTimeout(close, 6000);
-  }, 450 + i * 700));
+    showPop(el, done);
+  }));
+  if (list.length > 3) celebrate(done => {
+    const el = document.createElement('a');
+    el.href = '#/achievements'; el.className = 'ach-pop tier-rare';
+    el.innerHTML = `<div class="badge">${tierBadge()}${icon('trophy')}</div><div class="ach-pop-text"><div class="ach-pop-kicker">${icon('spark', 'sm')} ${t('achievementUnlocked')}</div><b>${t('moreAchievements', { n: list.length - 2 })}</b><span>${t('moreAchievementsSub')}</span></div>`;
+    showPop(el, done);
+  });
+}
+/** Confetti from the top of the screen (pure CSS; respects reduced motion). */
+export function confetti(n = 46) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['#78FAAE', '#F5C76B', '#FF9A85', '#7FB8FF', '#FFFFFF', '#0E3A2F'];
+  box.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${(Math.random() * 160 - 80).toFixed(0)}px;--rot:${(Math.random() * 720 - 360).toFixed(0)}deg;--d:${(900 + Math.random() * 900).toFixed(0)}ms;animation-delay:${(Math.random() * 260).toFixed(0)}ms;background:${cols[i % cols.length]};${i % 3 ? '' : 'border-radius:50%;'}"></i>`).join('');
+  document.body.append(box);
+  setTimeout(() => box.remove(), 2400);
+}
+/** Little hop of the player's avatar (sidebar portrait and office figure). */
+export function avatarHop() {
+  for (const el of $$('.sidebar-foot .me, [data-player-figure]')) { el.classList.remove('hop'); void el.getBoundingClientRect(); el.classList.add('hop'); setTimeout(() => el.classList.remove('hop'), 1000); }
+}
+/** Level-up: confetti, a hop and a short banner. */
+export function levelUpCelebration(level) {
+  $$('.ach-pop:not(.out)').forEach(el => el.dispatchEvent(new Event('lq:close')));
+  celebrate(done => {
+    confetti();
+    avatarHop();
+    const el = document.createElement('div'); el.className = 'levelup-banner'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="lub-kicker">${icon('crown', 'sm')} ${t('levelUpShort')}</div><div class="lub-n">${level}</div><div class="lub-rank">${esc(rankOf(level))}</div>`;
+    document.body.append(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); done(); }, 360); }, 2200);
+  }, { first: true });
+}
+/** Chapter complete: a small story card between two chapters. */
+export function chapterCard(prev, next, { onOpen, fastTrack = false } = {}) {
+  celebrate(done => {
+    confetti(fastTrack ? 44 : 30);
+    const m = modal(`<div class="modal-body chapter-card ${fastTrack ? 'fast' : ''}">
+        <div class="ch-pages"><span class="ch-done">${icon(fastTrack ? 'bolt' : 'check')} ${t('chapterN', { n: prev.depth })} · ${esc(L(prev.title))}</span></div>
+        <div class="upper mint" style="margin-top:14px">${fastTrack ? t('chapterFastTrack') : t('chapterComplete')}</div>
+        <div class="ch-num">${t('chapterN', { n: next.depth })}</div>
+        <h2 class="ch-title">${esc(L(next.title))}</h2>
+        <p class="muted" style="max-width:420px;margin:8px auto 0">${fastTrack ? t('chapterFastSub') : esc(L(next.story) || t('chapterStoryDefault'))}</p>
+        <div class="ch-perks"><span>${icon('layers', 'sm')} ${t('chapterPerkTopicsN', { n: topicsAt(next.depth).length })}</span>${gateSims(next.depth)[0] ? `<span>${icon('crown', 'sm')} ${t('chapterPerkBoss', { sim: esc(L(gateSims(next.depth)[0].title)) })}</span>` : ''}<span>${icon('building', 'sm')} ${t('chapterPerkOffice')}</span></div>
+      </div>
+      <div class="modal-foot"><a class="btn" href="#/journey" data-close>${icon('map')} ${t('viewJourney')}</a><button class="btn primary" data-close>${t('chapterStart')} ${icon('arrowRight')}</button></div>`, { onClose: () => done() });
+    onOpen?.(m);
+  }, { big: true });
 }
 if (typeof window !== 'undefined') window.addEventListener('lq:achievements', e => achievementBubble(e.detail || []));
 
@@ -178,7 +267,7 @@ export function resBar(r, value, { req = null } = {}) {
 }
 
 // ---------- XP reward overlay ----------
-export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueLabel } = {}) {
+export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueLabel, feedback } = {}) {
   const lp = levelProgress();
   const parts = Array.from({ length: 18 }, (_, i) => `<i style="--r:${i * 20}deg;animation-delay:${(i % 3) * 60}ms;${i % 2 ? 'background:#F5C76B' : ''}"></i>`).join('');
   const affected = RES.filter(k => r.res?.[k]);
@@ -217,7 +306,7 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
       <h2>${esc(title || t('missionComplete'))}</h2>
       ${subtitle ? `<p class="muted small" style="margin-bottom:4px">${esc(subtitle)}</p>` : ''}
       ${resCards}
-      ${r.xp ? `<div class="xp-big">${icon('bolt', 'sm')} +<span data-count="${r.xp}">0</span> XP</div>` : r.penalty ? '' : r.retake ? `<p class="muted small" style="margin-top:8px">${t('retakeNote')}</p>` : `<p class="muted small" style="margin-top:8px">${t('alreadyEarned')}</p>`}
+      ${r.xp ? `<div class="xp-big">${icon('bolt', 'sm')} +<span data-count="${r.xp}">0</span> XP</div>` : r.penalty ? '' : r.retake ? `<p class="muted small" style="margin-top:8px">${t('retakeNote')}</p>` : r.sim ? '' : `<p class="muted small" style="margin-top:8px">${t('alreadyEarned')}</p>`}
       <div style="max-width:340px;margin:12px auto 0">
         <div class="row small" style="justify-content:space-between"><span>${t('level')} ${lp.n} · ${esc(rankOf())}</span><span class="muted">${lp.need ? `${lp.need} XP ${t('toNext')}` : 'MAX'}</span></div>
         <div class="progress" style="margin-top:6px"><i style="width:0" data-w="${lp.pct}"></i></div>
@@ -245,17 +334,29 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
     });
   }, 240);
   m.el.querySelector('[data-act="go"]').onclick = () => { m.close(); onContinue?.(); };
+  if (feedback) {
+    // anonymous "was this useful?" rating – shows up in Admin → Analytics
+    const box = document.createElement('div'); box.className = 'fb-box';
+    box.innerHTML = `<div class="small" style="font-weight:700">${t('fb_q')}</div><div class="fb-stars" role="radiogroup" aria-label="${t('fb_q')}">${[1, 2, 3, 4, 5].map(v => `<button role="radio" data-fb="${v}" aria-label="${v} / 5">★</button>`).join('')}</div>
+      <div class="fb-more" hidden><input class="input" maxlength="400" placeholder="${t('fb_comment')}"><button class="btn sm" data-fb-send>${t('fb_send')}</button></div><div class="tiny muted fb-thanks" hidden>${t('fb_thanks')}</div>`;
+    m.el.querySelector('.modal-body').append(box);
+    let rating = 0;
+    const send = comment => { track('feedback', { ...feedback, rating, ...(comment ? { comment } : {}) }); };
+    box.querySelectorAll('[data-fb]').forEach(b => {
+      b.onclick = () => {
+        rating = +b.dataset.fb; box.querySelectorAll('[data-fb]').forEach(x => x.classList.toggle('on', +x.dataset.fb <= rating));
+        box.querySelector('.fb-more').hidden = false;
+      };
+    });
+    box.querySelector('[data-fb-send]').onclick = () => { send(box.querySelector('input').value.trim()); box.querySelector('.fb-more').hidden = true; box.querySelector('.fb-thanks').hidden = false; rating = -1; };
+    const go = m.el.querySelector('[data-act="go"]'); const prevGo = go.onclick;
+    go.onclick = () => { if (rating > 0) send(box.querySelector('input').value.trim()); prevGo(); };
+  }
   const mapBtn = m.el.querySelector('[data-act="map"]');
   if (mapBtn) mapBtn.onclick = () => { m.close(); onMap?.(); };
   return m;
 }
 
-export function typeLabel(type) { return t('type_' + type); }
-export function missionLink(id) {
-  const m = mission(id);
-  return m ? `#/mission/${m.id}` : '#/journey';
-}
-export function topicName(id) { return L(topic(id)?.title); }
 
 /** Human text for a lock reason from state.lockReasons(). */
 export function reasonText(x) {
@@ -266,7 +367,7 @@ export function reasonText(x) {
 }
 
 /** Heading for a simulation's resource list: recommendation, or what to regain after a failure. */
-export function reqTitle(s) { return recovering(s) ? t('regainToRetry') : t('recommendedRes'); }
+export function reqTitle(s) { return recovering(s) ? t('regainToRetry') : S.p.sims[s.id]?.attempts ? t('neededToReplay') : t('recommendedRes'); }
 /** Chips for the next step (retakes give reduced resources). */
 export function nextGainChips(nxt, opts) {
   if (!nxt || nxt.kind !== 'mission') return '';

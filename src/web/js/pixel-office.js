@@ -397,14 +397,33 @@ export function calendarSprite(n = 0) {
     p.outline(OL);
   }, { ox: 9, oy: 0 });
 }
-export function trophiesSprite() {
-  return sprite('trophies', 44, 14, p => {
-    for (const [x, c] of [[6, '#F5C76B'], [19, '#C9D3DB'], [32, '#D79A5E']]) {
+export function trophiesSprite(colors = ['#F5C76B', '#C9D3DB', '#D79A5E']) {
+  const list = colors.slice(0, 3);
+  return sprite(`trophies:${list.join(',')}`, 44, 14, p => {
+    [6, 19, 32].forEach((x, i) => {
+      const c = list[i];
+      if (!c) { p.hl(x, 10, 7, '#9AA59F'); p.hl(x + 1, 9, 5, '#B9C3BE'); return; } // empty spot: just a little stand
       p.rect(x, 1, 7, 5, c); p.set(x - 1, 2, c); p.set(x + 7, 2, c); p.rect(x + 2, 6, 3, 3, c); p.rect(x + 1, 9, 5, 2, shade(c, -.3));
       p.hl(x + 1, 1, 2, shade(c, .4));
-    }
+    });
     p.outline(OL);
   }, { ox: 22, oy: 11 });
+}
+/** Wall frames that appear as the leader reaches new chapters. */
+export function frameSprite(kind = 'certificate') {
+  return sprite(`frame:${kind}`, 18, 22, p => {
+    const wood = kind === 'star' ? '#C9A34E' : '#8A5A3B';
+    p.rect(0, 0, 18, 22, wood); p.rect(2, 2, 14, 18, kind === 'star' ? '#0E3A2F' : '#FBF6E9');
+    if (kind === 'star') {
+      for (const [x, y] of [[8, 5], [9, 5], [7, 7], [8, 7], [9, 7], [10, 7], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [12, 8], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [11, 10], [7, 12], [8, 12], [9, 12], [10, 12], [6, 14], [7, 14], [10, 14], [11, 14], [8, 6], [9, 6], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9], [6, 9], [7, 11], [8, 11], [9, 11], [10, 11], [6, 13], [7, 13], [10, 13], [11, 13]]) p.set(x, y, '#F5C76B');
+      p.hl(4, 17, 10, '#78FAAE');
+    } else {
+      p.hl(5, 5, 8, '#0E3A2F'); p.hl(4, 8, 10, '#9AA59F'); p.hl(4, 10, 10, '#9AA59F'); p.hl(4, 12, 7, '#9AA59F');
+      p.rect(11, 14, 4, 4, '#C74230'); p.set(12, 18, '#C74230'); p.set(14, 18, '#C74230');
+    }
+    p.hl(1, 1, 16, shade(wood, .3));
+    p.outline(OL);
+  }, { ox: 9, oy: 0 });
 }
 export function inboxSprite() {
   return sprite('inbox', 18, 10, p => {

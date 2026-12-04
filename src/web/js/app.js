@@ -1,13 +1,13 @@
-import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, nextStep, RES, RES_ICON, cap, streakNow, track, settings } from './state.js';
+import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, nextStep, RES, RES_ICON, cap, streakNow, track, settings, playerTitle, backfillSimXp } from './state.js';
 import { t, setLang } from './i18n.js';
 import { icon } from './icons.js';
-import { $, esc, brandMark, modal, mentorAvatar, wordmark, brandLockup, pictomark, facets } from './ui.js';
+import { $, esc, toast, modal, wordmark, brandLockup, pictomark, facets, celebrate, showPop, levelUpCelebration, chapterCard } from './ui.js';
 import { applyTheme, setTheme, theme } from './theme.js';
 import { place } from './pixel.js';
 import { compose } from './pixel-scene.js';
 import { roomSprite, windowSprite, whiteboardSprite, shelvesSprite, plantSprite, deskSprite } from './pixel-office.js';
 import { fetchTasks, startPolling, openTasks, taskCard, openTask, onTasksChange } from './tasks.js';
-import { acceptCharacter, characterState, loadPreviewCharacter, playerPortrait, watchCharacter } from './character.js';
+import { acceptCharacter, characterState, loadPreviewCharacter, playerPortrait, watchCharacter, saveCharacter as saveCharacterFn } from './character.js';
 import { acceptOffice, watchOffice } from './office.js';
 import * as onboarding from './views/onboarding.js';
 import * as character from './views/character.js';
@@ -39,12 +39,15 @@ const MOBILE_NAV = ['office', 'journey', 'mentor', 'leaderboard', 'achievements'
 
 let cleanup = null;
 let simLock = null;
+/** Lets a simulation that cannot start (e.g. not enough resources for a retry) leave the full-screen lock. */
+export function releaseSimLock() { simLock = null; }
 let prevImmersive = null;
 let tourTimer = null;
 const announcedCosmetics = new Set();
 
 async function boot() {
   applyTheme();
+  window.addEventListener('lq:daily', () => { refreshChrome(); toast(t('dq_doneToast'), 3500); });
   document.addEventListener('lq:theme', () => route());
   S.preview = sessionStorage.getItem('lq.preview') === '1';
   const headers = S.preview ? { authorization: 'Bearer ' + sessionStorage.getItem('lq.admin') } : {};
@@ -76,6 +79,7 @@ function start() {
   setLang(S.p.lang || S.data.settings.app?.defaultLanguage || 'en');
   document.body.classList.toggle('reduce-motion', !!S.p.settings.reduceMotion);
   if (S.user && !S.p.profile.name) S.p.profile.name = S.user.name;
+  if (!S.preview && backfillSimXp()) setTimeout(() => toast(t('simXpBackfill')), 900);
   fetchTasks({ silent: true }).then(() => refreshChrome());
   startPolling();
   onTasksChange(refreshChrome);
@@ -246,7 +250,30 @@ function route() {
 function presentCosmeticRewards() {
   if (!S.p?.profile.onboarded || !$('.shell') || tourTimer || $('.overlay, .tour-tip')) return;
   const fresh = characterState().newItems.filter(id => !announcedCosmetics.has(id));
-  if (fresh.length && character.showCosmeticReward(fresh)) fresh.forEach(id => announcedCosmetics.add(id));
+  if (!fresh.length) return;
+  fresh.forEach(id => announcedCosmetics.add(id));
+  cosmeticBubble(fresh);
+}
+
+/** New cosmetics: a bubble in the same queue as achievements instead of one more pop-up window. */
+function cosmeticBubble(ids) {
+  const items = (S.data.cosmetics?.items || []).filter(item => ids.includes(item.id));
+  if (!items.length) return;
+  items.slice(0, 2).forEach(item => celebrate(done => {
+    const el = document.createElement('div');
+    el.className = `ach-pop cosmetic-pop tier-${item.rarity || 'common'}`;
+    el.innerHTML = `<div class="badge cos-ico">${icon('hanger')}</div>
+      <div class="ach-pop-text"><div class="ach-pop-kicker">${icon('spark', 'sm')} ${t('characterReward')}</div><b>${esc(L(item.title))}</b>
+        <span class="row" style="gap:6px;margin-top:4px"><button class="btn primary sm" data-eq>${t('characterEquip')}</button><a class="btn sm" href="#/wardrobe?item=${encodeURIComponent(item.id)}">${t('nav_wardrobe')}</a></span></div>
+      <span class="rarity-pill">${t('characterRarity_' + (item.rarity || 'common'))}</span>`;
+    const close = showPop(el, done, 7000);
+    el.querySelector('[data-eq]').onclick = async () => {
+      try { await saveCharacterFn({ appearance: { [item.slot]: item.id }, seen: [item.id] }); toast(t('characterEquipped')); } catch { toast(t('characterSaveError')); }
+      close();
+    };
+    el.querySelector('a').addEventListener('click', close);
+    saveCharacterFn({ seen: [item.id] }).catch(() => {});
+  }));
 }
 
 function animateHeaderResources(ev) {
@@ -342,7 +369,9 @@ document.addEventListener('lq:res-change', e => {
     animateHeaderResources(e.detail);
     if (S.lastResEvent) S.lastResEvent.animatedOn = location.hash;
   }
+  if (e.detail?.levelAfter > e.detail?.levelBefore) levelUpCelebration(e.detail.levelAfter);
 });
+document.addEventListener('lq:chapter', e => chapterCard(e.detail.prev, e.detail.next, { fastTrack: e.detail.fastTrack }));
 
 watchCharacter((_, { appearanceChanged }) => {
   if (appearanceChanged) refreshChrome();
@@ -369,7 +398,7 @@ function sidebarFoot() {
       ${playerPortrait()}
       <div style="min-width:0;flex:1">
         <div class="me-name">${esc(S.p.profile.name || 'Leader')}</div>
-        <div class="me-rank">${esc(rankOf())} · ${t('lvl')} ${lp.n}</div>
+        <div class="me-rank">${playerTitle() ? `<span class="me-title">${esc(L(playerTitle().title))}</span>` : `${esc(rankOf())} · ${t('lvl')} ${lp.n}`}</div>
         <div class="lvl-bar"><i style="width:${lp.pct}%"></i></div>
       </div>
     </div>`;

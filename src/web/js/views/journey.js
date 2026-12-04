@@ -1,10 +1,8 @@
 import { C } from '../theme.js';
-import { S, L, topics, missionsOf, mission, topic, simOf, missionState, simState, topicUnlocked, topicProgress, prereqs,
-  lockReasons, xpFor, minutesOf, done, recommended, focusTopic, settings, missingLang, depths, depthInfo, depthUnlocked, depthOf,
-  topicsAt, gainsFor, simRequirements, RES, RES_ICON, resColor, resText, cap, canRetake, retakeGains, requiredLevel } from '../state.js';
+import { S, L, missionsOf, mission, topic, simOf, missionState, simState, topicUnlocked, topicProgress, prereqs, lockReasons, xpFor, minutesOf, done, recommended, focusTopic, settings, missingLang, depths, depthInfo, depthUnlocked, depthOf, topicsAt, gainsFor, simRequirements, RES, RES_ICON, resColor, resText, cap, canRetake, retakeGains, requiredLevel, simXpFor } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, iconPath, TYPE_ICON } from '../icons.js';
-import { esc, hexPoints, $, toast, gainChips, resBar, reasonText, reqTitle, resChip } from '../ui.js';
+import { esc, $, toast, gainChips, resBar, reasonText, reqTitle, resChip } from '../ui.js';
 
 const DX = 960, DY = 1100, MX = 480, MY = 550, R = 190;
 const IR = 440; // island circle radius
@@ -100,7 +98,9 @@ function nodeSvg(node, filter) {
     body = `${st === 'current' || st === 'available' ? `<rect class="pulse" x="${node.x - 48}" y="${node.y - 48}" width="96" height="96" rx="15" fill="none" stroke="${C.simRing}" stroke-width="3"/>` : ''}
       <g class="n-body"><rect x="${node.x - 42}" y="${node.y - 38}" width="84" height="84" rx="12" fill="${C.shadow}"/><rect class="n-ring" x="${node.x - 42}" y="${node.y - 42}" width="84" height="84" rx="12" fill="${fill}" stroke="${st === 'locked' ? C.lockedStroke : st === 'completed' ? C.box : C.ink}" stroke-width="2.8"/>
       <g transform="translate(${node.x - 18} ${node.y - 18}) scale(1.5)" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconPath(st === 'locked' ? 'lock' : 'controller')}</g>
-      ${st === 'completed' ? `<circle cx="${node.x + 36}" cy="${node.y - 36}" r="12" fill="${C.electric}" stroke="${C.ink}" stroke-width="2"/><path d="M${node.x + 30} ${node.y - 36}l4 4 7-8" stroke="${C.ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ''}</g>`;
+      ${st === 'completed' ? `<circle cx="${node.x + 36}" cy="${node.y - 36}" r="12" fill="${C.electric}" stroke="${C.ink}" stroke-width="2"/><path d="M${node.x + 30} ${node.y - 36}l4 4 7-8" stroke="${C.ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ''}
+      <g class="boss-tag"><rect x="${node.x - 26}" y="${node.y - 62}" width="52" height="18" rx="9" fill="${st === 'locked' ? C.locked : C.ink}"/><text x="${node.x}" y="${node.y - 49}" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="1.2" fill="${st === 'locked' ? C.lockedText : C.electric}">BOSS</text></g>
+      ${S.p.sims[node.s.id]?.bestGrade ? `<g><circle cx="${node.x - 36}" cy="${node.y - 36}" r="13" fill="${{ S: '#F5C76B', A: C.electric, B: '#9CC8F5', C: C.locked }[S.p.sims[node.s.id].bestGrade]}" stroke="${C.ink}" stroke-width="2"/><text x="${node.x - 36}" y="${node.y - 31}" text-anchor="middle" font-size="13" font-weight="900" fill="${C.ink}">${S.p.sims[node.s.id].bestGrade}</text></g>` : ''}</g>`;
   } else {
     const m = node.m;
     const fill = st === 'completed' ? C.box : st === 'current' ? C.electric : st === 'available' ? C.card : C.locked;
@@ -143,11 +143,10 @@ function blob(cx, cy, r, seed) {
 }
 
 /** Topic island: a plain circle, large enough that every node label stays inside it. */
-function islandSvg(cl, idx) {
+function islandSvg(cl) {
   const tp = cl.topic; const un = topicUnlocked(tp);
   return `<g class="hub island" data-topic="${tp.id}">
     <circle cx="${cl.x}" cy="${cl.y}" r="${IR}" fill="${un ? C.card : C.locked}" stroke="${un ? C.line2 : C.line}" stroke-width="1.5"/>
-    ${void idx || ''}
   </g>`;
 }
 /** The module name, shown large when the map is zoomed far out. */
@@ -214,7 +213,7 @@ export function panelHtml(nodeId) {
       <div class="row" style="gap:12px"><div class="type-ico" style="background:var(--electric);color:var(--emerald);border-color:transparent">${icon('controller')}</div><div><div class="upper gold">${t('type_simulation')} · ${t('depth')} ${depthOf(tp)}</div><h2 style="margin:2px 0 0">${esc(L(s.title))}</h2></div></div>
       <div class="row wrap" style="margin-top:12px;gap:6px"><span class="chip">${esc(L(tp.title))}</span><span class="chip status-flag ${st === 'completed' ? 'mint' : st === 'locked' ? 'lock' : 'gold'}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'spark', 'sm')} ${t('state_' + st)}</span></div></div>
       <div class="panel-body"><p>${esc(L(s.briefing))}</p>
-        <div class="meta-grid"><div><span>${t('duration')}</span><b>${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">+${settings().xp.simulation} XP</b></div></div>
+        <div class="meta-grid"><div><span>${t('duration')}</span><b>${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">${t('upToXp', { xp: simXpFor('S') })}</b></div></div>
         <h3>${reqTitle(s)}</h3>
         ${reqs.map(x => x.kind === 'res'
           ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resText(x.r)}">${icon(RES_ICON[x.r], 'sm')} ${t('m_' + x.r)}</span><b style="margin-left:auto">${x.have} / ${x.need}</b></div>${resBar(x.r, x.have, { req: x.need })}`
@@ -299,7 +298,7 @@ export function render(el, { q }) {
     </div>
     <svg class="graph" id="graph" role="application" aria-label="${t('graphAria')}">
       <g id="vp"><g>${lay.bands.map(b => bandSvg(b, lay.w)).join('')}</g><g>${lay.edges.filter(e => e.kind === 'bridge').map(edgeSvg).join('')}</g>
-        ${lay.clusters.map((c, i) => `<g class="cluster" data-cl="${c.topic.id}" style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${islandSvg(c, i)}</g>`).join('')}
+        ${lay.clusters.map(c => `<g class="cluster" data-cl="${c.topic.id}" style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${islandSvg(c)}</g>`).join('')}
         <g>${lay.edges.filter(e => e.kind !== 'bridge').map(edgeSvg).join('')}</g>
         ${lay.clusters.map(c => `<g style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${hubSvg(c)}</g>`).join('')}<g id="nodes"></g>
         <g class="far-labels" aria-hidden="true">${lay.clusters.map(farLabel).join('')}</g></g>

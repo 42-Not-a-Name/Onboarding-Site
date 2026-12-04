@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup ingest digest run dev reset check
+.PHONY: setup ingest digest run reset check test
 
 ## setup: check Python and create .env from the example (no packages needed)
 setup:
@@ -9,9 +9,10 @@ setup:
 	@mkdir -p data/raw data/processed
 	@echo "Setup done. Next: put the Slack files into data/raw/, then run: make ingest && make run"
 
-## ingest: turn the decks + commentaries in data/raw/ into data/processed/lessons.json
+## ingest: turn the Slack files in data/raw/ into data/processed/ (lessons, summary sheets, self-assessment) and refresh the digest
 ingest:
 	@$(PYTHON) pipelines/ingest.py
+	@$(PYTHON) pipelines/digest.py
 
 ## digest: build module key points + practice questions from the fed data -> data/processed/digest.json
 digest:
@@ -31,3 +32,7 @@ reset:
 ## check: validate the JSON config files
 check:
 	@for f in config/*.json config/*/*.json; do $(PYTHON) -c "import json,sys; json.load(open('$$f'))" && echo "ok $$f" || exit 1; done
+
+## test: run the unit tests (standard library unittest, no packages needed)
+test:
+	@$(PYTHON) -m unittest discover -s tests

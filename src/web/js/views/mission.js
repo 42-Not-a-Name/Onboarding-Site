@@ -1,12 +1,12 @@
-import { S, L, mission, topic, missionsOf, missionState, lesson, resource, xpFor, minutesOf, done, completeMission, save,
-  lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, resText, cap, depthOf, canRetake, retakeGains } from '../state.js';
+import { S, L, mission, topic, missionsOf, missionState, lesson, resource, xpFor, minutesOf, done, completeMission, save, lockReasons, recommended, missingLang, gainsFor, RES, RES_ICON, resText, cap, depthOf, canRetake, retakeGains } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, md, $, $$, rewardOverlay, toast, mentorAvatar, gainChips, resBar, reasonText, shuffled } from '../ui.js';
+import { esc, md, $, $$, rewardOverlay, mentorAvatar, gainChips, resBar, reasonText, shuffled, modal } from '../ui.js';
 import { go } from '../app.js';
 import { difficulty } from './journey.js';
 import { askMentor } from './mentor.js';
 import { autoCompleteFor } from '../tasks.js';
+import { selfCheckMission } from '../selfcheck.js';
 
 // ---------------------------------------------------------------- narration engine
 function splitSentences(text) { return (text.match(/[^.!?]+[.!?]+["”]?|\S[^.!?]*$/g) || [text]).map(s => s.trim()).filter(Boolean); }
@@ -15,58 +15,204 @@ function playlist(les) {
   const items = [];
   les.slides.forEach((s, si) => {
     const sents = s.narration.flatMap(splitSentences);
+    // the narrator reads "speech" (pronunciation hints applied) where the script has it
+    const said = s.speech ? s.speech.flatMap(splitSentences) : null;
+    const say = said && said.length === sents.length ? said : sents;
     const span = s.end != null && s.start != null ? s.end - s.start : null;
     const words = sents.reduce((a, x) => a + x.split(/\s+/).length, 0) || 1;
-    sents.forEach(x => {
+    sents.forEach((x, k) => {
       const w = x.split(/\s+/).length;
-      items.push({ slide: si, text: x, dur: span ? span * w / words : w / 2.6 });
+      items.push({ slide: si, text: x, say: say[k], dur: span ? span * w / words : w / 2.6 });
     });
     if (!sents.length) items.push({ slide: si, text: '', dur: 4 });
   });
   let acc = 0; items.forEach(it => { it.at = acc; acc += it.dur; });
-  return { items, total: acc };
+  return { items, total: acc, lang: les.lang || 'en' };
 }
 
 function fmt(sec) { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
 
+// Browser text-to-speech. Voices load asynchronously (Chrome returns [] at first), some devices
+// have no voice for a language (e.g. Czech), and Chrome can drop an utterance that is spoken right
+// after cancel() or garbage-collected before it ends – all handled here.
+let voicesReady = null;
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return Promise.resolve([]);
+  const now = speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  voicesReady ||= new Promise(res => {
+    const done = () => res(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
+    setTimeout(done, 1500);
+  });
+  return voicesReady;
+}
+export function pickVoice(voices, lang) {
+  const want = lang === 'cs' ? /^cs/i : /^en/i;
+  const pool = voices.filter(v => want.test(v.lang));
+  if (!pool.length) return null;
+  const score = v => (/natural|online|neural/i.test(v.name) ? 4 : 0) + (/google|microsoft|apple|siri/i.test(v.name) ? 2 : 0)
+    + (lang === 'en' && /en[-_]GB/i.test(v.lang) ? 1 : 0) + (v.localService ? 0 : 1);
+  return pool.sort((a, b) => score(b) - score(a))[0];
+}
+
+/** Explains a silent narrator and offers the other language's recording when that helps. */
+function ttsNote(root, nar, les) {
+  const box = root.querySelector('#ttsnote'); if (!box) return;
+  const msg = nar.note();
+  const canEn = les.lang === 'cs' && les.en && nar.status === 'nolang';
+  const canCs = les.lang === 'en' && S.lang === 'cs' && S.data.lessons?.[les.slug]?.cs && S.p.settings.lessonAudio === 'en';
+  const html = msg || canCs ? `${icon('info', 'sm')} <span>${esc(msg || t('ttsUsingEnglish'))}</span>${canEn ? ` <button class="btn sm" data-tts="en">${t('ttsUseEnglish')}</button>` : ''}${canCs ? ` <button class="btn sm" data-tts="cs">${t('ttsUseCzech')}</button>` : ''}${!nar.voiceOn && nar.supported ? ` <button class="btn sm" data-tts="on">${icon('volume', 'sm')} ${t('ttsTurnOn')}</button>` : ''}` : '';
+  if (box.dataset.html === html) return;
+  box.dataset.html = html; box.innerHTML = html; box.hidden = !html;
+  box.querySelectorAll('[data-tts]').forEach(b => {
+    b.onclick = () => {
+      const k = b.dataset.tts;
+      if (k === 'on') { nar.setVoice(true); root.querySelector('[data-p="voice"]').innerHTML = icon('volume'); return; }
+      S.p.settings.lessonAudio = k === 'en' ? 'en' : 'auto'; save(); nar.destroy(); go(location.hash);
+    };
+  });
+}
+
 class Narrator {
   constructor(list, onUpdate) {
     this.list = list; this.onUpdate = onUpdate; this.i = 0; this.playing = false; this.rate = 1;
-    this.voiceOn = S.p.settings.voice && 'speechSynthesis' in window; this.timer = null; this.maxSeen = 0;
+    this.supported = 'speechSynthesis' in window;
+    this.voiceOn = S.p.settings.voice !== false && this.supported; this.timer = null; this.maxSeen = 0;
+    this.voice = null; this.status = this.supported ? 'loading' : 'unsupported'; this.u = null; this.token = 0;
+    loadVoices().then(vs => {
+      this.voice = pickVoice(vs, this.list.lang || 'en');
+      this.status = !this.supported ? 'unsupported' : !vs.length ? 'novoices' : this.voice ? 'ok' : 'nolang';
+      this.onUpdate();
+    });
   }
   get cur() { return this.list.items[this.i]; }
-  play() { if (this.i >= this.list.items.length) this.i = 0; this.playing = true; this.speak(); this.onUpdate(); }
-  pause() { this.playing = false; clearTimeout(this.timer); window.speechSynthesis?.cancel(); this.onUpdate(); }
+  get speaking() { return this.voiceOn && this.status !== 'unsupported' && this.status !== 'novoices'; }
+  play() {
+    if (this.i >= this.list.items.length) this.i = 0;
+    this.playing = true;
+    if (this.supported) { try { speechSynthesis.resume(); } catch { /* ignore */ } }
+    this.speak(); this.onUpdate();
+  }
+  stopVoice() {
+    this.token++; // ignore late events of the utterance we are dropping
+    if (this.u) { this.u.onend = this.u.onerror = null; this.u = null; }
+    if (this.supported && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  }
+  pause() { this.playing = false; clearTimeout(this.timer); this.stopVoice(); this.onUpdate(); }
   toggle() { this.playing ? this.pause() : this.play(); }
   seek(i) { const was = this.playing; this.pause(); this.i = Math.max(0, Math.min(this.list.items.length - 1, i)); this.onUpdate(); if (was) this.play(); }
   seekTime(sec) { const idx = this.list.items.findIndex(it => it.at + it.dur > sec); this.seek(idx < 0 ? this.list.items.length - 1 : idx); }
-  setVoice(on) { this.voiceOn = on; S.p.settings.voice = on; save(); if (this.playing) { this.pause(); this.play(); } }
+  setVoice(on) { this.voiceOn = on; S.p.settings.voice = on; save(); if (this.playing) { this.pause(); this.play(); } else this.onUpdate(); }
   speak() {
-    clearTimeout(this.timer); window.speechSynthesis?.cancel();
+    clearTimeout(this.timer);
+    const hadSpeech = this.supported && (speechSynthesis.speaking || speechSynthesis.pending);
+    this.stopVoice();
     const it = this.cur; if (!it) { this.playing = false; this.onUpdate(); return; }
     this.maxSeen = Math.max(this.maxSeen, this.i);
-    const advance = () => { if (!this.playing) return; this.i++; this.onUpdate(); if (this.i >= this.list.items.length) { this.playing = false; this.maxSeen = this.list.items.length; this.onUpdate(); return; } this.speak(); };
-    if (this.voiceOn && it.text) {
-      const u = new SpeechSynthesisUtterance(it.text);
-      u.lang = 'en-GB'; u.rate = this.rate;
-      const v = speechSynthesis.getVoices().find(x => /^en(-|_)(GB|US)/i.test(x.lang));
-      if (v) u.voice = v;
-      let ended = false;
-      u.onend = () => { if (!ended) { ended = true; advance(); } };
-      u.onerror = () => { if (!ended) { ended = true; this.timer = setTimeout(advance, it.dur * 1000 / this.rate); } };
-      speechSynthesis.speak(u);
-      // safety net if the browser never fires onend
-      this.timer = setTimeout(() => { if (!ended) { ended = true; speechSynthesis.cancel(); advance(); } }, (it.dur * 1.8 + 3) * 1000 / this.rate);
-    } else {
-      this.timer = setTimeout(advance, it.dur * 1000 / this.rate);
-    }
+    const token = this.token;
+    const advance = () => {
+      if (!this.playing || token !== this.token) return;
+      this.i++; this.onUpdate();
+      if (this.i >= this.list.items.length) { this.playing = false; this.maxSeen = this.list.items.length; this.onUpdate(); return; }
+      this.speak();
+    };
+    if (!this.speaking || !it.text) { this.timer = setTimeout(advance, it.dur * 1000 / this.rate); return; }
+    const u = new SpeechSynthesisUtterance(it.say || it.text);
+    u.lang = this.list.lang === 'cs' ? 'cs-CZ' : 'en-GB'; u.rate = this.rate;
+    if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
+    let ended = false;
+    const finish = () => { if (ended || token !== this.token) return; ended = true; clearTimeout(this.timer); advance(); };
+    u.onend = finish;
+    u.onerror = e => {
+      if (ended || token !== this.token) return;
+      if (e.error === 'interrupted' || e.error === 'canceled') return; // our own cancel()
+      ended = true; clearTimeout(this.timer);
+      this.status = e.error === 'not-allowed' ? 'blocked' : 'failed'; this.onUpdate();
+      this.timer = setTimeout(advance, it.dur * 1000 / this.rate); // keep the lesson moving with subtitles
+    };
+    this.u = u; // keep a reference – Chrome may otherwise drop onend
+    // Chrome skips an utterance spoken in the same tick as cancel(); wait a moment after a cancel
+    setTimeout(() => { if (token === this.token && this.playing) speechSynthesis.speak(u); }, hadSpeech ? 120 : 0);
+    // safety net if the browser never fires onend
+    this.timer = setTimeout(() => { if (!ended && token === this.token) { ended = true; this.stopVoice(); this.token = token; advance(); } },
+      (Math.max(it.dur, (it.say || it.text).split(/\s+/).length / 2.2) * 1.8 + 3) * 1000 / this.rate);
+  }
+  /** Why the voice is silent, if it is ('' when everything works). */
+  note() {
+    if (!this.voiceOn) return t('ttsOff');
+    return { unsupported: t('ttsUnsupported'), novoices: t('ttsNoVoices'), nolang: this.list.lang === 'cs' ? t('ttsNoCzech') : t('ttsNoEnglish'),
+      blocked: t('ttsBlocked'), failed: t('ttsFailed') }[this.status] || '';
   }
   progress() { const it = this.cur; return it ? it.at / this.list.total : 1; }
   finished() { return this.maxSeen >= this.list.items.length - 1; }
   destroy() { this.pause(); }
 }
 
+// ---------------------------------------------------------------- summary sheet (learning module)
+// The "Shrnutí" decks from Slack are one infographic; each slide highlights a part of it.
+// Step 0 shows the whole sheet, the next steps dim everything except the highlighted part.
+function summarySheet(les, { id = 'ss', step = 0 } = {}) {
+  const sm = les.summary;
+  return `<div class="ss" id="${id}" data-step="${step}">
+    <div class="ss-stage" style="aspect-ratio:${sm.ratio}"><img src="/${sm.image}" alt="${esc(t('summarySheet'))}: ${esc(les.title)}" loading="lazy"><div class="ss-focus" hidden></div></div>
+    <div class="ss-steps" role="tablist">${sm.steps.map((st, i) => `<button role="tab" data-ss="${i}" class="${i === step ? 'on' : ''}">${i === 0 ? t('overview') : `0${i}`}</button>`).join('')}
+      <button class="icon-btn ss-zoom" data-ss-zoom aria-label="${t('enlarge')}">${icon('expand', 'sm')}</button></div>
+    ${sm.lang && sm.lang !== S.lang ? `<p class="tiny muted" style="margin:6px 0 0">${icon('globe', 'sm')} ${t('summaryInCzech')}</p>` : ''}</div>`;
+}
+function showStep(box, les, i) {
+  const st = les.summary.steps[i]; const f = box.querySelector('.ss-focus');
+  box.dataset.step = i;
+  box.querySelectorAll('[data-ss]').forEach(b => b.classList.toggle('on', +b.dataset.ss === i));
+  if (!st) { f.hidden = true; return; }
+  f.hidden = false; Object.assign(f.style, { left: st.x * 100 + '%', top: st.y * 100 + '%', width: st.w * 100 + '%', height: st.h * 100 + '%' });
+}
+function bindSummary(root, onStep) {
+  root.querySelectorAll('.ss').forEach(box => {
+    const slug = box.closest('[data-lesson]')?.dataset.lesson;
+    const les = (slug && lesson(slug)) || box._les; if (!les?.summary) return;
+    box.querySelectorAll('[data-ss]').forEach(b => { b.onclick = () => { showStep(box, les, +b.dataset.ss); onStep?.(+b.dataset.ss); }; });
+    box.querySelector('[data-ss-zoom]').onclick = () => { const m = modal(`<div class="modal-body"><img src="/${les.summary.image}" alt="" style="width:100%;border-radius:12px"></div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { wide: true }); void m; };
+    showStep(box, les, +box.dataset.step || 0);
+  });
+}
+function learningModule(les, ctx) {
+  // step 0 = overview with the lesson intro; step k = part k of the sheet with the matching part of the commentary
+  const n = les.summary.steps.length;
+  ctx.seen = new Set([0]); ctx.total = n;
+  const text = i => { const s = les.slides[Math.min(i, les.slides.length - 1)]; return s ? `<h3 style="margin:0 0 6px">${esc(s.title)}</h3>${s.narration.map(p => `<p>${esc(p)}</p>`).join('')}` : ''; };
+  const html = `<div class="module" data-lesson="${esc(les.slug)}">${summarySheet(les, { id: 'ss-main' })}<div class="card flat module-text" id="mtext" style="margin-top:14px">${text(0)}</div>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn ghost sm" data-mstep="-1">${icon('chevLeft', 'sm')} ${t('previous')}</button><span class="small muted" id="mcount">1 / ${n}</span><button class="btn sm" data-mstep="1">${t('next')} ${icon('chevRight', 'sm')}</button></div></div>`;
+  return { html, bind(root) {
+    const box = root.querySelector('#ss-main');
+    const go = i => { i = Math.max(0, Math.min(n - 1, i)); showStep(box, les, i); ctx.seen.add(i); root.querySelector('#mtext').innerHTML = text(i); root.querySelector('#mcount').textContent = `${i + 1} / ${n}`; ctx.update(); };
+    box.querySelectorAll('[data-ss]').forEach(b => { b.onclick = () => go(+b.dataset.ss); });
+    root.querySelectorAll('[data-mstep]').forEach(b => { b.onclick = () => go((+box.dataset.step || 0) + +b.dataset.mstep); });
+  }, ready: () => ctx.seen.size >= ctx.total, progress: () => ctx.seen.size / ctx.total };
+}
+
 // ---------------------------------------------------------------- content variants
+// Slide content as it was on the deck: bullet lists, or – for decks built from small
+// ALL-CAPS headed boxes ("DEFINE THE SITUATION" + questions) – a grid of those boxes.
+const isCaps = b => !b.bullet && b.text.length < 48 && b.text === b.text.toUpperCase() && /\p{Lu}/u.test(b.text);
+const li = text => `<li>${md(text.length > 160 ? text.slice(0, 157) + '…' : text).replace(/^<p>|<\/p>$/g, '')}</li>`;
+function slideBody(s) {
+  const blocks = s.blocks.filter(b => b.text.trim() && b.text.trim().toLowerCase() !== (s.title || '').trim().toLowerCase());
+  if (blocks.filter(isCaps).length >= 2) {
+    const groups = [];
+    for (const b of blocks) { if (isCaps(b)) groups.push({ h: b.text, items: [] }); else if (groups.length) groups.at(-1).items.push(b.text); }
+    return `<div class="s-body s-groups">${groups.slice(0, 6).map(g => `<div class="s-group"><b>${esc(g.h)}</b><ul>${g.items.slice(0, 5).map(li).join('')}</ul></div>`).join('')}</div>`;
+  }
+  const items = blocks.filter(b => !isHeading(b));
+  return `<div class="s-body"><ul>${(items.length ? items : blocks).slice(0, 10).map(b => li(b.text)).join('')}</ul></div>`;
+}
+/** Shrinks the slide text until it fits the 16:9 stage (decks vary a lot in how much text they hold). */
+function fitSlide(slide) {
+  const body = slide?.querySelector('.s-body'); if (!body) return;
+  let k = 1; slide.style.setProperty('--fit', k);
+  const room = () => slide.clientHeight - body.offsetTop - slide.clientHeight * 0.05;
+  for (let n = 0; n < 8 && body.scrollHeight > room() && k > 0.55; n++) { k -= 0.06; slide.style.setProperty('--fit', k.toFixed(2)); }
+}
 function isHeading(b) { return !b.bullet && b.text.length < 48 && !/[.:]$/.test(b.text) && b.text.split(' ').length <= 6; }
 function keyPoints(slide) {
   const out = []; let open = false;
@@ -129,6 +275,7 @@ function videoPlayer(les, ctx) {
       <button class="icon-btn" data-p="rate" aria-label="${t('speed')}"><span class="tiny" style="font-weight:800">1×</span></button>
     </div></div>
     <p class="tiny muted" style="margin-top:8px">${icon('info', 'sm')} ${t('ttsNote')}</p>
+    <div class="tts-note" id="ttsnote" hidden></div>
     <details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--mint)">${t('fullTranscript')}</summary><div class="transcript small" style="margin-top:8px">${les.slides.map(s => `<h4>${esc(s.title)}</h4><p>${s.narration.map(esc).join(' ')}</p>`).join('')}</div></details>`;
   let nar;
   return { html, bind(root) {
@@ -138,10 +285,11 @@ function videoPlayer(les, ctx) {
       const s = les.slides[si];
       const cover = si === 0;
       stage.innerHTML = `<div class="slide ${cover ? 'cover' : ''}"><div class="s-kicker">${esc(cover ? t('lesson') : `${si} / ${les.slides.length - 1}`)}</div><div class="s-title">${esc(cover ? les.title : s.title)}</div>
-        ${cover ? `<div class="muted" style="font-size:clamp(12px,1.6vw,17px)">${esc(les.targetGroup || '')}</div>` : `<ul>${s.blocks.filter(b => !isHeading(b)).slice(0, 8).map(b => `<li>${md(b.text.length > 140 ? b.text.slice(0, 137) + '…' : b.text).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul>`}
+        ${cover ? `<div class="muted" style="font-size:clamp(12px,2cqw,17px)">${esc(les.targetGroup || '')}</div>` : slideBody(s)}
         <svg class="s-art" viewBox="0 0 200 200"><rect x="26" y="26" width="148" height="148" rx="16" fill="none" stroke="#78FAAE" stroke-opacity=".35" stroke-width="2"/><rect x="56" y="56" width="88" height="88" rx="10" fill="none" stroke="#78FAAE" stroke-opacity=".22" stroke-width="2"/></svg></div>
         <div class="captions" id="cap"></div>`;
       shownSlide = si;
+      fitSlide(stage.querySelector('.slide'));
     };
     const update = () => {
       const it = nar.cur || nar.list.items[nar.list.items.length - 1];
@@ -153,6 +301,7 @@ function videoPlayer(les, ctx) {
       time.textContent = `${fmt((nar.cur || { at: nar.list.total }).at)} / ${fmt(pl.total)}`;
       root.querySelector('[data-p="toggle"]').innerHTML = icon(nar.playing ? 'pause' : 'play');
       root.querySelector('[data-p="toggle"]').setAttribute('aria-label', nar.playing ? t('pause') : t('play'));
+      ttsNote(root, nar, les);
       ctx.update();
     };
     nar = new Narrator(pl, update); ctx.nar = nar;
@@ -181,7 +330,7 @@ function audioPlayer(les, ctx, tp) {
         <button class="icon-btn" data-p="voice" aria-label="${t('voice')}">${icon(S.p.settings.voice ? 'volume' : 'mute')}</button>
         <button class="icon-btn" data-p="rate" aria-label="${t('speed')}"><span class="tiny" style="font-weight:800">1×</span></button></div>
         <div class="row"><div class="scrub" id="scrub" style="flex:1"><i></i></div><span class="time" id="time"></span></div>
-        <p class="tiny muted" style="margin:8px 0 0">${icon('info', 'sm')} ${t('ttsNote')}</p></div></div>
+        <p class="tiny muted" style="margin:8px 0 0">${icon('info', 'sm')} ${t('ttsNote')}</p><div class="tts-note" id="ttsnote" hidden></div></div></div>
     <div class="card" style="margin-top:16px"><div class="card-head"><h3>${t('transcript')}</h3><label class="row small muted" style="gap:6px"><input type="checkbox" id="readall"> ${t('readTranscriptInstead')}</label></div><div class="transcript" id="tr">${transcript}</div></div>`;
   let nar;
   return { html, bind(root) {
@@ -194,6 +343,7 @@ function audioPlayer(les, ctx, tp) {
       time.textContent = `${fmt((nar.cur || { at: pl.total }).at)} / ${fmt(pl.total)}`;
       $$('.sent', tr).forEach(s => s.classList.toggle('on', +s.dataset.i === nar.i && nar.playing));
       const on = $('.sent.on', tr); if (on) { const r = on.offsetTop - tr.offsetTop - 60; if (Math.abs(tr.scrollTop - r) > 80) tr.scrollTo({ top: r, behavior: 'smooth' }); }
+      ttsNote(root, nar, les);
       ctx.update();
     };
     nar = new Narrator(pl, update); ctx.nar = nar; update();
@@ -342,6 +492,8 @@ export function render(el, { parts }) {
     case 'real': v = realMission(m, ctx); break;
     case 'discovery': v = discovery(m, ctx); break;
     case 'ai': v = aiActivity(m, ctx); break;
+    case 'selfcheck': v = selfCheckMission(m, ctx); break;
+    case 'module': v = les?.summary ? learningModule(les, ctx) : les ? articleFromLesson(les, ctx) : null; break;
   }
   if (!v) v = { html: needIngest(), bind() {}, ready: () => true, progress: () => 1 };
 
@@ -364,8 +516,9 @@ export function render(el, { parts }) {
           </div></div>
         <div class="row small muted" style="justify-content:space-between"><span>${t('missionProgress')}</span><span id="pct">0%</span></div>
         <div class="progress" style="margin:6px 0 20px"><i id="pbar" style="width:0"></i></div>
-        ${m.source && les && S.lang !== 'en' ? `<p class="tiny muted">${icon('globe', 'sm')} ${t('contentInEnglish')}</p>` : ''}
+        ${m.source && les && les.lang !== S.lang ? `<p class="tiny muted">${icon('globe', 'sm')} ${t(les.lang === 'cs' ? 'contentInCzech' : 'contentInEnglish')}</p>` : ''}
         <section id="content" aria-label="${t('lessonContent')}">${v.html}</section>
+        ${les?.summary && m.type !== 'module' ? `<details class="card summary-card" style="margin-top:16px" data-lesson="${esc(les.slug)}"><summary><b>${icon('layers', 'sm')} ${t('summarySheet')}</b><span class="tiny muted"> · ${t('summarySheetSub')}</span></summary><div style="margin-top:12px">${summarySheet(les, { id: 'ss-extra' })}</div></details>` : ''}
         <div class="mission-foot">
           <div class="row">${prev ? `<a class="btn ghost sm" href="#/mission/${prev.id}">${icon('chevLeft', 'sm')} ${t('previous')}</a>` : ''}${next ? `<a class="btn ghost sm" href="#/mission/${next.id}">${t('next')} ${icon('chevRight', 'sm')}</a>` : ''}</div>
           <div class="row"><span class="small muted" id="hint"></span><button class="btn primary lg" id="complete">${icon(retake ? 'refresh' : 'check')} ${retake ? t('retakeFor') : already ? t('saveUpdate') : t('completeMission')}</button></div>
@@ -381,6 +534,7 @@ export function render(el, { parts }) {
       </aside>
     </div>`;
 
+  bindSummary(el);
   const content = $('#content', el), btn = $('#complete', el), pbar = $('#pbar', el), pct = $('#pct', el), hint = $('#hint', el);
   ctx.update = () => {
     const p = already && !retake ? 1 : Math.max(0, Math.min(1, v.progress()));
@@ -400,6 +554,7 @@ export function render(el, { parts }) {
     rewardOverlay(r, {
       title: r.retake ? t('refresherDone') : undefined,
       subtitle: L(m.title),
+      feedback: { mission: m.id, topic: m.topic },
       continueLabel: nxt ? (nxt.kind === 'sim' ? t('toSimulation') : t('nextMission')) : t('backToDashboard'),
       onContinue: () => go(nxt ? (nxt.kind === 'sim' ? `#/sim/${nxt.s.id}` : `#/mission/${nxt.m.id}`) : '#/'),
       onMap: () => go(r.newDepth ? `#/journey?unlocked=${r.newDepth.depth}` : `#/journey?node=${nxt?.kind === 'mission' ? nxt.m.id : nxt?.kind === 'sim' ? 'sim:' + nxt.s.id : m.id}`),

@@ -491,6 +491,71 @@
       }
     },
     {
+      "id": "tr-profile-article",
+      "topic": "transition",
+      "type": "article",
+      "minutes": 4,
+      "title": {
+        "en": "The requirement profile: 10 competencies",
+        "cs": "Požadavkový profil: 10 kompetencí"
+      },
+      "description": {
+        "en": "What Škoda Auto expects from leaders – the profile used from nomination to the Management Check.",
+        "cs": "Co Škoda Auto očekává od vedoucích – profil, který se používá od nominace po Management Check."
+      },
+      "objectives": [
+        {
+          "en": "Name the ten competencies",
+          "cs": "Pojmenovat deset kompetencí"
+        },
+        {
+          "en": "Know where the profile is used",
+          "cs": "Vědět, kde se profil používá"
+        }
+      ],
+      "body": {
+        "en": "## Ten competencies, one profile\nThe requirement profile describes what Škoda Auto expects from leaders. It has ten competencies:\n- **Think ahead** – make the company fit for the future: trends, vision, strategic goals.\n- **Be a pioneer** – be curious, question the status quo, try new things.\n- **Excite customers** – see products and services through the customer's eyes.\n- **Perform together** – trust, respect, diversity, sharing knowledge across teams.\n- **Empower teams** – trust, orientation, development, celebrating success, feedback culture.\n- **Handle complexity** – analyse from different angles and explain clearly.\n- **Act as an owner** – decide under uncertainty, use resources well, think of the whole company.\n- **Live integrity and compliance** – act by our values and the rules, address errors openly.\n- **Grow personally** – leave the comfort zone, reflect, learn from feedback.\n- **Live passion** – be proud of what we do and take others along.\n\n## Where you will meet it\nThe same profile is used across the leadership career: for nominating candidates, in pre-selection, at the Screening Day and in the Management Check or Leadership Check after six months in the role. For leading people, *Empower teams* and *Live integrity and compliance* are knock-out criteria.\n\n## Your next step\nTake the self-assessment in this module. It shows your strengths and your potentials for development – a good start for a conversation with your own manager.\n",
+        "cs": "## Deset kompetencí, jeden profil\nPožadavkový profil popisuje, co Škoda Auto očekává od vedoucích. Má deset kompetencí:\n- **Strategické uvažování** – připravovat firmu na budoucnost: trendy, vize, strategické cíle.\n- **Otevřenost novému** – být zvídavý, zpochybňovat zaběhnuté, zkoušet nové věci.\n- **Zákaznické nadšení** – dívat se na produkty a služby očima zákazníka.\n- **Efektivní spolupráce** – důvěra, respekt, diverzita, sdílení znalostí napříč týmy.\n- **Vedení týmů k úspěchu** – důvěra, orientace, rozvoj, sdílení úspěchů, kultura zpětné vazby.\n- **Zacházení s komplexitou** – analyzovat z více úhlů a jasně vysvětlovat.\n- **Udržitelné a podnikatelské jednání** – rozhodovat i v nejistotě, dobře využívat zdroje, myslet na celou firmu.\n- **Integrita a compliance** – jednat podle hodnot a pravidel, chyby řešit otevřeně.\n- **Osobní růst a stabilita** – opouštět komfortní zónu, reflektovat, učit se ze zpětné vazby.\n- **Osobní nadšení** – být hrdý na to, co děláme, a strhnout ostatní.\n\n## Kde se s ním potkáš\nStejný profil se používá v celé kariéře vedoucího: při nominaci kandidátů, v předvýběru, na Screening Day a při Management Checku nebo Leadership Checku po šesti měsících v roli. Pro vedení lidí jsou *Vedení týmů k úspěchu* a *Integrita a compliance* vylučovací (K.O.) kritéria.\n\n## Tvůj další krok\nVyplň sebehodnocení v tomto modulu. Ukáže tvé silné stránky a potenciály k rozvoji – dobrý začátek rozhovoru s tvým nadřízeným.\n"
+      },
+      "gives": {
+        "reputation": 3,
+        "productivity": 3
+      },
+      "tags": [
+        "source:requirement-profile"
+      ],
+      "optional": true
+    },
+    {
+      "id": "tr-selfcheck",
+      "topic": "transition",
+      "type": "selfcheck",
+      "minutes": 10,
+      "title": {
+        "en": "My requirement profile – self-assessment",
+        "cs": "Můj požadavkový profil – sebehodnocení"
+      },
+      "description": {
+        "en": "Rate 35 statements and see your strengths and potentials across the ten competencies.",
+        "cs": "Ohodnoť 35 výroků a uvidíš své silné stránky a potenciály v deseti kompetencích."
+      },
+      "objectives": [
+        {
+          "en": "Find your two strongest competencies",
+          "cs": "Najít své dvě nejsilnější kompetence"
+        },
+        {
+          "en": "Pick one competency to develop next",
+          "cs": "Vybrat jednu kompetenci k dalšímu rozvoji"
+        }
+      ],
+      "gives": {
+        "reputation": 2,
+        "productivity": 4
+      },
+      "optional": true
+    },
+    {
       "id": "tm-role",
       "topic": "team",
       "type": "article",
@@ -805,6 +870,32 @@
       "gives": {
         "reputation": 5,
         "productivity": 2
+      }
+    },
+    {
+      "id": "tm-conflict-module",
+      "topic": "team",
+      "type": "module",
+      "minutes": 3,
+      "optional": true,
+      "source": "problem-and-conflict-resolution-in-the-team",
+      "title": {
+        "en": "Conflict resolution at a glance",
+        "cs": "Řešení konfliktů v kostce"
+      },
+      "description": {
+        "en": "Learning module: problem vs. conflict, from assumptions to facts, the conversation.",
+        "cs": "Výukový modul: problém vs. konflikt, od domněnek k faktům, rozhovor."
+      },
+      "objectives": [
+        {
+          "en": "Tell a problem from a conflict",
+          "cs": "Rozlišit problém a konflikt"
+        }
+      ],
+      "gives": {
+        "reputation": 3,
+        "productivity": 1
       }
     },
     {
@@ -1430,6 +1521,58 @@
       }
     },
     {
+      "id": "hr-vacation-module",
+      "topic": "hr",
+      "type": "module",
+      "minutes": 3,
+      "optional": true,
+      "source": "vacation",
+      "title": {
+        "en": "Vacation at a glance",
+        "cs": "Dovolená v kostce"
+      },
+      "description": {
+        "en": "Learning module: the one-page summary sheet, step by step.",
+        "cs": "Výukový modul: přehledné shrnutí na jedné stránce, krok za krokem."
+      },
+      "objectives": [
+        {
+          "en": "Recall the entitlement, planning and the roles",
+          "cs": "Zopakovat si nárok, plánování a role"
+        }
+      ],
+      "gives": {
+        "budget": 2,
+        "productivity": 2
+      }
+    },
+    {
+      "id": "hr-holiday-module",
+      "topic": "hr",
+      "type": "module",
+      "minutes": 3,
+      "optional": true,
+      "source": "company-wide-holiday",
+      "title": {
+        "en": "Company-wide holiday at a glance",
+        "cs": "Hromadná dovolená v kostce"
+      },
+      "description": {
+        "en": "Learning module: what to prepare before the shutdown and how to restart.",
+        "cs": "Výukový modul: co připravit před odstávkou a jak znovu rozjet provoz."
+      },
+      "objectives": [
+        {
+          "en": "Plan the last week before the shutdown",
+          "cs": "Naplánovat poslední týden před odstávkou"
+        }
+      ],
+      "gives": {
+        "budget": 2,
+        "productivity": 2
+      }
+    },
+    {
       "id": "cu-christmas-audio",
       "topic": "culture",
       "type": "audio",
@@ -1559,6 +1702,245 @@
       "gives": {
         "reputation": 3,
         "productivity": 1
+      }
+    },
+    {
+      "id": "cu-values-article",
+      "topic": "culture",
+      "type": "article",
+      "minutes": 4,
+      "title": {
+        "en": "Škoda values and the Human Touch",
+        "cs": "Hodnoty Škody a Human Touch"
+      },
+      "description": {
+        "en": "The brand, the three Human Touch commitments and our culture values – and what they mean for how you lead.",
+        "cs": "Značka, tři závazky Human Touch a naše kulturní hodnoty – a co znamenají pro to, jak vedeš."
+      },
+      "objectives": [
+        {
+          "en": "Name the three Human Touch commitments",
+          "cs": "Pojmenovat tři závazky Human Touch"
+        },
+        {
+          "en": "Use the values as a shared language in your team",
+          "cs": "Používat hodnoty jako společný jazyk v týmu"
+        }
+      ],
+      "body": {
+        "en": "## Who we are\nŠkoda wants to be **the bold companion to explore the world** – the partner you can rely on for every journey, big or small. Our purpose: **we will help the world live smarter**, with modern, accessible mobility, everything you need and surprises you love.\n\n## The Human Touch\nHuman Touch is how we want to understand and exceed customer expectations – for external customers and for the colleagues we work for every day. It has three commitments:\n- **Simplifying** – we make customers' lives easy and save their time. *Inside the company:* we are efficient and make things happen.\n- **Human** – we make customers feel like long-time friends. *Inside:* we break silos and work together as one team.\n- **Surprising** – we give customers more than they expect. *Inside:* we are creative and bring new products, services and ways of working.\n\n## Our culture values\n- **Thoughtful & caring** – we treat each other humanly and with respect.\n- **Smart & pragmatic** – we look for the simple, workable solution.\n- **Open & courageous** – we say what we think and try new things.\n\n## Why it matters for you as a leader\nLeaders are key in driving this change. Your team copies what you do far more than what you say: how you share information, how you react to mistakes and how you treat internal customers. Use the values as a shared language in 1:1s, feedback and team decisions.\n\n> Tip: pick one value per month and ask the team at the weekly meeting: \"Where did we live this – and where did we not?\"\n",
+        "cs": "## Kdo jsme\nŠkoda chce být **odvážným společníkem při objevování světa** – partnerem, na kterého je spolehnutí na každé cestě, velké i malé. Naše poslání: **pomůžeme světu žít chytřeji** – přístupnou moderní mobilitou se vším, co potřebujete, a nečekanými detaily, které milujete.\n\n## Human Touch\nHuman Touch je způsob, jak chceme pochopit a překonat očekávání zákazníků – externích i kolegů, pro které každý den pracujeme. Má tři závazky:\n- **Zjednodušující** – usnadňujeme zákazníkům život a šetříme jejich čas. *Uvnitř firmy:* jsme efektivní a věci dotahujeme.\n- **Lidský** – zákazníci se u nás cítí jako mezi dlouholetými přáteli. *Uvnitř:* bouráme sila a pracujeme jako jeden tým.\n- **Překvapující** – dáváme zákazníkům víc, než čekají. *Uvnitř:* jsme kreativní a přinášíme nové produkty, služby a způsoby práce.\n\n## Naše kulturní hodnoty\n- **Ohleduplně a lidsky** – jednáme spolu lidsky a s respektem.\n- **Chytře a prakticky** – hledáme jednoduché a funkční řešení.\n- **Otevřeně a odvážně** – říkáme, co si myslíme, a zkoušíme nové věci.\n\n## Proč je to důležité pro tebe jako lídra\nLídři jsou klíčem ke změně. Tým kopíruje mnohem víc to, co děláš, než to, co říkáš: jak sdílíš informace, jak reaguješ na chyby a jak jednáš s interními zákazníky. Používej hodnoty jako společný jazyk v 1:1, ve zpětné vazbě i při týmových rozhodnutích.\n\n> Tip: vyber jednu hodnotu na měsíc a zeptej se týmu na poradě: „Kde jsme ji žili – a kde ne?“\n"
+      },
+      "gives": {
+        "reputation": 4,
+        "productivity": 2
+      },
+      "tags": [
+        "source:company-culture"
+      ]
+    },
+    {
+      "id": "cu-behaviour-article",
+      "topic": "culture",
+      "type": "article",
+      "minutes": 5,
+      "optional": true,
+      "title": {
+        "en": "The behavioural model: four stages",
+        "cs": "Model chování: čtyři stupně"
+      },
+      "description": {
+        "en": "From working in silos to co-creating: how the values look in everyday behaviour.",
+        "cs": "Od práce v silech ke spolutvorbě: jak hodnoty vypadají v každodenním chování."
+      },
+      "objectives": [
+        {
+          "en": "Recognise the four stages of each value",
+          "cs": "Rozpoznat čtyři stupně každé hodnoty"
+        },
+        {
+          "en": "Spot typical don'ts in a team",
+          "cs": "Všimnout si typických „nedělej“ v týmu"
+        }
+      ],
+      "body": {
+        "en": "## What the model is\nThe internal behavioural model turns the Škoda values and the Human Touch commitments into concrete behaviour. It was built from employee comments in the customer-experience survey. It describes **four maturity stages** for each value, with dos and don'ts from everyday work.\n\nUse it as **educational material**, a **personal development guide** (where am I, what is my next step?) and as **feedback guidelines** for your team. It is *not* the ethical codex, the Group-wide \"seven essentials\" or an etiquette guide – it builds on them and adds the Škoda specifics.\n\n## Human – from silos to co-creation\n- **I work in silos** – I focus on my tasks and don't share knowledge.\n- **I help others** – I do what I say I will do, celebrate success, see others' perspective.\n- **I build bridges** – I seek feedback and act on it, offer my knowledge, connect people.\n- **I co-create** – \"we over I\", I drive cross-functional work and involve customers proactively.\n\n## Simplifying – from rules to ownership\n- **I stick to the rules** – I do things as they've always been done and focus on problems.\n- **I am professional** – I am a trusted expert and own my mistakes and delays.\n- **I focus on \"how\"** – I break challenges into steps and suggest \"how to\" instead of \"why not\".\n- **I take ownership** – I don't wait for tasks, I act when I see the need and save everyone's time.\n\n## Surprising – from playing it safe to inspiring\n- **I play it safe** – I avoid risk and wait for directions.\n- **I am curious** – I look for insights and ask \"what if?\".\n- **I show courage** – I am honest even when it's hard and challenge the status quo.\n- **I inspire for life** – I seek inspiration outside Škoda and create memorable moments.\n\n## Typical don'ts to watch for in a team\n- Escalating decisions to the manager just to avoid responsibility.\n- \"We've always done it this way\" to close a discussion.\n- Hiding mistakes instead of sharing them so others can learn.\n",
+        "cs": "## Co model je\nInterní model chování převádí hodnoty Škody a závazky Human Touch do konkrétního chování. Vznikl z komentářů zaměstnanců v průzkumu zákaznické zkušenosti. Pro každou hodnotu popisuje **čtyři stupně zralosti** a příklady „dělej / nedělej“ z každodenní práce.\n\nPoužívej ho jako **vzdělávací materiál**, **průvodce osobním rozvojem** (kde jsem a jaký je můj další krok?) a jako **vodítko pro zpětnou vazbu** v týmu. *Není* to etický kodex, koncernových „sedm zásad“ ani pravidla etikety – staví na nich a doplňuje specifika Škody.\n\n## Lidský – od sil ke spolutvorbě\n- **Pracuji v silech** – soustředím se na své úkoly a znalosti nesdílím.\n- **Pomáhám ostatním** – dělám, co slíbím, oslavuji úspěchy, vidím pohled druhých.\n- **Stavím mosty** – hledám zpětnou vazbu a jednám podle ní, nabízím své znalosti, propojuji lidi.\n- **Spoluvytvářím** – „my před já“, táhnu mezioborovou spolupráci a aktivně zapojuji zákazníky.\n\n## Zjednodušující – od pravidel k vlastnictví\n- **Držím se pravidel** – dělám věci, jak se vždy dělaly, a soustředím se na problémy.\n- **Jsem profesionál** – jsem uznávaný odborník a přiznám své chyby a zpoždění.\n- **Řeším „jak“** – rozkládám výzvy na kroky a místo „proč ne“ navrhuji „jak na to“.\n- **Přebírám odpovědnost** – nečekám na úkoly, jednám, když vidím potřebu, a šetřím čas všem.\n\n## Překvapující – od hraní na jistotu k inspiraci\n- **Hraji na jistotu** – vyhýbám se riziku a čekám na pokyny.\n- **Jsem zvídavý** – hledám souvislosti a ptám se „co kdyby?“.\n- **Jsem odvážný** – jsem upřímný, i když je to těžké, a zpochybňuji zaběhnuté.\n- **Inspiruji** – hledám inspiraci i mimo Škodu a vytvářím nezapomenutelné momenty.\n\n## Typická „nedělej“, na která si v týmu dát pozor\n- Posouvat rozhodnutí na vedoucího jen proto, aby se člověk vyhnul odpovědnosti.\n- Ukončit diskusi větou „vždycky jsme to tak dělali“.\n- Skrývat chyby místo toho, aby se z nich mohli poučit i ostatní.\n"
+      },
+      "gives": {
+        "reputation": 3,
+        "productivity": 3
+      },
+      "tags": [
+        "source:behavioural-model"
+      ]
+    },
+    {
+      "id": "cu-behaviour-quiz",
+      "topic": "culture",
+      "type": "quiz",
+      "minutes": 3,
+      "optional": true,
+      "title": {
+        "en": "Values in action",
+        "cs": "Hodnoty v praxi"
+      },
+      "description": {
+        "en": "Four situations – which stage of the behavioural model do they show?",
+        "cs": "Čtyři situace – který stupeň modelu chování ukazují?"
+      },
+      "objectives": [
+        {
+          "en": "Link behaviour to the right value and stage",
+          "cs": "Přiřadit chování ke správné hodnotě a stupni"
+        }
+      ],
+      "quiz": {
+        "passScore": 0.67,
+        "questions": [
+          {
+            "q": {
+              "en": "A colleague answers: \"We've always done it this way.\" Which stage is this?",
+              "cs": "Kolega odpoví: „Vždycky jsme to tak dělali.“ Který je to stupeň?"
+            },
+            "options": [
+              {
+                "en": "Simplifying – I stick to the rules",
+                "cs": "Zjednodušující – držím se pravidel"
+              },
+              {
+                "en": "Human – I build bridges",
+                "cs": "Lidský – stavím mosty"
+              },
+              {
+                "en": "Surprising – I show courage",
+                "cs": "Překvapující – jsem odvážný"
+              }
+            ],
+            "answer": 0,
+            "explain": {
+              "en": "Rigidly following old ways is the first stage of Simplifying behaviour.",
+              "cs": "Strnulé lpění na starých postupech je první stupeň zjednodušujícího chování."
+            }
+          },
+          {
+            "q": {
+              "en": "Which commitment means 'we make customers feel like long-time friends'?",
+              "cs": "Který závazek znamená „zákazníci se u nás cítí jako mezi dlouholetými přáteli“?"
+            },
+            "options": [
+              {
+                "en": "Simplifying",
+                "cs": "Zjednodušující"
+              },
+              {
+                "en": "Human",
+                "cs": "Lidský"
+              },
+              {
+                "en": "Surprising",
+                "cs": "Překvapující"
+              }
+            ],
+            "answer": 1,
+            "explain": {
+              "en": "Human: break silos and work as one team so every interaction feels personal.",
+              "cs": "Lidský: bourat sila a pracovat jako jeden tým, aby každá interakce byla osobní."
+            }
+          },
+          {
+            "q": {
+              "en": "A team member shares a mistake openly so others can learn from it. This is…",
+              "cs": "Člen týmu otevřeně sdílí chybu, aby se z ní ostatní poučili. To je…"
+            },
+            "options": [
+              {
+                "en": "Playing it safe",
+                "cs": "Hraní na jistotu"
+              },
+              {
+                "en": "Showing courage",
+                "cs": "Odvaha"
+              },
+              {
+                "en": "Working in silos",
+                "cs": "Práce v silech"
+              }
+            ],
+            "answer": 1,
+            "explain": {
+              "en": "Being honest even when it's hard is the 'I show courage' stage.",
+              "cs": "Být upřímný, i když je to těžké, je stupeň „jsem odvážný“."
+            }
+          },
+          {
+            "q": {
+              "en": "What is the behavioural model NOT?",
+              "cs": "Čím model chování NENÍ?"
+            },
+            "options": [
+              {
+                "en": "A personal development guide",
+                "cs": "Průvodcem osobním rozvojem"
+              },
+              {
+                "en": "Feedback guidelines for managers",
+                "cs": "Vodítkem pro zpětnou vazbu"
+              },
+              {
+                "en": "The ethical codex",
+                "cs": "Etickým kodexem"
+              }
+            ],
+            "answer": 2,
+            "explain": {
+              "en": "It builds on the ethical codex but is a separate guide to Human Touch behaviour.",
+              "cs": "Staví na etickém kodexu, ale je samostatným průvodcem chováním Human Touch."
+            }
+          }
+        ]
+      },
+      "gives": {
+        "reputation": 2,
+        "productivity": 2
+      }
+    },
+    {
+      "id": "cu-behaviour-reflection",
+      "topic": "culture",
+      "type": "reflection",
+      "minutes": 5,
+      "optional": true,
+      "title": {
+        "en": "Where am I on each ladder?",
+        "cs": "Kde jsem na každém žebříčku?"
+      },
+      "description": {
+        "en": "Place yourself on the four stages of Human, Simplifying and Surprising.",
+        "cs": "Zařaď se na čtyři stupně hodnot Lidský, Zjednodušující a Překvapující."
+      },
+      "objectives": [
+        {
+          "en": "Choose one next step per value",
+          "cs": "Vybrat jeden další krok ke každé hodnotě"
+        }
+      ],
+      "reflection": {
+        "minWords": 25,
+        "prompts": [
+          {
+            "en": "For Human, Simplifying and Surprising: which stage describes you best today? Give one example.",
+            "cs": "Pro hodnoty Lidský, Zjednodušující a Překvapující: který stupeň tě dnes vystihuje nejlépe? Uveď jeden příklad."
+          },
+          {
+            "en": "Which single behaviour will you change in the next month to move one stage up?",
+            "cs": "Které jedno chování v příštím měsíci změníš, aby ses posunul/a o stupeň výš?"
+          }
+        ]
+      },
+      "gives": {
+        "reputation": 3,
+        "productivity": 2
       }
     },
     {
@@ -1850,6 +2232,148 @@
       }
     },
     {
+      "id": "dv-path-article",
+      "topic": "development",
+      "type": "article",
+      "minutes": 5,
+      "optional": true,
+      "title": {
+        "en": "Growing people into management",
+        "cs": "Rozvoj lidí do managementu"
+      },
+      "description": {
+        "en": "The steps from potential to appointment – and the shorter path for leading people in the tariff area.",
+        "cs": "Kroky od potenciálu k povolání – a kratší cesta pro vedení v tarifu."
+      },
+      "objectives": [
+        {
+          "en": "Explain the path into management to a team member",
+          "cs": "Vysvětlit členovi týmu cestu do managementu"
+        },
+        {
+          "en": "Know the minimum standards for nomination",
+          "cs": "Znát minimální standardy pro nominaci"
+        }
+      ],
+      "body": {
+        "en": "## Why this matters to you\nPart of your role is spotting and growing future leaders in your team. Knowing the path helps you prepare people early and honestly.\n\n## The path into management\n1. **Potential for management** – your HR Business Partner manages this status; you prepare the person in the expert area (more responsibility, leading a project, deputising for you, mentoring a trainee, manager shadowing).\n2. **Pre-selection (3–6 months)** – an intense look at the requirement profile with at least one of four tools: *360° feedback*, *Situations* (three real work situations), *Task* (a complex task linked to strategic topics) or *Interview*.\n3. **Screening Day Management** – a one-day assessment: cognitive test, presentation, conversation simulation and interview. A first failure can be repeated after six months at the earliest.\n4. **Appointment to management** – the first module of the Management Advanced Program (*Integrity & Diversity*) is required before the appointment, the rest within a year.\n5. **Management Check** – after six months in the role: anonymous multi-source feedback (manager, colleagues, team, customers, self-assessment) on a 5-point scale, with a development report.\n\n## Minimum standards for nomination\nAbove-average performance appraisal, English at B2, at least a bachelor's degree or equivalent, at least three years of work experience and one year in the company, and a positive potential assessment by the manager.\n\n## Leading people in the tariff area\nFor team leaders in the collective-agreement (tariff) area there is a shorter path: a one-day *pre-selection* development centre, a two-day *Screening Day Leadership* (conversations with an employee, an individual task, an interview), the mandatory *Practical Leadership* training, and a *Leadership Check* after six months.\n\n> Becoming a manager is never automatic – but every candidate deserves clear, early feedback from you.\n",
+        "cs": "## Proč je to důležité pro tebe\nSoučástí tvé role je rozpoznat a rozvíjet budoucí vedoucí ve svém týmu. Když znáš cestu, můžeš lidi připravovat včas a férově.\n\n## Cesta do managementu\n1. **Potenciál pro management** – status spravuje tvůj HR Business Partner; ty připravuješ člověka v odborné oblasti (víc odpovědnosti, vedení projektu, zastupování, vedení stážisty, stínování manažera).\n2. **Předvýběr (3–6 měsíců)** – intenzivní seznámení s požadavkovým profilem s alespoň jedním ze čtyř nástrojů: *Předvýběr 360°*, *Situace* (tři reálné pracovní situace), *Úkol* (komplexní úkol ke strategickým tématům) nebo *Interview*.\n3. **Screening Day Management** – jednodenní akce: kognitivní test, prezentace, simulace rozhovoru a interview. Po prvním neúspěchu je opakování možné nejdříve za šest měsíců.\n4. **Povolání do managementu** – 1. modul Management Advanced Programu (*Integrita a diverzita*) je povinný před povoláním, další moduly do jednoho roku.\n5. **Management Check** – po šesti měsících na pozici: anonymní vícenásobná zpětná vazba (nadřízený, kolegové, tým, zákazníci, sebehodnocení) na pětistupňové škále s rozvojovou zprávou.\n\n## Minimální standardy pro nominaci\nNadprůměrné posouzení výkonu, angličtina na úrovni B2, minimálně bakalářské nebo srovnatelné vzdělání, alespoň tři roky praxe a jeden rok ve firmě a kladné zhodnocení potenciálu nadřízeným.\n\n## Vedení v tarifu\nPro vedoucí týmů v tarifní oblasti je kratší cesta: jednodenní *Předvýběr* (development centrum), dvoudenní *Screening Day Leadership* (rozhovory se zaměstnancem, individuální úkol, interview), povinný *Praktický Leadership* a *Leadership Check* po šesti měsících.\n\n> Převzetí manažerské pozice není nárokové – ale každý kandidát si od tebe zaslouží jasnou a včasnou zpětnou vazbu.\n"
+      },
+      "gives": {
+        "reputation": 3,
+        "budget": 1,
+        "productivity": 2
+      },
+      "tags": [
+        "source:management-development"
+      ]
+    },
+    {
+      "id": "dv-path-quiz",
+      "topic": "development",
+      "type": "quiz",
+      "minutes": 3,
+      "optional": true,
+      "title": {
+        "en": "Path into management – check",
+        "cs": "Cesta do managementu – kontrola"
+      },
+      "description": {
+        "en": "Three questions on pre-selection, Screening Day and Management Check.",
+        "cs": "Tři otázky o předvýběru, Screening Day a Management Checku."
+      },
+      "objectives": [
+        {
+          "en": "Advise a candidate on the next step",
+          "cs": "Poradit kandidátovi další krok"
+        }
+      ],
+      "quiz": {
+        "passScore": 0.67,
+        "questions": [
+          {
+            "q": {
+              "en": "How long does the pre-selection for management usually take?",
+              "cs": "Jak dlouho obvykle trvá předvýběr pro management?"
+            },
+            "options": [
+              {
+                "en": "One day",
+                "cs": "Jeden den"
+              },
+              {
+                "en": "3–6 months",
+                "cs": "3–6 měsíců"
+              },
+              {
+                "en": "Two years",
+                "cs": "Dva roky"
+              }
+            ],
+            "answer": 1,
+            "explain": {
+              "en": "Pre-selection runs 3–6 months with at least one of four tools.",
+              "cs": "Předvýběr trvá 3–6 měsíců s alespoň jedním ze čtyř nástrojů."
+            }
+          },
+          {
+            "q": {
+              "en": "When does the Management Check take place?",
+              "cs": "Kdy probíhá Management Check?"
+            },
+            "options": [
+              {
+                "en": "Before the Screening Day",
+                "cs": "Před Screening Day"
+              },
+              {
+                "en": "After at least six months in the management role",
+                "cs": "Nejdříve po šesti měsících na manažerské pozici"
+              },
+              {
+                "en": "Only when the manager asks for it",
+                "cs": "Jen když o něj požádá nadřízený"
+              }
+            ],
+            "answer": 1,
+            "explain": {
+              "en": "It is multi-source feedback after six months in the role, at the latest 12 months after the Screening Day.",
+              "cs": "Jde o vícenásobnou zpětnou vazbu po šesti měsících v roli, nejpozději 12 měsíců po Screening Day."
+            }
+          },
+          {
+            "q": {
+              "en": "Which English level is a minimum standard for nomination into management?",
+              "cs": "Jaká úroveň angličtiny je minimálním standardem pro nominaci do managementu?"
+            },
+            "options": [
+              {
+                "en": "A2",
+                "cs": "A2"
+              },
+              {
+                "en": "B2",
+                "cs": "B2"
+              },
+              {
+                "en": "C2",
+                "cs": "C2"
+              }
+            ],
+            "answer": 1,
+            "explain": {
+              "en": "B2 is one of the group-wide minimum standards.",
+              "cs": "B2 je jedním z koncernových minimálních standardů."
+            }
+          }
+        ]
+      },
+      "gives": {
+        "reputation": 2,
+        "productivity": 2
+      }
+    },
+    {
       "id": "fi-basics",
       "topic": "finance",
       "type": "article",
@@ -2083,6 +2607,32 @@
       "gives": {
         "budget": 2,
         "productivity": 3
+      }
+    },
+    {
+      "id": "st-summer-module",
+      "topic": "strategy",
+      "type": "module",
+      "minutes": 3,
+      "optional": true,
+      "source": "summer-team-ws",
+      "title": {
+        "en": "Summer team workshop at a glance",
+        "cs": "Letní týmový workshop v kostce"
+      },
+      "description": {
+        "en": "Learning module: why, how to prepare and what to do with the results.",
+        "cs": "Výukový modul: proč, jak připravit a co s výstupy."
+      },
+      "objectives": [
+        {
+          "en": "Prepare a half-day team workshop",
+          "cs": "Připravit půldenní týmový workshop"
+        }
+      ],
+      "gives": {
+        "reputation": 2,
+        "productivity": 2
       }
     }
   ],

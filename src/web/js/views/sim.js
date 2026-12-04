@@ -1,4 +1,4 @@
-import { S, L, sim, topic, simState, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, topics, topicUnlocked, RES, RES_ICON, resColor, resText, simRequirements, depthOf, cap } from '../state.js';
+import { S, L, sim, topic, simState, canPlaySim, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, RES, RES_ICON, resColor, resText, simRequirements, cap, fastTrackTarget, simXpFor } from '../state.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { playerFigure } from '../character.js';
@@ -6,8 +6,8 @@ import { personSvg, npcLook } from '../pixel-people.js';
 import { sprite, place, badge, shade, mix } from '../pixel.js';
 import { compose } from '../pixel-scene.js';
 import { paintFloor } from '../pixel-office.js';
-import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle, shuffled } from '../ui.js';
-import { go } from '../app.js';
+import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle, shuffled, toast } from '../ui.js';
+import { go, releaseSimLock } from '../app.js';
 
 // ---------------------------------------------------------------- pixel-art floor plan of the workplace
 // Grid units (0…12 × 0…12) keep the scene logic simple; iso() maps them to SVG units on a 3/4 top-down map.
@@ -221,7 +221,7 @@ export function analyse(s, run) {
   else if (invCount === 0) improvements.push(t('improveInvestigate'));
   const low = Object.entries(comps).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k);
   const recIds = [...new Set(low.flatMap(k => settings().competencies.find(c => c.id === k)?.lessons || []))].filter(id => mission(id)).slice(0, 3);
-  return { passed, net, flagOk, comps, timeline, strengths, improvements, recommended: recIds, meters: { ...m }, start: { ...start } };
+  return { passed, net, flagOk, comps, timeline, strengths, improvements, recommended: recIds, meters: { ...m }, start: { ...start }, grade: simGrade(passed, timeline) };
 }
 
 function pathRange(s) {
@@ -247,19 +247,22 @@ function intro(el, s) {
     <div class="card glow" style="overflow:hidden;padding:0">
       <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)" class="sim-intro-grid">
         <div style="padding:30px">
-          <div class="row wrap" style="gap:8px"><span class="chip gold">${icon("controller", "sm")} ${t("workplaceSimulation")}</span><span class="chip">${esc(L(tp.title))}</span></div>
+          <div class="row wrap" style="gap:8px"><span class="chip gold">${icon("controller", "sm")} ${t("workplaceSimulation")}</span><span class="chip boss-chip">${icon('crown', 'sm')} ${t('bossFight')}</span><span class="chip">${esc(L(tp.title))}</span>${S.p.sims[s.id]?.bestGrade ? `<span class="chip">${t('bestGrade')}: <b>${S.p.sims[s.id].bestGrade}</b></span>` : ''}</div>
           <h1 style="font-size:34px;margin:14px 0 6px">${esc(L(s.title))}</h1>
           <p class="gold" style="font-weight:600">${esc(L(s.tagline))}</p>
           <p class="muted">${esc(L(s.briefing))}</p>
-          <div class="meta-grid" style="grid-template-columns:repeat(2,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('decisions')}</span><b>${pathRange(s)}</b></div></div>
+          <div class="meta-grid" style="grid-template-columns:repeat(3,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('decisions')}</span><b>${pathRange(s)}</b></div>
+            <div title="${t('simXpLine', { s: simXpFor('S'), a: simXpFor('A'), b: simXpFor('B') })} · ${t('simXpImprove')}"><span>${t('reward')}</span><b class="gold">${S.p.sims[s.id]?.xpEarned ? t('simXpEarned', { n: S.p.sims[s.id].xpEarned, max: simXpFor('S') }) : t('upToXp', { xp: simXpFor('S') })}</b></div></div>
+          <div class="tiny muted" style="margin-top:6px">${icon('bolt', 'sm')} ${t('simXpReward')}: ${t('simXpLine', { s: simXpFor('S'), a: simXpFor('A'), b: simXpFor('B') })}. ${t('simXpImprove')}</div>
           <h3>${t('objectives')}</h3>${s.objectives.map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}
+          ${fastTrackTarget(s) ? `<div class="fast-box">${icon('bolt', 'sm')}<div><b>${t('fastTrack')}</b><div class="small">${t('fastTrackIntro', { n: fastTrackTarget(s).depth, title: esc(L(fastTrackTarget(s).title)) })}</div></div></div>` : ''}
           <div class="row wrap" style="margin-top:22px">
-            ${st === 'locked' ? `<button class="btn" disabled>${icon('lock')} ${t('locked')}</button>` : run
+            ${!canPlaySim(s) ? `<button class="btn" disabled>${icon('lock')} ${t(st === 'completed' ? 'replayLocked' : 'locked')}</button>` : run
               ? `<a class="btn gold lg" href="#/sim/${s.id}/play">${icon('play')} ${t('resume')}</a><button class="btn" data-act="restart">${icon('refresh')} ${t('restart')}</button>`
               : `<a class="btn gold lg" href="#/sim/${s.id}/play">${icon('play')} ${st === 'completed' ? t('replaySim') : t('startSim')}</a>`}
             ${S.p.sims[s.id]?.last ? `<a class="btn ghost" href="#/sim/${s.id}/review">${icon('chart')} ${t('lastResult')}</a>` : ''}
           </div>
-          ${st === 'locked' ? `<div class="lock-box" style="margin-top:16px"><b class="small">${t('lockedBecause')}</b><ul class="small muted" style="margin:6px 0 0;padding-left:1.2em">${lockReasons({ t: tp }).map(r => `<li>${reasonText(r)}</li>`).join('')}</ul></div>` : ''}
+          ${!canPlaySim(s) ? `<div class="lock-box" style="margin-top:16px"><b class="small">${t('lockedBecause')}</b><ul class="small muted" style="margin:6px 0 0;padding-left:1.2em">${lockReasons({ t: tp }).map(r => `<li>${reasonText(r)}</li>`).join('')}</ul></div>` : ''}
         </div>
         <div style="background:radial-gradient(400px 300px at 50% 50%, rgba(120, 250, 174,.18), transparent 70%), var(--bg-2);border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:16px">
           <svg class="scene" viewBox="40 0 920 600" style="width:100%;height:auto">${sceneStatic()}${chars.map(([id, c], i) => actorSvg(id, c, SPOTS[c.home].cast[i % 3])).join('')}</svg>
@@ -291,13 +294,61 @@ function zoneView(z) {
   const minX = a - 40, maxX = c + 40, minY = Math.min(b, (ZONES[z] || ZONES.team)[1] > 0 ? b - 70 : b) - 20, maxY = d + 20;
   return [minX, minY, maxX - minX, maxY - minY];
 }
+/** S/A/B/C: S = passed with (almost) only strong decisions and none bad, A = mostly strong, B = passed, C = not passed yet. */
+export function simGrade(passed, timeline) {
+  if (!passed) return 'C';
+  const n = timeline.length || 1;
+  const good = timeline.filter(d => d.grade === 'good').length, bad = timeline.filter(d => d.grade === 'bad').length;
+  return !bad && good / n >= 0.8 ? 'S' : good / n >= 0.55 && bad <= 1 ? 'A' : 'B';
+}
+/** "Boss fight" opener: a short 3-2-1 over the scene when a simulation starts fresh. */
+function bossIntro(el, s) {
+  if (reducedMotion()) return;
+  const box = document.createElement('div'); box.className = 'boss-intro';
+  box.innerHTML = `<div class="boss-card"><div class="boss-kicker">${t('bossFight')}</div><h2>${esc(L(s.title))}</h2><div class="boss-count">3</div><div class="tiny">${t('bossGoal')}</div></div>`;
+  (el.querySelector('.sim') || el).append(box);
+  const n = box.querySelector('.boss-count');
+  [['2', 700], ['1', 1400], [t('bossGo'), 2100]].forEach(([v, ms]) => setTimeout(() => { n.textContent = v; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }, ms));
+  setTimeout(() => box.classList.add('out'), 2700); setTimeout(() => box.remove(), 3100);
+  box.onclick = () => box.remove();
+}
+/** A 1200×630 picture of the result to download and share (no personal data beyond the display name). */
+function resultCard(s, a, rec) {
+  const g = a.grade || simGrade(a.passed, a.timeline);
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const x = c.getContext('2d');
+  const font = (w, px) => `${w} ${px}px SKODA Next, Inter, system-ui, sans-serif`;
+  x.fillStyle = '#0E3A2F'; x.fillRect(0, 0, 1200, 630);
+  x.fillStyle = '#78FAAE'; x.beginPath(); x.moveTo(820, 0); x.lineTo(1200, 0); x.lineTo(1200, 380); x.closePath(); x.globalAlpha = .12; x.fill(); x.globalAlpha = 1;
+  x.fillStyle = '#78FAAE'; x.font = font(700, 26); x.fillText('LEADQUEST · ŠKODA LEADERSHIP JOURNEY', 70, 90);
+  x.fillStyle = '#FFFFFF'; x.font = font(300, 64); x.fillText(L(s.title), 70, 190);
+  x.font = font(400, 30); x.fillStyle = '#CFE9DD'; x.fillText(`${a.passed ? t('simComplete') : t('simNotYet')} · ${t('attempt')} ${rec.attempts} · ${a.timeline.length} ${t('decisionsLower')}`, 70, 245);
+  const col = { S: '#F5C76B', A: '#78FAAE', B: '#9CC8F5', C: '#B9C4C0' }[g];
+  x.fillStyle = col; x.beginPath(); x.roundRect?.(860, 170, 240, 240, 36); if (!x.roundRect) x.rect(860, 170, 240, 240); x.fill();
+  x.fillStyle = '#0E3A2F'; x.font = font(900, 170); x.textAlign = 'center'; x.fillText(g, 980, 355); x.font = font(800, 22); x.fillText(t('grade').toUpperCase(), 980, 395); x.textAlign = 'left';
+  const res = [['reputation', '#E5484D'], ['budget', '#F5A524'], ['productivity', '#3E8EF7']];
+  res.forEach(([r, color], i) => {
+    const d = a.meters[r] - a.start[r]; const y = 330 + i * 70;
+    x.fillStyle = color; x.beginPath(); x.arc(92, y - 10, 16, 0, 7); x.fill();
+    x.fillStyle = '#FFFFFF'; x.font = font(600, 30); x.fillText(t('m_' + r), 125, y);
+    x.font = font(800, 30); x.fillStyle = d >= 0 ? '#78FAAE' : '#FF8A80'; x.fillText(`${d >= 0 ? '+' : ''}${d}`, 400, y);
+  });
+  x.fillStyle = '#CFE9DD'; x.font = font(400, 24); x.fillText(`${S.p.profile.name} · ${new Date().toLocaleDateString(S.lang)}`, 70, 580);
+  x.textAlign = 'right'; x.fillText(t('grade_' + g), 1130, 580); x.textAlign = 'left';
+  c.toBlob(blob => { const u = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = u; link.download = `leadquest-${s.id}-${g}.png`; link.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); toast(t('cardSaved')); });
+}
 export function enterFullscreen() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); } catch { /* not supported */ } }
 const reducedMotion = () => !!S.p.settings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function play(el, s) {
   const tp = topic(s.topic);
-  if (simState(tp) === 'locked') return go(`#/sim/${s.id}`);
+  if (!canPlaySim(s)) { // e.g. a retry without enough resources: back to the briefing, which explains why
+    releaseSimLock();
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    return go(`#/sim/${s.id}`);
+  }
+  const freshRun = !S.p.simRun[s.id];
   let run = S.p.simRun[s.id] || Object.assign(newRun(), { node: s.start });
+  if (freshRun) setTimeout(() => bossIntro(el, s), 0);
   run.moods ||= {};
   S.p.simRun[s.id] = run;
   let tab = 'dialog';
@@ -686,7 +737,53 @@ function play(el, s) {
     redraw(delta);
     cinematic(c, delta, changes, timedOut);
   }
+  // ------------------------------------------------------------ resource crisis
+  // A resource at 0: rescue once by sacrificing a big part of another one, or stop. Out again = the run fails.
+  const rescueCfg = () => ({ costPct: 0.5, minCost: 8, rate: 0.5, minGain: 3, ...(settings().resources?.simRescue || {}) });
+  const rescueOffers = r0 => { const c = rescueCfg(); return RES.filter(r => r !== r0).map(r => { const cost = Math.max(c.minCost, Math.round(run.meters[r] * c.costPct)); return { r, cost, gain: Math.max(c.minGain, Math.round(cost * c.rate)), ok: run.meters[r] - cost > 0 }; }); };
+  function crisisCheck() {
+    if (el.querySelector('.sim-crisis')) return true;
+    const out = RES.filter(r => run.meters[r] <= 0);
+    if (!out.length) return false;
+    if (run.rescue || out.length > 1) { run.bankrupt = { res: out[0], why: run.rescue ? 'again' : 'multi' }; persist(); crisisCard(out[0], 'over'); return true; }
+    crisisCard(out[0], 'rescue'); return true;
+  }
+  function crisisCard(r0, mode) {
+    stopTimer();
+    const box = document.createElement('div'); box.className = 'sim-crisis'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'crisis-t');
+    const res = t('m_' + r0);
+    const offers = mode === 'rescue' ? rescueOffers(r0) : [];
+    box.innerHTML = `<div class="crisis-card ${mode}">
+      <div class="crisis-ico ${r0}">${icon(RES_ICON[r0])}</div>
+      <div class="upper crisis-kicker">${mode === 'rescue' ? t('crisisKicker') : t('crisisOverKicker')}</div>
+      <h2 id="crisis-t">${t(mode === 'rescue' ? 'crisisTitle' : run.bankrupt?.why === 'multi' ? 'crisisMultiTitle' : 'crisisAgainTitle', { res })}</h2>
+      <p class="small">${t(mode === 'rescue' ? 'crisisText' : 'crisisOverText', { res })}</p>
+      ${offers.length ? `<div class="crisis-offers">${offers.map(o => `<button class="crisis-opt" data-rescue="${o.r}" ${o.ok ? '' : 'disabled'}>
+          <span class="co-give ${o.r}">${icon(RES_ICON[o.r], 'sm')} −${o.cost} ${t('m_' + o.r)}</span><span class="co-arrow">${icon('arrowRight', 'sm')}</span><span class="co-get ${r0}">+${o.gain} ${res}</span>
+          <span class="tiny muted co-have">${o.ok ? t('crisisHave', { n: run.meters[o.r] }) : t('crisisTooLow', { n: run.meters[o.r] })}</span></button>`).join('')}</div>
+        <div class="tiny crisis-warn">${icon('alert', 'sm')} ${t('crisisOnce')}</div>` : ''}
+      <div class="row wrap" style="gap:8px;justify-content:center;margin-top:14px">
+        ${mode === 'rescue' ? `<button class="btn" data-crisis="stop">${t('crisisStop')}</button>` : `<button class="btn primary" data-crisis="results">${icon('chart', 'sm')} ${t('seeResults')}</button>`}</div></div>`;
+    (el.querySelector('.sim') || el).append(box);
+    box.querySelector('button:not([disabled])')?.focus();
+    box.querySelectorAll('[data-rescue]').forEach(b => {
+      b.onclick = () => {
+        const o = offers.find(x => x.r === b.dataset.rescue); if (!o?.ok) return;
+        run.meters[o.r] -= o.cost; run.meters[r0] += o.gain;
+        run.rescue = { from: o.r, to: r0, cost: o.cost, gain: o.gain };
+        persist(); box.remove();
+        redraw({ [o.r]: -o.cost, [r0]: o.gain });
+        pop('you', o.r, -o.cost, 0, 2); pop('you', r0, o.gain, 1, 2);
+        setTimeout(advance, reducedMotion() ? 0 : 900);
+      };
+    });
+    const stop = box.querySelector('[data-crisis="stop"]');
+    if (stop) stop.onclick = () => { run.gaveUp = r0; persist(); box.remove(); finish(); };
+    const res2 = box.querySelector('[data-crisis="results"]');
+    if (res2) res2.onclick = () => { box.remove(); finish(); };
+  }
   function advance() {
+    if (crisisCheck()) return;
     stopCinematic(); clearStage();
     const prevLoc = s.nodes[run.node].location;
     enterNode(run.pendingNext);
@@ -703,6 +800,8 @@ function play(el, s) {
   function finish() {
     stopTimer();
     const result = { ...analyse(s, run), officeSpent: run.officeSpent || 0 };
+    if (run.rescue) result.rescue = run.rescue;
+    if (run.bankrupt || run.gaveUp) Object.assign(result, { passed: false, grade: 'C', outOf: run.bankrupt?.res || run.gaveUp, gaveUp: !run.bankrupt });
     const reward = completeSim(s, result);
     sessionStorage.setItem('lq.reward', JSON.stringify(reward));
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -769,15 +868,19 @@ function review(el, s) {
 
   el.innerHTML = `<div class="content">
     <div class="card review-hero ${a.passed ? 'glow' : ''}" style="margin-bottom:18px">
-      <div><div class="verdict ${a.passed ? 'mint' : 'gold'}">${a.passed ? t('simComplete') : t('simNotYet')}</div>
+      <div><div class="row" style="gap:16px;align-items:center"><div class="grade-tile grade-${a.grade || simGrade(a.passed, a.timeline)}" title="${t('gradeTitle')}"><b>${a.grade || simGrade(a.passed, a.timeline)}</b><span>${t('grade')}</span></div>
+        <div><div class="verdict ${a.passed ? 'mint' : 'gold'}">${a.passed ? t('simComplete') : t('simNotYet')}</div><div class="tiny muted">${t('grade_' + (a.grade || simGrade(a.passed, a.timeline)))}${rec.bestGrade && rec.bestGrade !== (a.grade || simGrade(a.passed, a.timeline)) ? ` · ${t('bestGrade')}: <b>${rec.bestGrade}</b>` : ''}</div></div></div>
         <h1 style="margin:6px 0">${esc(L(s.title))}</h1>
-        <div class="row wrap" style="gap:8px"><span class="chip gold">${icon('bolt', 'sm')} +${reward?.xp ?? 0} XP</span>${unlockedNext ? `<span class="chip mint">${icon('layers', 'sm')} ${t('depthUnlocked')}: ${t('depth')} ${nd.depth} · ${esc(L(nd.title))}</span>` : ''}<span class="chip">${t('attempt')} ${rec.attempts}</span></div>
+        <div class="row wrap" style="gap:8px">${reward?.xp ? `<span class="chip gold">${icon('bolt', 'sm')} +${reward.xp} XP</span>` : ''}${reward?.fastTrack && nd ? `<span class="chip fast-chip">${icon('bolt', 'sm')} ${t('fastTrackDone', { n: nd.depth })} · ${esc(L(nd.title))}</span>` : unlockedNext ? `<span class="chip mint">${icon('layers', 'sm')} ${t('depthUnlocked')}: ${t('depth')} ${nd.depth} · ${esc(L(nd.title))}</span>` : ''}<span class="chip">${t('attempt')} ${rec.attempts}</span></div>
         <div class="row" style="align-items:flex-start;margin-top:16px;gap:12px">${mentorAvatar(40)}<div id="summary" class="small" style="flex:1"><span class="typing"><i></i><i></i><i></i></span> <span class="muted">${t('mentorWriting')}</span></div></div>
       </div>
       <div style="width:min(300px,100%)" class="stack"><div class="upper">${t('inSimResult')}</div>${['reputation', 'budget', 'productivity'].map(meterRow).join('')}
         ${reward?.res ? `<div class="small" style="margin-top:6px">${reward.penalty ? `<span class="red" style="font-weight:700">${t('penaltyApplied')}</span>` : `<b>${t('resourcesKept')}</b>`}<div class="res-impact-row" style="margin-top:6px">${RES.map((r, idx) => { const v = reward.res[r]?.applied || 0; return `<span class="res-impact-pill ${r} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms;padding:5px 9px">${icon(RES_ICON[r], 'sm')}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + r)}</span></span>`; }).join('')}</div></div>` : ''}</div>
     </div>
-    ${a.passed ? '' : `<div class="card" style="border-color:rgba(176,111,0,.35);background:var(--gold-dim);margin-bottom:18px"><div class="row" style="align-items:flex-start">${icon('info')}<div><b>${t('notYetTitle')}</b><p class="small muted" style="margin:4px 0 0">${esc(L(s.pass?.hint))} ${t('progressKept')}</p></div></div></div>`}
+    ${a.passed && !reward?.fastTrack && fastTrackTarget(s) ? `<div class="fast-box" style="margin-bottom:18px">${icon('bolt', 'sm')}<div><b>${t('fastTrackAlmostTitle')}</b><div class="small">${t('fastTrackAlmost', { n: fastTrackTarget(s).depth, title: esc(L(fastTrackTarget(s).title)) })}</div></div></div>` : ''}
+    ${a.rescue ? `<div class="fast-box" style="margin-bottom:18px">${icon('alert', 'sm')}<div><b>${t('rescueUsedTitle')}</b><div class="small">${t('rescueUsed', { cost: a.rescue.cost, from: t('m_' + a.rescue.from), gain: a.rescue.gain, to: t('m_' + a.rescue.to) })}</div></div></div>` : ''}
+    ${a.passed ? '' : a.outOf ? `<div class="card crisis-review" style="margin-bottom:18px"><div class="row" style="align-items:flex-start">${icon(RES_ICON[a.outOf])}<div><b>${a.gaveUp ? t('gaveUpTitle', { res: t('m_' + a.outOf) }) : t('outOfTitle', { res: t('m_' + a.outOf) })}</b><p class="small muted" style="margin:4px 0 0">${t('outOfText')} <a href="#/journey?res=${a.outOf}">${t('findBoosts')} →</a></p></div></div></div>`
+      : `<div class="card" style="border-color:rgba(176,111,0,.35);background:var(--gold-dim);margin-bottom:18px"><div class="row" style="align-items:flex-start">${icon('info')}<div><b>${t('notYetTitle')}</b><p class="small muted" style="margin:4px 0 0">${esc(L(s.pass?.hint))} ${t('progressKept')}</p></div></div></div>`}
     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)" id="rgrid">
       <div class="card"><h3>${t('competencies')}</h3><div style="display:grid;place-items:center">${radar(a.comps)}</div><p class="tiny muted" style="text-align:center">${t('radarNote')}</p></div>
       <div class="card stack"><div><h3 class="mint">${icon('check', 'sm')} ${t('strengths')}</h3><ul class="list-good small" id="strengths">${a.strengths.map(x => `<li>${esc(x)}</li>`).join('') || `<li class="muted">${t('noneYet')}</li>`}</ul></div>
@@ -789,7 +892,8 @@ function review(el, s) {
     </div>
     <div class="row wrap" style="justify-content:center;margin:24px 0 10px;gap:10px">
       <button class="btn primary lg" data-act="cont">${icon('map')} ${t('continueJourney')}</button>
-      <button class="btn" data-act="retry">${icon('refresh')} ${t('retrySim')}</button>
+      <button class="btn" data-act="card">${icon('download')} ${t('shareCard')}</button>
+      ${!canPlaySim(s) ? `<a class="btn" href="#/sim/${s.id}">${icon('lock')} ${t('retryLocked')}</a>` : `<button class="btn" data-act="retry">${icon('refresh')} ${t('retrySim')}</button>`}
       <button class="btn" data-act="decisions">${icon('route')} ${t('reviewDecisions')}</button>
       <button class="btn" data-act="mentor">${icon('assistant')} ${t('askMentor')}</button>
     </div>
@@ -797,11 +901,13 @@ function review(el, s) {
     <style>@media (max-width:900px){#rgrid{grid-template-columns:minmax(0,1fr)!important}}</style></div>`;
 
   $('[data-act="cont"]', el).onclick = () => go(unlockedNext ? `#/journey?unlocked=${nd.depth}` : '#/journey');
-  $('[data-act="retry"]', el).onclick = () => { enterFullscreen(); delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
+  $('[data-act="card"]', el).onclick = () => resultCard(s, a, rec);
+  const retry = $('[data-act="retry"]', el);
+  if (retry) retry.onclick = () => { enterFullscreen(); delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
   $('[data-act="decisions"]', el).onclick = () => $('#timeline', el).scrollIntoView({ behavior: 'smooth' });
   $('[data-act="mentor"]', el).onclick = () => go(`#/mentor?ask=${encodeURIComponent(t('askAboutSim', { title: L(s.title) }))}`);
 
-  if (reward && (reward.xp || reward.achievements.length)) setTimeout(() => rewardOverlay(reward, { title: a.passed ? t('simComplete') : t('goodAttempt'), subtitle: L(s.title), continueLabel: t('seeReview') }), 300);
+  if (reward && (reward.xp || reward.achievements.length)) setTimeout(() => rewardOverlay(reward, { title: a.passed ? t('simComplete') : t('goodAttempt'), subtitle: L(s.title), continueLabel: t('seeReview'), feedback: { sim: s.id } }), 300);
 
   // AI review (LLM if configured, otherwise the authored analysis stays)
   const offlineSummary = a.passed ? t('offlineSummaryPass', { net: (a.net >= 0 ? '+' : '') + a.net }) : t('offlineSummaryFail', { net: (a.net >= 0 ? '+' : '') + a.net });
@@ -829,12 +935,3 @@ export function render(el, { parts }) {
 }
 void mandatory; void hexPoints;
 
-/** Every sprite of the simulation map (used by the sprite export). */
-export function simSprites() {
-  return {
-    map: mapBackground(), desk: miniDesk(30), deskExecutive: miniDesk(36, '#82553E', '#624131', '#4A312A'), monitor: miniMonitor(),
-    chairFront: miniChair('#7C999B', false), chairBack: miniChair('#7C999B', true), table: miniTable(48), plant: miniPlant(),
-    sofa: miniSofa(), cabinet: miniCabinet(), shelf: miniShelf(), cooler: miniCooler(), calendar: miniCalendar(), window: miniWindow(30),
-    tv: miniTv(), car: carSprite(), conveyor: conveyorSprite(84), robot: robotSprite(),
-  };
-}

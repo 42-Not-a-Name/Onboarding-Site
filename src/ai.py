@@ -99,6 +99,8 @@ def build_chunks(journey: dict, lang: str) -> list[dict]:
                 chunks.append({"text": part, "title": _local(m["title"], lang), "ref": m["id"], "kind": "mission"})
     for slug, lesson in store.lessons().get("lessons", {}).items():
         mission = by_source.get(slug)
+        if lang == "cs" and lesson.get("cs"):  # the Czech commentary, when the Slack files include it
+            lesson = {**lesson, **lesson["cs"]}
         for s in lesson["slides"]:
             text = " ".join(s.get("narration") or [b["text"] for b in s["blocks"]])
             if not text.strip():

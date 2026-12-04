@@ -31,6 +31,7 @@ const P = {
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   chevDown: '<path d="M6 9l6 6 6-6"/>',
   chevLeft: '<path d="M15 6l-6 6 6 6"/>',
@@ -142,6 +143,6 @@ export function icon(name, cls = '') {
 }
 export const TYPE_ICON = {
   article: 'book', video: 'play', audio: 'headphones', quiz: 'question', reflection: 'journal',
-  real: 'flag', ai: 'assistant', discovery: 'search', simulation: 'controller',
+  real: 'flag', ai: 'assistant', discovery: 'search', simulation: 'controller', module: 'layers', selfcheck: 'target',
 };
 export function iconPath(name) { return P[name] || P.hex; }

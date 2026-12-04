@@ -154,7 +154,19 @@ class Users:
             "res": res, "lastSeen": u.get("lastSeen"), "openTasks": len(open_tasks),
             "anonymous": bool((p.get("settings") or {}).get("anonymous")),
             "depthOverride": p.get("depthOverride") or 0,
+            "title": self._title(p, settings),
         }
+
+    @staticmethod
+    def _title(p: dict, settings: dict) -> dict | None:
+        """The achievement a player chose to show as their title (only if they really earned it)."""
+        tid = (p.get("profile") or {}).get("title")
+        if not tid or tid not in (p.get("achievements") or {}):
+            return None
+        a = next((a for a in settings.get("achievements", []) if a.get("id") == tid), None)
+        if not a:
+            return None
+        return {**(a.get("title") or {}), "rarity": a.get("rarity", "common")}
 
     def leaderboard(self, settings: dict, me: dict | None) -> dict:
         rows = []
@@ -165,12 +177,16 @@ class Users:
             is_me = bool(me and me["id"] == u["id"])
             rows.append({"name": s["name"] if (not s["anonymous"] or is_me) else "Anonymous leader",
                          "level": s["level"], "xp": s["xp"], "weekXp": s["weekXp"], "streak": s["streak"],
-                         "quick": s["quick"], "me": is_me, "demo": False})
+                         "quick": s["quick"], "me": is_me, "demo": False,
+                         "title": s["title"] if (not s["anonymous"] or is_me) else None})
         for d in store._read_json(store.CONFIG / "leaderboard-demo.json", {}).get("leaders", []):
             rows.append({**d, "me": False, "demo": True})
         week = sorted(rows, key=lambda r: (-r["weekXp"], -r["xp"]))
         alltime = sorted(rows, key=lambda r: -r["xp"])
-        return {"week": week, "all": alltime}
+        week_xp = sum(r.get("weekXp", 0) for r in rows)
+        # a shared weekly goal for everyone onboarding now (grows with the group, never a ranking)
+        goal = max(1000, round(len(rows) * 150, -2))
+        return {"week": week, "all": alltime, "cohort": {"members": len(rows), "weekXp": week_xp, "goal": goal}}
 
     # ---------------------------------------------------------------- tasks
     def _state(self, t: dict) -> str:

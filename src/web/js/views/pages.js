@@ -1,15 +1,13 @@
 import { setTheme, themePref, C } from '../theme.js';
-import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, xpFor, minutesOf, settings, metric, save, resetProgress,
-  lesson, mission, resource, topicProgress, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, depths, topicsAt, completeMission, completeSim,
-  RES, RES_ICON, resColor, simRequirements, depthOf, gainsFor } from '../state.js';
+import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, xpFor, minutesOf, settings, metric, save, resetProgress, lesson, mission, resource, topicProgress, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, depths, completeMission, completeSim, RES, RES_ICON, simRequirements, depthOf } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, $, hexBadge, tierBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow, syncNow, RARITIES, rarityOf, maxDepth, levelOf, grantReward, checkAchievements, today } from '../state.js';
+import { esc, $, hexBadge, tierBadge, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
+import { streakNow, syncNow, RARITIES, rarityOf, maxDepth, levelOf, grantReward, checkAchievements, today, earnedAchievements, playerTitle } from '../state.js';
 import { go, changeLang, setViewMode, signOut, refreshChrome } from '../app.js';
-import { leaderRows } from './world.js';
 import { knowledgeTest, knowledgeSummary } from '../knowledge.js';
 import { playerPortrait } from '../character.js';
+import { selfAssessment, resultsHtml } from '../selfcheck.js';
 
 export function render(el, ctx) {
   return ({ simulations, real, library, achievements, leaderboard, settings: settingsPage })[ctx.name](el, ctx);
@@ -95,10 +93,15 @@ function achievements(el) {
   const ach = settings().achievements.filter(a => a.id !== 'weekly-rhythm' || S.p.settings.streaks);
   el.innerHTML = `<div class="card" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
       ${avatar(S.p.profile.name, 84)}
-      <div style="flex:1;min-width:220px"><div class="upper">${t('leadershipRank')}</div><h1 style="margin:2px 0">${esc(rankOf())}</h1><div class="muted small">${t('level')} ${lp.n} · ${S.p.xp} XP${nr ? ` · ${t('nextRankAt', { rank: esc(L(nr.title)), n: nr.level, xp: xpForLevel(nr.level) - S.p.xp })}` : ''}</div>
+      <div style="flex:1;min-width:220px"><div class="upper">${t('leadershipRank')}</div><h1 style="margin:2px 0">${esc(rankOf())}</h1>${playerTitle() ? `<div class="title-tag tier-${rarityOf(playerTitle())}">${icon('award', 'sm')} ${esc(L(playerTitle().title))}</div>` : ''}<div class="muted small">${t('level')} ${lp.n} · ${S.p.xp} XP${nr ? ` · ${t('nextRankAt', { rank: esc(L(nr.title)), n: nr.level, xp: xpForLevel(nr.level) - S.p.xp })}` : ''}</div>
         <div class="progress" style="margin-top:10px;max-width:420px"><i style="width:${lp.pct}%"></i></div></div>
-      <div class="row" style="gap:26px"><div class="kpi"><b>${Object.keys(S.p.achievements).length}</b><span>${t('badges')}</span></div><div class="kpi"><b>${js.minutes}</b><span>${t('minLearned')}</span></div></div></div>
+      <div class="row" style="gap:26px"><div class="kpi"><b>${Object.keys(S.p.achievements).length}</b><span>${t('badges')}</span></div><div class="kpi"><b>${js.minutes}</b><span>${t('minLearned')}</span></div></div>
+      <div class="title-pick"><label class="upper" for="title-sel">${t('yourTitle')}</label>
+        ${earnedAchievements().length ? `<select id="title-sel" class="input"><option value="">${t('titleNone')}</option>${earnedAchievements().map(a => `<option value="${a.id}" ${S.p.profile.title === a.id ? 'selected' : ''}>${esc(L(a.title))} · ${t('characterRarity_' + rarityOf(a))}</option>`).join('')}</select><div class="tiny muted">${t('titleHint')}</div>` : `<div class="tiny muted">${t('titleEarnMore')}</div>`}</div></div>
     <h2>${t('ranks')}</h2><div class="row wrap" style="gap:10px;margin-bottom:24px">${settings().levels.ranks.map(r => `<div class="card flat" style="padding:12px 16px;${lp.n >= r.level ? 'border-color:var(--mint);background:var(--mint-dim)' : 'opacity:.6'}"><div class="tiny muted">${t('level')} ${r.level}</div><b class="${lp.n >= r.level ? 'mint' : ''}">${esc(L(r.title))}</b></div>`).join('')}</div>
+    ${selfAssessment() ? `<div class="card sc-summary" style="margin-bottom:24px"><div class="row wrap" style="justify-content:space-between;gap:10px"><div><h2 style="margin:0">${icon('target', 'sm')} ${t('sc_cardTitle')}</h2>${S.p.selfAssessment ? `<div class="tiny muted">${new Date(S.p.selfAssessment.at).toLocaleDateString(S.lang)}</div>` : `<p class="small muted" style="margin:4px 0 0">${t('sc_cardEmpty')}</p>`}</div>
+      <a class="btn ${S.p.selfAssessment ? '' : 'primary'} sm" href="#/mission/tr-selfcheck">${S.p.selfAssessment ? icon('edit', 'sm') + ' ' + t('sc_change') : t('sc_open') + ' ' + icon('arrowRight', 'sm')}</a></div>
+      ${S.p.selfAssessment ? `<div style="margin-top:10px">${resultsHtml(S.p.selfAssessment.answers, { compact: true })}</div>` : ''}</div>` : ''}
     <div class="row wrap" style="justify-content:space-between;align-items:flex-end;gap:12px"><h2 style="margin:0">${t('nav_achievements')}</h2>
       <div class="rarity-legend">${RARITIES.map(r => { const all = ach.filter(a => rarityOf(a) === r); return all.length ? `<span class="rarity-pill tier-${r}">${t('characterRarity_' + r)} <b>${all.filter(a => S.p.achievements[a.id]).length}/${all.length}</b></span>` : ''; }).join('')}</div></div>
     ${RARITIES.map(r => {
@@ -114,6 +117,8 @@ function achievements(el) {
     }).join('')}
     <h2 style="margin-top:26px">${t('topicMastery')}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${topics().map(tp => { const p = topicProgress(tp); return `<div class="card flat"><div class="row">${icon(tp.icon)}<b class="small" style="flex:1">${esc(L(tp.title))}</b>${p.mastered ? `<span class="chip gold">${t('mastered')}</span>` : ''}</div><div class="progress" style="margin-top:10px"><i style="width:${p.pct}%;background:var(--mint)"></i></div><div class="tiny muted" style="margin-top:4px">${p.got}/${p.total}</div></div>`; }).join('')}</div>`;
+  const sel = $('#title-sel', el);
+  if (sel) sel.onchange = () => { S.p.profile.title = sel.value || null; save(); syncNow?.(); refreshChrome(); toast(t('titleSet')); achievements(el); };
 }
 
 function leaderboard(el) {
@@ -127,7 +132,7 @@ function leaderboard(el) {
       <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)">
         <div class="card">${!data ? `<div class="empty">${t('loading')}</div>` : `
           <div class="lb-head"><span>#</span><span>${t('leader')}</span><span>${t('level')}</span><span>🔥 ${t('streakShort')}</span><span>⚡ ${t('quickShort')}</span><span>XP</span></div>
-          ${rows.map((r, i) => `<div class="lb-full ${r.me ? 'me' : ''}"><span class="lb-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-name">${esc(r.name)}${r.me ? ` <span class="chip mint" style="padding:0 6px">${t('you')}</span>` : ''}</span><span>${r.level}</span><span>${r.streak}</span><span>${r.quick}</span><b>${r[key]}</b></div>`).join('')}`}</div>
+          ${rows.map((r, i) => `<div class="lb-full ${r.me ? 'me' : ''}"><span class="lb-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-name">${esc(r.name)}${r.me ? ` <span class="chip mint" style="padding:0 6px">${t('you')}</span>` : ''}${r.title ? `<span class="lb-title tier-${r.title.rarity || 'common'}">${esc(L(r.title))}</span>` : ''}</span><span>${r.level}</span><span>${r.streak}</span><span>${r.quick}</span><b>${r[key]}</b></div>`).join('')}`}</div>
         <div class="stack">
           <div class="card"><div class="row"><span style="font-size:34px">🔥</span><div><b style="font-size:20px">${t('streakDays', { n: streakNow() })}</b><div class="small muted">${t('bestStreak')}: ${S.p.streak?.best || 0}</div></div></div>
             <div class="stack small" style="margin-top:12px">${(settings().streaks?.milestones || []).map(m => `<div class="row" style="justify-content:space-between"><span>${t('daysN', { n: m.days })}</span><b class="${(S.p.streak?.best || 0) >= m.days ? 'mint' : 'muted'}">+${m.xp} XP</b></div>`).join('')}</div></div>
@@ -139,7 +144,6 @@ function leaderboard(el) {
   };
   draw();
   fetch('/api/leaderboard', { headers: { 'x-user': S.user?.token || '' } }).then(r => r.json()).then(d => { data = d; draw(); }).catch(() => {});
-  void leaderRows;
 }
 
 export const isAdmin = () => !!sessionStorage.getItem('lq.admin');

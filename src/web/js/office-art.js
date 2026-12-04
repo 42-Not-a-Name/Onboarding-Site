@@ -3,8 +3,6 @@ import { sprite, place } from './pixel.js';
 import { deskSprite, monitorSprite, computerSprite, chairSprite, lampSprite, plantSprite, shelvesSprite, decorSprite, sofaSprite,
   paintFloor, paintWall } from './pixel-office.js';
 
-let svgId = 0;
-export const officeSvgId = () => `office-art-${++svgId}`;
 
 export function officeEquipment(catalog, equipped) {
   const items = new Map((catalog?.items || []).map(item => [item.id, item]));

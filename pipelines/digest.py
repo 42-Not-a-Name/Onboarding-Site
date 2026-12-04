@@ -137,12 +137,15 @@ def build() -> dict:
                 used.append({"mission": m["id"], "lesson": m["source"], "slides": len(les.get("slides", []))})
                 pts = lesson_points(les)
                 points += [{"text": bi(p)} for p in pts[:4]]
-                for p in pts[1:3]:
-                    if len(other_titles) < 3:
+                cs_slides = {x["n"]: x for x in (les.get("cs") or {}).get("slides", [])}
+                for sl in les.get("slides", [])[1:3]:
+                    if len(other_titles) < 3 or not sl.get("title"):
                         break
-                    qs.append(question(bi(f"Which lesson covers “{p}”?", f"Která lekce probírá „{p}“?"),
+                    cs_title = cs_slides.get(sl["n"], {}).get("title")
+                    qs.append(question(bi(f"Which lesson covers “{sl['title']}”?", f"Která lekce probírá „{cs_title}“?" if cs_title else None),
                                        [m["title"], *rng.sample(other_titles, 3)], 0,
-                                       bi(f"It is part of the “{les.get('title', '')}” slides."), src(m), "slide"))
+                                       bi(f"It is part of the “{les.get('title', '')}” slides.",
+                                          f"Je součástí lekce „{les['cs']['title']}“." if les.get("cs") else None), src(m), "slide"))
 
             # always-available resources of this module
             res = [{"id": r["id"], "kind": r.get("kind"), "title": r.get("title", {})} for r in resources if r.get("topic") == tid]

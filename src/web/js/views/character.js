@@ -1,7 +1,7 @@
 import { S, L, settings } from '../state.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { $, $$, esc, modal, facets } from '../ui.js';
+import { $, $$, esc, facets } from '../ui.js';
 import { characterState, saveCharacter, watchCharacter, refreshCharacter } from '../character.js';
 import { characterFigure, characterPortrait } from '../character-art.js';
 
@@ -379,78 +379,3 @@ export function render(el, { q = new URLSearchParams() } = {}) {
   };
 }
 
-export function showCosmeticReward(itemIds) {
-  const unlocked = new Set(characterState().unlocked);
-  const items = catalog().items.filter(item => unlocked.has(item.id) && itemIds.includes(item.id));
-  if (!items.length) return null;
-  const ids = items.map(item => item.id);
-  let picked = items[0];
-  let browsing = false;
-  let busy = false;
-  const heading = t(items.length === 1 ? 'characterReward' : 'characterRewards');
-  const reward = modal(`
-    <div class="character-page character-reward">
-      <header class="char-reward-head">
-        ${icon('spark')}
-        <h2 id="char-reward-title">${heading}</h2>
-        <button class="icon-btn" type="button" data-close aria-label="${t('close')}">${icon('x', 'sm')}</button>
-      </header>
-      <div class="char-reward-detail"></div>
-      <p class="char-reward-message char-message red" role="alert"></p>
-      <div class="char-reward-actions modal-foot">
-        <a class="btn sm" href="#/wardrobe" data-go-wardrobe data-close>${t('nav_wardrobe')} ${icon('arrowRight', 'sm')}</a>
-        <button class="btn primary" type="button" data-reward-equip></button>
-      </div>
-    </div>`, {
-    static: true,
-    onClose: () => { if (!browsing) saveCharacter({ seen: ids }).catch(() => {}); },
-  });
-  $('.modal', reward.el).setAttribute('aria-labelledby', 'char-reward-title');
-
-  function draw() {
-    const state = characterState();
-    const detail = $('.char-reward-detail', reward.el);
-    const equip = $('[data-reward-equip]', reward.el);
-    const equipped = state.appearance[picked.slot] === picked.id;
-    detail.innerHTML = `${stage(shownLook(state.appearance, picked), picked)}
-      <div class="char-reward-text tier-${rarity(picked)}">
-        <span class="cosmetic-rarity">${rarityLabel(picked)}</span>
-        <h3>${esc(L(picked.title))}</h3>
-        <p class="muted small">${esc(L(picked.description))}</p>
-      </div>
-      ${items.length > 1 ? `<div class="char-reward-list">${items.map(item => `<button type="button"
-        class="tier-${rarity(item)}" data-reward-choice="${esc(item.id)}" aria-pressed="${item === picked}">${esc(L(item.title))}</button>`).join('')}</div>` : ''}`;
-    $('[data-go-wardrobe]', reward.el).href = `#/wardrobe?item=${encodeURIComponent(picked.id)}`;
-    equip.textContent = busy ? t('characterSaving') : equipped ? t('characterEquipped') : t('characterEquip');
-    equip.disabled = equipped || busy;
-  }
-
-  const wardrobeLink = $('[data-go-wardrobe]', reward.el);
-  wardrobeLink.addEventListener('click', () => { browsing = true; });
-  reward.el.addEventListener('click', async event => {
-    const button = event.target.closest('[data-reward-choice], [data-reward-equip]');
-    if (!button || busy) return;
-    const { rewardChoice } = button.dataset;
-    if (rewardChoice) {
-      picked = items.find(item => item.id === rewardChoice);
-      $('.char-reward-message', reward.el).textContent = '';
-      draw();
-      $$('[data-reward-choice]', reward.el).find(option => option.dataset.rewardChoice === rewardChoice)?.focus();
-      return;
-    }
-    busy = true;
-    draw();
-    try {
-      await saveCharacter({ appearance: { [picked.slot]: picked.id }, seen: [picked.id] });
-      $('.char-reward-message', reward.el).textContent = '';
-    } catch {
-      $('.char-reward-message', reward.el).textContent = t('characterSaveError');
-    } finally {
-      busy = false;
-      draw();
-      (button.disabled ? wardrobeLink : button).focus();
-    }
-  });
-  draw();
-  return reward;
-}

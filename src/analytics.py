@@ -38,6 +38,19 @@ def report(events: list[dict], journeys: dict) -> dict:
     live = Counter(e.get("type") for e in events)
     live_missions = Counter(e.get("mission") for e in events if e.get("type") == "mission_complete")
     live_learners = len({e.get("anon") for e in events if e.get("anon")})
+    latest_sa = {}
+    for e in events:  # the newest self-assessment per anonymous learner
+        if e.get("type") == "selfassessment" and isinstance(e.get("scores"), dict):
+            latest_sa[e.get("anon") or id(e)] = e["scores"]
+    sa_avg = {}
+    for scores in latest_sa.values():
+        for k, v in scores.items():
+            sa_avg.setdefault(k, []).append(v)
+    rated = [e for e in events if e.get("type") == "feedback" and isinstance(e.get("rating"), int) and 1 <= e["rating"] <= 5]
+    minutes = [e.get("minutes") for e in events if e.get("type") == "mission_complete" and isinstance(e.get("minutes"), (int, float))]
+    by_mission: dict = {}
+    for e in rated:
+        by_mission.setdefault(e.get("mission") or e.get("sim") or "?", []).append(e["rating"])
     return {
         "demo": True,
         "kpis": {
@@ -60,5 +73,12 @@ def report(events: list[dict], journeys: dict) -> dict:
             "missionsCompleted": live.get("mission_complete", 0),
             "simulationsFinished": live.get("simulation_complete", 0),
             "topMissions": live_missions.most_common(5),
+            "ratings": len(rated),
+            "avgRating": round(sum(e["rating"] for e in rated) / len(rated), 1) if rated else None,
+            "avgMinutes": round(sum(minutes) / len(minutes), 1) if minutes else None,
+            "comments": [{"text": e["comment"], "rating": e["rating"], "mission": e.get("mission") or e.get("sim")}
+                         for e in reversed(rated) if e.get("comment")][:8],
+            "selfAssessment": {"count": len(latest_sa), "avg": {k: round(sum(v) / len(v), 2) for k, v in sa_avg.items()}},
+            "lowest": sorted(([k, round(sum(v) / len(v), 1), len(v)] for k, v in by_mission.items()), key=lambda x: x[1])[:5],
         },
     }

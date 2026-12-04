@@ -49,6 +49,34 @@ def lessons() -> dict:
 
 
 DIGEST = ROOT / "data" / "processed" / "digest.json"
+SELF_ASSESSMENT = ROOT / "data" / "processed" / "self-assessment.json"
+
+
+def self_assessment() -> dict | None:
+    """The requirement-profile self-assessment from the Slack workbook (Czech, made by make ingest)
+    merged with the English texts and competency descriptions in config/self-assessment.json."""
+    src = _read_json(SELF_ASSESSMENT, None)
+    cfg = _read_json(CONFIG / "self-assessment.json", {})
+    if not src:
+        return None
+    comps = cfg.get("competencies", {})
+    import difflib
+    out = []
+    for c in src.get("competencies", []):
+        key = difflib.get_close_matches(c["key"], list(comps), n=1, cutoff=0.8)
+        extra = comps.get(key[0], {}) if key else {}
+        out.append({"id": extra.get("id", c["key"]), "source": c["name"], "name": {"cs": extra.get("cs", c["name"]), "en": extra.get("en", c["name"])},
+                    "desc": extra.get("desc", {}), "statements": c["statements"],
+                    "strength": {"cs": c["strength"], "en": extra.get("strength_en", "")},
+                    "potential": {"cs": c["potential"], "en": extra.get("potential_en", "")},
+                    "topics": extra.get("topics", [])})
+    en = cfg.get("statements_en", [])
+    statements = [{**s, "text": {"cs": s["text"], **({"en": en[i]} if i < len(en) else {})},
+                   "competency": next((o["id"] for o in out if o["source"] == s["competency"]), s["competency"])}
+                  for i, s in enumerate(src.get("statements", []))]
+    return {"source": src.get("source"), "scale": src.get("scale", [1, 5]), "strengthAbove": src.get("strengthAbove", 3.9),
+            "potentialBelow": src.get("potentialBelow", 3.1), "intro": cfg.get("intro", {"cs": src.get("intro", "")}), "scaleLabels": cfg.get("scaleLabels", {}),
+            "competencies": out, "statements": statements}
 
 
 def digest() -> dict:

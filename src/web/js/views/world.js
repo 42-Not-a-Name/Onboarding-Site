@@ -1,22 +1,22 @@
 // Gamified home: the leader's isometric office and the common space (kitchen),
 // with a toggleable side panel. Every location offers a switch to the menu view.
-import { S, L, save, nextStep, minutesOf, targetSim, simRequirements, simReady, RES, RES_ICON, resColor, resText, cap, streakNow, today,
-  settings, grantReward, done, allMissions, gainsFor, levelProgress, rankOf, depthInfo, maxDepth } from '../state.js';
+import { S, L, save, bumpDaily, checkAchievements, nextStep, minutesOf, targetSim, simRequirements, simReady, RES, RES_ICON, resText, streakNow, today, settings, grantReward, done, allMissions, gainsFor, levelProgress, rankOf, depthInfo, maxDepth, depths, pendingMoment, seeMoment, pushMoment, earnedAchievements, rarityOf, weekendToday } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, $, $$, modal, toast, mentorAvatar, resBar, reqTitle, nextGainChips, resChip, shuffled } from '../ui.js';
-import { smalltalkFor } from '../smalltalk.js';
+import { esc, $, $$, modal, toast, mentorAvatar, resBar, reqTitle, nextGainChips, shuffled, avatarHop, confetti } from '../ui.js';
+import { smalltalkFor, bondKey, tipFor, BOND_MAX, BOND_TIP_AT } from '../smalltalk.js';
 import { go, setViewMode, openNotifications, refreshChrome } from '../app.js';
 import { characterState, playerFigure, watchCharacter } from '../character.js';
 import { officeState, watchOffice } from '../office.js';
 import { officeEquipment } from '../office-art.js';
 import { ROOM_K as K, kioskSprite, roomSprite, deskSprite, deskTopY, monitorSprite, computerSprite, chairSprite, lampSprite, plantSprite, shelvesSprite,
-  decorSprite, sofaSprite, windowSprite, doorSprite, whiteboardSprite, calendarSprite, trophiesSprite, inboxSprite, rugSprite,
+  decorSprite, sofaSprite, windowSprite, doorSprite, whiteboardSprite, calendarSprite, trophiesSprite, frameSprite, inboxSprite, rugSprite,
   counterSprite, fridgeSprite, sideTableSprite, boardSprite, tableSprite, seatSprite, coolerSprite } from '../pixel-office.js';
 import { compose, pxBadge } from '../pixel-scene.js';
 import { place, badge } from '../pixel.js';
 import { sproutSprite } from '../pixel-people.js';
 import { knowledgeTest } from '../knowledge.js';
+import { dailyFold, fold, bindFolds } from '../engage.js';
 import { figure } from './sim.js';
 import { openTasks, taskCard, openTask, onTasksChange } from '../tasks.js';
 
@@ -35,6 +35,53 @@ function person(c, [x, y], { you = false, mark = '', id = '', faded = false } = 
 }
 
 // ---------------------------------------------------------------- office scene
+const TROPHY_COLORS = { common: '#C9D3DB', uncommon: '#5FC98E', rare: '#5AA9F5', epic: '#A07BF2', legendary: '#F5C76B' };
+/** Up to three trophies for the rarest achievements earned so far (empty stands until then). */
+function trophyColors() { return earnedAchievements().slice(0, 3).map(a => TROPHY_COLORS[rarityOf(a)]); }
+/** What the office gains per chapter (shown in the side panel as the next unlock). */
+const OFFICE_GROWTH = [
+  { depth: 2, key: 'growPlant' },
+  { depth: 3, key: 'growCertificate' },
+  { depth: 4, key: 'growStar' },
+];
+export function nextOfficeGrowth() { return OFFICE_GROWTH.find(g => g.depth > maxDepth() && depths().some(d => d.depth === g.depth)) || null; }
+function growthItems(at) {
+  const d = maxDepth();
+  return [
+    d >= 2 ? at(plantSprite({ style: 'ficus', palette: ['#E1D9BF', '#A69F8A', '#366A56', '#83AC68'] }), 16, 146) : null,
+    d >= 3 ? at(frameSprite('certificate'), 198, 30, 10) : null,
+    d >= 4 ? at(frameSprite('star'), 31, 6, 10) : null,
+    d >= 4 ? at(plantSprite({ style: 'monstera', palette: ['#D18662', '#9B5948', '#3C8B66', '#7DB47F'] }), 262, 132) : null,
+  ];
+}
+
+// colleagues drop by after big wins (one per office visit)
+let visitor;
+const VISIT_LINES = {
+  sim: m => (m.grade === 'S' || m.grade === 'A') ? t('visitSimGreat', { title: L(m.title) }) : t('visitSim', { title: L(m.title) }),
+  level: m => t('visitLevel', { n: m.n }),
+  chapter: m => t('visitChapter', { n: m.n }),
+  bond: () => t('visitBond'),
+};
+function pickVisitor() {
+  const m = pendingMoment(); if (!m) return null;
+  seeMoment(m);
+  const pool = (S.data.encounters || []).map(e => e.who).filter(Boolean);
+  const who = m.who || pool[Math.floor(Math.random() * pool.length)];
+  return who ? { who, text: (VISIT_LINES[m.kind] || VISIT_LINES.level)(m), at: Date.now() } : null;
+}
+/** Word-wrapped pixel-style speech bubble above a person standing at pixel (x, y). */
+function speech(text, [x, y]) {
+  const words = String(text).split(/\s+/); const lines = [''];
+  for (const w of words) { if ((lines.at(-1) + ' ' + w).trim().length > 24 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = (lines.at(-1) + ' ' + w).trim(); }
+  const shown = lines.slice(0, 3); const w = Math.max(...shown.map(l => l.length)) * 7.2 + 24, h = shown.length * 16 + 14;
+  const bx = Math.min(W * K - w - 6, Math.max(6, x * K - w / 2)), by = y * K - 140 - h;
+  const tail = Math.min(bx + w - 16, Math.max(bx + 16, x * K));
+  return `<g class="speech-pop"><rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="8" fill="#FFFDF7" stroke="#1B2A26" stroke-width="2.5"/>
+    <path d="M${tail - 8} ${by + h - 1} L${tail} ${by + h + 12} L${tail + 6} ${by + h - 1} Z" fill="#FFFDF7" stroke="#1B2A26" stroke-width="2.5" stroke-linejoin="round"/><rect x="${tail - 7}" y="${by + h - 4}" width="12" height="4" fill="#FFFDF7"/>
+    ${shown.map((l, i) => `<text x="${bx + w / 2}" y="${by + 22 + i * 16}" text-anchor="middle" font-size="13" font-weight="700" fill="#0E3A2F">${esc(l)}</text>`).join('')}</g>`;
+}
+
 export function officeSvg(equipped, { preview = false } = {}) {
   const gear = officeEquipment(S.data.office, equipped);
   const nxt = preview ? null : nextStep();
@@ -52,11 +99,11 @@ export function officeSvg(equipped, { preview = false } = {}) {
     at(rugSprite(140, 50, '#A8DDBF', '#F3FBF5'), 96, 106, 84),
     hotAt('bookshelf', t('obj_bookshelf'), { tour: 'bookshelf' }, at(shelvesSprite(gear.shelves), 36, 94)),
     at(windowSprite(56, 38), 62, 20, 10),
-    hotAt('trophies', t('obj_trophies'), { tour: 'trophies' }, at(trophiesSprite(), 84, 59, 11)),
+    hotAt('trophies', t('obj_trophies'), { tour: 'trophies' }, at(trophiesSprite(preview ? undefined : trophyColors()), 84, 59, 11)),
     hotAt('calendar', t('obj_calendar', { n: streak }), { tour: 'calendar' }, at(calendarSprite(streak), 127, 24, 10)),
     at(decorSprite(gear.decor), deskX, 39, 10),
-    hotAt('whiteboard', t('obj_whiteboard'), { tour: 'whiteboard', glow: nxt?.kind === 'sim', badge: tgt ? pxBadge('pad', 258, 22, K, '#78FAAE') : '' }, at(whiteboardSprite(), 236, 20, 10)),
-    hotAt('door', t('obj_door'), { tour: 'door', badge: preview ? '' : pxBadge('cup', 283, 25, K, '#78FAAE') }, at(doorSprite(), 283, 83, 12)),
+    hotAt('whiteboard', t('obj_whiteboard'), { tour: 'whiteboard', glow: nxt?.kind === 'sim', badge: tgt && nxt?.kind === 'sim' ? pxBadge('pad', 258, 22, K, '#78FAAE') : '' }, at(whiteboardSprite(), 236, 20, 10)),
+    hotAt('door', t('obj_door'), { tour: 'door', badge: preview || !todaysEncounters().some(e => S.p.encounters[e.id] !== today()) ? '' : pxBadge('cup', 283, 25, K, '#78FAAE') }, at(doorSprite(), 283, 83, 12)),
     lampStyle !== 'task' ? at(lampSprite(gear.lighting), lampStyle === 'arc' ? 116 : 112, 104) : null,
     at(deskSprite(gear.desk), deskX, deskY),
     hotAt('computer', t('obj_computer'), { tour: 'computer', glow: nxt?.kind === 'mission', badge: nxt ? pxBadge('!', deskX + 12, top - 34, K) : '' },
@@ -70,6 +117,9 @@ export function officeSvg(equipped, { preview = false } = {}) {
     at(plantSprite(gear.plants), 282, 186),
     hotAt('mentor', t('obj_mentor'), { tour: 'mentor' }, at(sproutSprite(0), 242, 146)),
     person({ name: '' }, [126, 150], { you: true }),
+    ...(preview ? [] : growthItems(at)),
+    !preview && visitor ? person(visitor.who, [204, 152], { id: 'visitor' }) : null,
+    !preview && visitor ? { x: 0, y: 999, svg: hot('visitor', visitor.text, speech(visitor.text, [204, 152])) } : null,
   ];
   return `<svg class="world-svg pixel-world${preview ? ' office-preview-svg' : ''}" viewBox="0 0 ${W * K} ${H * K}" ${preview ? 'aria-hidden="true" focusable="false"' : `role="application" aria-label="${t('officeAriaWorld')}"`}>
     ${place(room, 0, 0, K)}${compose(items, K)}
@@ -133,6 +183,15 @@ function kitchenSvg() {
 }
 
 // ---------------------------------------------------------------- interactions
+function bondHtml(who) {
+  const n = S.p.bonds?.[bondKey(who)] || 0;
+  return `<div class="hearts" title="${t('bondTitle')}">${Array.from({ length: BOND_MAX }, (_, i) => `<span class="${i < n ? 'on' : ''}">♥</span>`).join('')}</div><div class="tiny muted">${t('bondTitle')}</div>`;
+}
+function bondTipHtml(who) {
+  const n = S.p.bonds?.[bondKey(who)] || 0; const tip = tipFor(who);
+  if (!tip || n < BOND_TIP_AT) return '';
+  return `<div class="bond-tip">${icon('spark', 'sm')}<div><div class="tiny" style="font-weight:800">${t('bondTip', { name: esc(who.name) })}</div><div class="small">${esc(L(tip))}</div></div></div>`;
+}
 function smallTalkHtml(e) {
   return `<div class="upper" style="margin-bottom:8px">${t('smallTalk', { name: esc(e.who.name) })}</div>
     <div class="choices">${smalltalkFor(e.who).map(([q], i) => `<button class="choice-btn" data-st="${i}"><span class="key">${icon('chat', 'sm')}</span><span>${esc(L(q))}</span></button>`).join('')}</div>
@@ -142,7 +201,8 @@ function encounterModal(e, rerender) {
   const talked = S.p.encounters[e.id] === today();
   const order = shuffled(e.choices.map((_, i) => i));
   const m = modal(`<div class="modal-body talk-modal">
-      <div class="row" style="align-items:flex-end;gap:14px"><svg class="talk-portrait" width="70" height="92" viewBox="-24 -76 48 80">${figure(e.who)}</svg><div><h2 style="margin:0">${esc(e.who.name)}</h2><div class="small muted">${esc(L(e.who.role))}</div></div></div>
+      <div class="row" style="align-items:flex-end;gap:14px"><svg class="talk-portrait" width="70" height="92" viewBox="-24 -76 48 80">${figure(e.who)}</svg><div style="flex:1"><h2 style="margin:0">${esc(e.who.name)}</h2><div class="small muted">${esc(L(e.who.role))}</div></div><div class="bond" id="bond">${bondHtml(e.who)}</div></div>
+      ${bondTipHtml(e.who)}
       ${talked ? '' : `<div class="line" style="margin-top:14px"><div class="say" style="font-size:16px">${esc(L(e.text))}</div></div>`}
       <div id="encbody" style="margin-top:14px">${talked ? `<p class="small muted" style="margin:0 0 12px">${t('talkedToday')}</p>${smallTalkHtml(e)}` : `<div class="upper" style="margin-bottom:8px">${t('howRespond')}</div><div class="choices">${order.map((ci, n) => `<button class="choice-btn" data-c="${ci}"><span class="key">${n + 1}</span><span>${esc(L(e.choices[ci].label))}</span></button>`).join('')}</div>`}</div>
     </div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender, scene: true });
@@ -158,12 +218,22 @@ function encounterModal(e, rerender) {
   m.el.querySelectorAll('[data-c]').forEach(b => {
     b.onclick = () => {
       const c = e.choices[+b.dataset.c];
-      S.p.encounters[e.id] = today(); S.p.encounterCount = (S.p.encounterCount || 0) + 1;
+      S.p.encounters[e.id] = today(); S.p.encounterCount = (S.p.encounterCount || 0) + 1; bumpDaily('talk');
       const r = grantReward({ res: c.effects }, { kind: 'encounter' });
+      // relationship: a reply that helps the colleague (more reputation, or a net gain) earns a heart
+      const net = Object.values(c.effects || {}).reduce((a, v) => a + v, 0);
+      const bk = bondKey(e.who); const before = S.p.bonds?.[bk] || 0;
+      if ((c.effects?.reputation || 0) > 0 || net > 2) { (S.p.bonds ||= {})[bk] = Math.min(BOND_MAX, before + 1); }
+      const gained = (S.p.bonds?.[bk] || 0) > before;
+      if (gained && S.p.bonds[bk] === BOND_TIP_AT) pushMoment('bond', { who: { ...e.who } });
+      checkAchievements();
+      const bondEl = m.el.querySelector('#bond'); if (bondEl) bondEl.innerHTML = bondHtml(e.who);
       save();
       const gains = RES.filter(k => r.res[k]);
       $('#encbody', m.el).innerHTML = `<div class="line you"><div class="say"><b>${t('you')}</b>${esc(L(c.label))}</div></div>
         <div class="line" style="margin-top:10px"><div class="say"><b>${esc(e.who.name)}</b>${esc(L(c.reply))}</div></div>
+        ${gained ? `<div class="bond-up">${icon('heart', 'sm')} ${t('bondUp', { name: esc(e.who.name) })}${(S.p.bonds[bk]) === BOND_TIP_AT ? ` · <b>${t('bondTipUnlocked')}</b>` : ''}</div>` : ''}
+        ${gained && S.p.bonds[bk] === BOND_TIP_AT ? bondTipHtml(e.who) : ''}
         <div class="res-impact-row">${gains.map((k, idx) => { const d = r.res[k], v = d.applied; return `<span class="res-impact-pill ${k} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms">${icon(RES_ICON[k])}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + k)}</span>${d.capped && v < d.gain ? ` <span class="tiny">(${t('capped')})</span>` : ''}</span>`; }).join('') || `<span class="small muted">${t('noChange')}</span>`}</div>
         <div class="divider" style="margin:16px 0 12px"></div>${smallTalkHtml(e)}`;
       bindSmallTalk();
@@ -181,7 +251,7 @@ function popQuizModal(ev, rerender) {
     <div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender, scene: true });
   md.el.querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {
-      const k = +b.dataset.k; const right = k === q.answer;
+      const k = +b.dataset.k; const right = k === q.answer; if (right) bumpDaily('quiz');
       const pq = S.p.popQuiz;
       pq.count = pq.day === today() ? (pq.count || 0) + 1 : 1; pq.day = today();
       (pq.asked ||= {})[ev.key] = today();
@@ -219,32 +289,48 @@ async function loadLeaderboard() {
   return lbCache;
 }
 export function leaderRows(rows, n = 5, key = 'weekXp') {
-  return rows.slice(0, n).map((r, i) => `<div class="lb-row ${r.me ? 'me' : ''}"><span class="lb-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-name">${esc(r.name)}</span><span class="tiny muted">🔥${r.streak}</span><b>${r[key]} XP</b></div>`).join('');
+  return rows.slice(0, n).map((r, i) => `<div class="lb-row ${r.me ? 'me' : ''}"><span class="lb-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="lb-name">${esc(r.name)}${r.title ? `<span class="lb-title tier-${r.title.rarity || 'common'}">${esc(L(r.title))}</span>` : ''}</span><span class="tiny muted">🔥${r.streak}</span><b>${r[key]} XP</b></div>`).join('');
 }
 function panelHtml() {
   const nxt = nextStep(); const tg = targetSim(); const streak = streakNow();
   const ms = (settings().streaks?.milestones || []).find(x => x.days > streak);
   const learnedToday = S.p.streak?.last === today();
   const tasks = openTasks();
+  const grow = nextOfficeGrowth();
+  const streakLine = learnedToday ? t('streakSafe') : weekendToday() ? t('streakWeekend') : streak ? t('streakKeep') : t('streakStart');
+  const more = `${tg ? `<div class="wp-sub"><div class="upper">${t('nextSimulation')}</div><b>${esc(L(tg.s.title))}</b><div class="tiny muted" style="margin-top:2px">${simReady(tg.s) ? t('simOpenNow') : t('regainToRetry')}</div>
+        ${simRequirements(tg.s).filter(x => x.kind === 'res').map(x => `<div class="row tiny" style="margin-top:8px"><span style="color:${resText(x.r)}">${icon(RES_ICON[x.r], 'sm')} ${t('m_' + x.r)}</span><b style="margin-left:auto">${x.have} / ${x.need}</b></div><div style="margin-top:4px">${resBar(x.r, x.have, { req: x.need })}</div>`).join('')}</div>` : ''}
+      <div class="wp-sub"><div class="row" style="justify-content:space-between"><div class="upper">${t('leaderboardWeek')}</div><a class="small" href="#/leaderboard">${t('all')}</a></div><div id="wp-lb" class="stack" style="margin-top:8px;gap:2px"><span class="tiny muted">${t('loading')}</span></div></div>
+      <div class="wp-sub"><div class="upper">${t('chapterN', { n: maxDepth() })} · ${esc(L(depthInfo(maxDepth()).title))}</div><div class="tiny muted" style="margin-top:4px">${esc(rankOf())} · ${t('lvl')} ${levelProgress().n}</div>
+        ${grow ? `<div class="grow-hint">${icon('sprout', 'sm')} ${t('growNext', { n: grow.depth, item: t(grow.key) })}</div>` : ''}</div>`;
   return `<div class="wp-head"><h3 style="margin:0">${t('yourWork')}</h3><button class="icon-btn" data-act="panel-close" aria-label="${t('close')}">${icon('x')}</button></div>
     <div class="wp-body">
-      <div class="wp-card streak-card"><div class="row"><span style="font-size:30px">🔥</span><div style="flex:1"><b style="font-size:18px">${t('streakDays', { n: streak })}</b><div class="tiny muted">${learnedToday ? t('streakSafe') : t('streakKeep')}</div></div>${ms ? `<span class="chip gold">${t('nextReward', { n: ms.days - streak })}</span>` : ''}</div></div>
-      ${nxt ? `<div class="wp-card"><div class="upper">${t('workingOn')}</div>
-        <a class="wp-item" href="${nxt.kind === 'sim' ? `#/sim/${nxt.s.id}` : `#/mission/${nxt.m.id}`}"><div class="type-ico" style="${nxt.kind === 'sim' ? 'background:var(--electric);color:var(--emerald);border-color:transparent' : ''}">${icon(nxt.kind === 'sim' ? 'controller' : TYPE_ICON[nxt.m.type])}</div><div style="min-width:0;flex:1"><b>${esc(L(nxt.kind === 'sim' ? nxt.s.title : nxt.m.title))}</b>
-        <div class="row wrap" style="gap:6px;margin-top:6px">${nxt.kind === 'mission' ? `${nextGainChips(nxt)}<span class="tiny muted">${minutesOf(nxt.m)} min · ⚡</span>` : `<span class="tiny muted">${t('simReadyLine')}</span>`}</div></div></a></div>` : ''}
-      <div class="wp-card"><div class="row" style="justify-content:space-between"><div class="upper">${t('tasksFromHr')}</div><button class="btn ghost sm" data-act="bell" style="padding:3px 8px">${icon('bell', 'sm')}</button></div>
-        <div class="stack" style="margin-top:8px">${tasks.length ? tasks.slice(0, 3).map(taskCard).join('') : `<p class="small muted" style="margin:0">${t('noTasks')}</p>`}</div></div>
-      ${tg ? `<div class="wp-card"><div class="upper">${t('nextSimulation')}</div><b>${esc(L(tg.s.title))}</b><div class="tiny muted" style="margin-top:2px">${simReady(tg.s) ? t('simOpenNow') : t('regainToRetry')}</div>
-        ${simRequirements(tg.s).filter(x => x.kind === 'res').map(x => `<div class="row tiny" style="margin-top:8px"><span style="color:${resText(x.r)}">${icon(RES_ICON[x.r], 'sm')} ${t('m_' + x.r)}</span><b style="margin-left:auto">${x.have} / ${x.need}</b></div><div style="margin-top:4px">${resBar(x.r, x.have, { req: x.need })}</div>`).join('')}</div>` : ''}
-      <div class="wp-card"><div class="row" style="justify-content:space-between"><div class="upper">${t('leaderboardWeek')}</div><a class="small" href="#/leaderboard">${t('all')}</a></div><div id="wp-lb" class="stack" style="margin-top:8px;gap:2px"><span class="tiny muted">${t('loading')}</span></div></div>
-      <div class="wp-card"><div class="upper">${t('yourResources')}</div>${RES.map(r => `<div class="row tiny" style="margin-top:8px"><span style="color:${resText(r)}">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</span><b style="margin-left:auto">${S.p.res[r]}</b></div><div style="margin-top:4px">${resBar(r, S.p.res[r])}</div>`).join('')}
-        <div class="tiny muted" style="margin-top:10px">${t('depth')} ${maxDepth()} · ${esc(L(depthInfo(maxDepth()).title))} · ${esc(rankOf())} ${t('lvl')} ${levelProgress().n}</div></div>
+      ${nxt ? `<a class="wp-card wp-next" href="${nxt.kind === 'sim' ? `#/sim/${nxt.s.id}` : `#/mission/${nxt.m.id}`}"><div class="upper mint-ink">${icon('target', 'sm')} ${t('nextStepOne')}</div>
+        <div class="row" style="gap:10px;margin-top:8px;align-items:flex-start"><div class="type-ico" style="${nxt.kind === 'sim' ? 'background:var(--electric);color:var(--emerald);border-color:transparent' : ''}">${icon(nxt.kind === 'sim' ? 'controller' : TYPE_ICON[nxt.m.type])}</div><div style="min-width:0;flex:1"><b>${esc(L(nxt.kind === 'sim' ? nxt.s.title : nxt.m.title))}</b>
+        <div class="row wrap" style="gap:6px;margin-top:6px">${nxt.kind === 'mission' ? `${nextGainChips(nxt)}<span class="tiny muted">${minutesOf(nxt.m)} min</span>` : `<span class="tiny muted">${t('simReadyLine')}</span>`}</div></div></div>
+        <span class="btn primary sm wp-go">${t('letsGo')} ${icon('arrowRight', 'sm')}</span></a>` : ''}
+      <div class="wp-card wp-streak ${streak ? 'on' : ''}"><span class="wp-flame">🔥</span><div style="flex:1;min-width:0"><b>${streak ? t('streakDays', { n: streak }) : t('streakZero')}</b><div class="tiny muted">${streakLine}</div></div>${ms ? `<span class="chip gold">${t('nextReward', { n: ms.days - streak })}</span>` : ''}</div>
+      ${dailyFold()}
+      ${tasks.length ? `<div class="wp-card"><div class="row" style="justify-content:space-between"><div class="upper">${t('tasksFromHr')}</div><button class="btn ghost sm" data-act="bell" style="padding:3px 8px">${icon('bell', 'sm')}</button></div>
+        <div class="stack" style="margin-top:8px">${tasks.slice(0, 3).map(taskCard).join('')}</div></div>` : ''}
+      ${fold('panelMore', `${icon('list', 'sm')}<b>${t('moreInfo')}</b><span class="tiny muted fold-sub">${t('moreInfoSub')}</span>`, more, { cls: 'wp-more' })}
     </div>`;
+}
+
+/** The hint under the office points at exactly one thing: the glowing next step. */
+function officeHint() {
+  const nxt = nextStep();
+  if (visitor) return `${icon('chat', 'sm')} ${t('hintVisitor', { name: esc(visitor.who.name) })}`;
+  if (nxt?.kind === 'mission') return `<span class="hint-dot"></span> ${t('hintNextMission', { title: `<b>${esc(L(nxt.m.title))}</b>` })}`;
+  if (nxt?.kind === 'sim') return `<span class="hint-dot"></span> ${t('hintNextSim', { title: `<b>${esc(L(nxt.s.title))}</b>` })}`;
+  return `${icon('info', 'sm')} ${t('officeHint')}`;
 }
 
 // ---------------------------------------------------------------- render
 export function render(el, { name }) {
   const kitchen = name === 'kitchen';
+  if (kitchen || (visitor && Date.now() - visitor.at > 5 * 60e3)) visitor = null;
+  if (!kitchen && !visitor) visitor = pickVisitor();
   if (kitchen && popEvent === null) popEvent = rollPopQuiz();
   if (!kitchen) popEvent = null;
   const draw = () => {
@@ -259,7 +345,7 @@ export function render(el, { name }) {
             ${open ? '' : `<button class="btn sm primary" data-act="panel-open" data-tour="panel">${icon('clipboard', 'sm')} ${t('yourWork')}${openTasks().length ? ` <span class="count-inline">${openTasks().length}</span>` : ''}</button>`}
           </div></div>
         <div class="world-stage">${kitchen ? kitchenSvg() : officeSvg(officeState().personalEquipped)}</div>
-        <div class="world-hint">${icon('info', 'sm')} ${kitchen ? t('kitchenHint') : t('officeHint')}</div>
+        <div class="world-hint">${kitchen ? `${icon('info', 'sm')} ${t('kitchenHint')}` : officeHint()}</div>
       </section>
       ${open ? `<aside class="world-panel" data-tour="panel" aria-label="${t('yourWork')}">${panelHtml()}</aside>` : ''}
     </div>`;
@@ -271,6 +357,9 @@ export function render(el, { name }) {
     }
   };
   const bindPanel = () => {
+    bindFolds(el);
+    const more = $('details[data-fold="panelMore"]', el);
+    if (more) more.addEventListener('toggle', () => { if (more.open && lbCache) { const b = $('#wp-lb', el); if (b) b.innerHTML = leaderRows(lbCache.week, 5); } });
     const pc = $('[data-act="panel-close"]', el); if (pc) pc.onclick = () => { S.p.settings.panelOpen = false; save(); draw(); };
     const bl = $('[data-act="bell"]', el); if (bl) bl.onclick = openNotifications;
     $$('.world-panel [data-task]', el).forEach(b => { b.onclick = () => openTask(b.dataset.task, draw); });
@@ -289,6 +378,11 @@ export function render(el, { name }) {
       if (id === 'calendar') return go('#/leaderboard');
       if (id === 'inbox') return openNotifications();
       if (id === 'mentor') return go('#/mentor');
+      if (id === 'visitor') {
+        const name = visitor?.who?.name || '';
+        visitor = null; avatarHop(); confetti(18); toast(t('visitThanks', { name }));
+        return draw();
+      }
       if (id === 'knowledge') return knowledgeTest({ scene: true, onClose: draw });
       if (id === 'board' || id === 'popquiz') {
         if (popEvent) return popQuizModal(popEvent, draw);

@@ -1,0 +1,13 @@
+{
+  "comment": "Names of each Slack lesson in English and Czech. pipelines/ingest.py uses them to pair Czech commentaries ('Komentář - …'), Czech decks and summary sheets ('Shrnutí - …') with the English lesson of the same topic. Add a line when a new lesson arrives in another language.",
+  "lessons": {
+    "vacation": { "en": ["Vacation"], "cs": ["Dovolená"] },
+    "company-wide-holiday": { "en": ["Company-wide holiday"], "cs": ["Hromadná dovolená"] },
+    "summer-team-ws": { "en": ["Summer team WS", "Summer team workshop"], "cs": ["Letní týmový WS", "Letní týmový workshop"] },
+    "managers-summer-restart": { "en": ["Managers summer restart", "Manager's summer restart"], "cs": ["Manažerský letní restart"] },
+    "pre-christmas-team-meeting": { "en": ["Pre-christmas team meeting"], "cs": ["Předvánoční setkání s týmem"] },
+    "problem-and-conflict-resolution-in-the-team": { "en": ["Problem and conflict resolution in the team"], "cs": ["Řešení problémů a konfliktů v týmu"] },
+    "ws-team-manual": { "en": ["WS team manual", "Workshop team manual"], "cs": ["WS týmový manuál", "Workshop týmový manuál"] },
+    "new-hire": { "en": ["New hire"], "cs": ["Nový zaměstnanec", "Nábor nového zaměstnance"] }
+  }
+}

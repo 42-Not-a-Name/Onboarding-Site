@@ -1,9 +1,8 @@
-import { S, L, nextStep, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, topics, topicProgress, topicUnlocked,
-  xpFor, minutesOf, weekActivity, recommended, focusTopic, settings, missionState, done, RES, RES_ICON, resColor, resText, cap, maxDepth, depthInfo,
-  depths, targetSim, simRequirements, boosters, gainsFor, depthOf, simReady, requiredLevel } from '../state.js';
+import { S, L, nextStep, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, topics, topicProgress, topicUnlocked, xpFor, minutesOf, weekActivity, recommended, focusTopic, settings, missionState, done, RES, RES_ICON, resText, cap, maxDepth, depthInfo, depths, targetSim, simRequirements, boosters, gainsFor, depthOf, simReady, requiredLevel } from '../state.js';
 import { t } from '../i18n.js';
+import { dailyFold, dayOneCard, bindDayOne, bindFolds, cohortCard, personalNote } from '../engage.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, hexBadge, tierBadge, mentorAvatar, ring, landscape, gainChips, resBar, resChip, reqTitle, nextGainChips } from '../ui.js';
+import { esc, hexBadge, tierBadge, mentorAvatar, landscape, resBar, resChip, reqTitle, nextGainChips } from '../ui.js';
 
 function typeBadge(type) {
   return `<div class="type-badge">${icon(TYPE_ICON[type] || type, 'lg')}</div>`;
@@ -91,10 +90,12 @@ export function render(el) {
       <div class="row" style="gap:14px">${mentorAvatar(54, { bob: true })}<div><h1 style="margin:0">${greet}, ${esc(pr.name)}!</h1><p class="muted" style="margin:2px 0 0">${t('readyNext')}</p></div></div>
       <div class="row wrap" style="gap:8px"><span class="chip mint">${icon('layers', 'sm')} ${t('depth')} ${d.depth} · ${esc(L(d.title))}</span><span class="chip">${icon('crown', 'sm')} ${esc(rankOf())} · ${t('lvl')} ${lp.n}</span></div>
     </div>
+    ${personalNote()}
     <section class="card hero" data-tour="continue" aria-label="${t('continueJourney')}" style="min-height:230px">
       ${landscape()}
       <div class="upper" style="margin-bottom:14px;position:relative">${t('continueJourney')}</div>${hero}
     </section>
+    ${dayOneCard()}
     <div class="stats">
       <a class="card level-card" href="#/achievements" aria-label="${t('level')} ${lp.n} · ${S.p.xp} XP">
         <div class="lc-tile"><span>${t('level')}</span><b>${lp.n}</b></div>
@@ -124,6 +125,8 @@ export function render(el) {
         </div>
       </div>
       <div class="grid" style="align-content:start">
+        ${dailyFold()}
+        <div id="cohort-slot"></div>
         ${simCard}
         <div class="card mentor-card"><div class="row" style="align-items:flex-start">${mentorAvatar(52)}<div><div class="upper">${t('aiMentor')}</div><p class="small" style="margin:6px 0 12px">${advice}</p><a class="btn primary sm" href="#/mentor">${icon('chat', 'sm')} ${t('askMentor')}</a></div></div></div>
         <div class="card"><div class="card-head"><h3>${t('recentAchievements')}</h3><a class="small" style="font-weight:650" href="#/achievements">${t('all')} →</a></div><div class="badge-row">${badges}</div>${earned.length ? '' : `<p class="tiny muted" style="margin:10px 0 0">${t('firstBadgeHint')}</p>`}</div>
@@ -133,4 +136,11 @@ export function render(el) {
         </div>
       </div>
     </div>`;
+  bindDayOne(el, () => render(el));
+  bindFolds(el);
+  fetch('/api/leaderboard', { headers: { 'x-user': S.user?.token || '' } }).then(r => r.json()).then(lb => {
+    const slot = el.querySelector('#cohort-slot'); if (slot) slot.outerHTML = cohortCard(lb);
+  }).catch(() => {});
+  const onDaily = () => { if (el.isConnected) render(el); };
+  window.addEventListener('lq:daily', onDaily, { once: true });
 }
