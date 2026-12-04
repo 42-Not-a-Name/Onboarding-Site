@@ -1,9 +1,16 @@
-import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, journeyStats, nextStep, RES, RES_ICON, resColor, cap, streakNow } from './state.js';
+import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, nextStep, RES, RES_ICON, cap, streakNow, track } from './state.js';
 import { t, setLang } from './i18n.js';
 import { icon } from './icons.js';
-import { $, esc, avatar, brandMark, ring, modal, mentorAvatar } from './ui.js';
+import { $, esc, brandMark, modal, mentorAvatar, wordmark, brandLockup, pictomark, facets } from './ui.js';
+import { applyTheme, setTheme, theme } from './theme.js';
+import { place } from './pixel.js';
+import { compose } from './pixel-scene.js';
+import { roomSprite, windowSprite, whiteboardSprite, shelvesSprite, plantSprite, deskSprite } from './pixel-office.js';
 import { fetchTasks, startPolling, openTasks, taskCard, openTask, onTasksChange } from './tasks.js';
+import { acceptCharacter, characterState, loadPreviewCharacter, playerPortrait, watchCharacter } from './character.js';
+import { acceptOffice, watchOffice } from './office.js';
 import * as onboarding from './views/onboarding.js';
+import * as character from './views/character.js';
 import * as dashboard from './views/dashboard.js';
 import * as journey from './views/journey.js';
 import * as missionView from './views/mission.js';
@@ -12,6 +19,7 @@ import * as pages from './views/pages.js';
 import * as mentor from './views/mentor.js';
 import * as admin from './views/admin.js';
 import * as world from './views/world.js';
+import * as customization from './views/customization.js';
 
 const NAV = [
   ['office', '#/office', 'building'],
@@ -23,13 +31,19 @@ const NAV = [
   ['mentor', '#/mentor', 'assistant'],
   ['leaderboard', '#/leaderboard', 'trophy'],
   ['achievements', '#/achievements', 'star'],
+  ['customization', '#/customization', 'palette'],
   ['settings', '#/settings', 'settings'],
 ];
 const MOBILE_NAV = ['office', 'journey', 'mentor', 'leaderboard', 'achievements'];
 
 let cleanup = null;
+let prevImmersive = null;
+let tourTimer = null;
+const announcedCosmetics = new Set();
 
 async function boot() {
+  applyTheme();
+  document.addEventListener('lq:theme', () => route());
   S.preview = sessionStorage.getItem('lq.preview') === '1';
   const headers = S.preview ? { authorization: 'Bearer ' + sessionStorage.getItem('lq.admin') } : {};
   const jid = sessionStorage.getItem('lq.journey') || 'new-leader';
@@ -37,11 +51,19 @@ async function boot() {
   if (!res.ok) { sessionStorage.removeItem('lq.preview'); location.reload(); return; }
   S.data = await res.json();
   window.addEventListener('hashchange', route);
-  if (S.preview) { loadProgress(); return start(); }
+  if (S.preview) { loadProgress(); loadPreviewCharacter(); return start(); }
   try { S.user = JSON.parse(localStorage.getItem('lq.user') || 'null'); } catch { S.user = null; }
   if (S.user) {
     const me = await fetch('/api/me', { headers: { 'x-user': S.user.token } });
-    if (me.ok) { const d = await me.json(); loadProgress(d.progress); S.tasks = d.tasks || []; applyGrants(d.grants || []); return start(); }
+    if (me.ok) {
+      const d = await me.json();
+      loadProgress(d.progress);
+      acceptCharacter(d.character);
+      acceptOffice(d.office);
+      S.tasks = d.tasks || [];
+      applyGrants(d.grants || []);
+      return start();
+    }
     localStorage.removeItem('lq.user'); S.user = null;
   }
   setLang(navigator.language?.startsWith('cs') ? 'cs' : 'en');
@@ -57,14 +79,27 @@ function start() {
   onTasksChange(refreshChrome);
   window.addEventListener('pagehide', () => syncNow());
   route();
+  // A local save may be newer than the one the server returned on sign-in.
+  if (S.p.savedAt) syncNow();
 }
 
 function loginScreen(app) {
-  app.innerHTML = `<div class="onb"><div class="onb-card" style="max-width:520px">
-    <div class="row" style="gap:16px;margin-bottom:18px">${mentorAvatar(76, { bob: true })}<div><div class="upper">LeadQuest</div><h1 style="margin:0">${t('signInTitle')}</h1><div class="small muted">${t('signInSub')}</div></div></div>
-    <form id="login" class="stack"><div class="field"><label for="un">${t('username')}</label><input id="un" class="input" autocomplete="username" placeholder="alex" required></div>
-    <div id="lerr" class="small red" role="alert"></div><button class="btn primary lg">${t('signIn')} ${icon('arrowRight')}</button></form>
-    <p class="tiny muted" style="margin-top:14px">${t('signInHint')}</p><a class="small" href="#/admin">${t('adminArea')} →</a></div></div>`;
+  app.innerHTML = `<div class="login-split">
+    <section class="login-brand">${facets('login')}
+      <div>${wordmark()}</div>
+      <div><h1>${t('loginHeadline')}</h1><p>${t('loginTagline')}</p></div>
+      <div class="login-foot">${t('loginFoot')}</div>
+    </section>
+    <section class="login-form">
+      <div class="login-top">${themeSwitch()}<div class="lang-switch" role="group" aria-label="Language"><button data-lang="en" class="${S.lang === 'en' ? 'on' : ''}">EN</button><button data-lang="cs" class="${S.lang === 'cs' ? 'on' : ''}">CZ</button></div></div>
+      <div class="brand-lockup-wrap">${brandLockup()}</div>
+      <div><h2>${t('signInTitle')}</h2><p class="muted" style="margin:6px 0 0">${t('signInSub')}</p></div>
+      <form id="login" class="stack"><div class="field"><label for="un">${t('username')}</label><input id="un" class="input" autocomplete="username" placeholder="alex" required></div>
+      <div id="lerr" class="small red" role="alert"></div><div><button class="btn primary lg">${t('signIn')} ${icon('arrowRight')}</button></div></form>
+      <p class="small muted" style="margin:0">${t('signInHint')}</p><a class="admin-link small" href="#/admin">${t('adminArea')} ${icon('arrowRight', 'sm')}</a>
+    </section></div>`;
+  app.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { setLang(b.dataset.lang); loginScreen(app); }; });
+  bindThemeSwitch(app);
   $('#un', app).focus();
   $('#login', app).onsubmit = async e => {
     e.preventDefault();
@@ -74,15 +109,26 @@ function loginScreen(app) {
     S.user = { ...d.user, token: d.token };
     localStorage.setItem('lq.user', JSON.stringify(S.user));
     loadProgress(d.progress);
+    acceptCharacter(d.character);
+    acceptOffice(d.office);
     if (!S.p.profile.name) S.p.profile.name = d.user.name;
     location.hash = '#/';
     start();
   };
 }
 
+/** Light / dark toggle (Flow segmented control). */
+function themeSwitch() {
+  const cur = theme();
+  return `<div class="theme-seg" role="group" aria-label="${t('appearance')}"><button data-theme-set="light" class="${cur === 'light' ? 'on' : ''}" aria-pressed="${cur === 'light'}" title="${t('themeLight')}">${icon('sun', 'sm')}</button><button data-theme-set="dark" class="${cur === 'dark' ? 'on' : ''}" aria-pressed="${cur === 'dark'}" title="${t('themeDark')}">${icon('moon', 'sm')}</button></div>`;
+}
+function bindThemeSwitch(root = document) {
+  root.querySelectorAll('[data-theme-set]').forEach(b => { b.onclick = () => setTheme(b.dataset.themeSet); });
+  root.querySelectorAll('[data-theme-toggle]').forEach(b => { b.onclick = () => setTheme(theme() === 'dark' ? 'light' : 'dark'); });
+}
 export function signOut() {
   syncNow();
-  localStorage.removeItem('lq.user'); S.user = null; S.p = null; S.tasks = [];
+  localStorage.removeItem('lq.user'); S.user = null; S.p = null; S.character = null; S.office = null; S.tasks = [];
   location.hash = '#/'; location.reload();
 }
 
@@ -103,44 +149,209 @@ function parse() {
 
 function route() {
   cleanup?.(); cleanup = null;
+  clearTimeout(tourTimer); tourTimer = null;
   window.speechSynthesis?.cancel();
+  document.querySelectorAll('.monitor-exit-layer').forEach(x => x.remove());
   const { parts, q } = parse();
   const app = $('#app');
+  if (parts[0] === 'admin' || !S.p?.profile.onboarded) {
+    prevImmersive = null;
+    document.body.classList.remove('in-monitor');
+  }
   if (parts[0] === 'admin') { cleanup = admin.render(app, parts.slice(1), q); return; }
   if (!S.p) { loginScreen(app); return; }
-  if (!S.p.profile.onboarded) { cleanup = onboarding.render(app); return; }
+  const profile = S.p.profile;
+  if (!profile.onboarded) {
+    if (profile.characterPending && parts[0] === 'character-creator') {
+      cleanup = character.renderCreator(app, {
+        onBack: () => go('#/'),
+        onDone: () => {
+          profile.onboarded = true;
+          delete profile.characterPending;
+          save();
+          track('onboarded', {});
+          go('#/');
+        },
+      }) || null;
+    } else {
+      cleanup = onboarding.render(app);
+    }
+    return;
+  }
 
   let name = parts[0] || (S.p.settings.viewMode === 'menu' ? 'dashboard' : 'office');
   const views = {
     office: [world, 'office'], kitchen: [world, 'office'], dashboard: [dashboard, 'dashboard'], journey: [journey, 'journey'], mission: [missionView, 'journey'],
     sim: [simView, 'simulations'], simulations: [pages, 'simulations'], real: [pages, 'real'], leaderboard: [pages, 'leaderboard'],
     library: [pages, 'library'], mentor: [mentor, 'mentor'], achievements: [pages, 'achievements'], settings: [pages, 'settings'],
+    customization: [customization, 'customization'],
+    wardrobe: [customization, 'customization'],
+    company: [customization, 'customization'],
+    'company-upgrades': [customization, 'customization'],
+    'office-shop': [customization, 'customization'],
+    'office-furniture': [customization, 'customization'],
+    'office-appearance': [customization, 'customization'],
   };
   if (!views[name]) name = 'dashboard';
   const [mod, active] = views[name];
   const immersive = name === 'office' || name === 'kitchen';
-  shell(app, active, name, immersive);
+  const riseIn = prevImmersive === true && !immersive;
+  const dropOut = prevImmersive === false && immersive && !S.p.settings.reduceMotion;
+  const departingUnit = dropOut ? $('.monitor-unit', app) : null;
+  prevImmersive = immersive;
+  document.body.classList.toggle('in-monitor', !immersive);
+  shell(app, active, immersive, riseIn);
   const main = $('#view');
   main.className = 'content' + (['journey', 'sim', 'office', 'kitchen'].includes(name) ? ' wide' : '');
   cleanup = mod.render(main, { name, parts: parts.slice(1), q }) || null;
   main.focus({ preventScroll: true });
+  main.scrollTop = 0;
   window.scrollTo(0, 0);
-  if (!S.p.profile.tourDone && name === 'office') setTimeout(() => onboarding.tour('office'), 500);
-  if (!S.p.profile.tourDone && name === 'dashboard') setTimeout(() => onboarding.tour(), 400);
+  if (departingUnit) {
+    departingUnit.classList.remove('monitor-enter');
+    const layer = document.createElement('div');
+    layer.className = 'monitor-exit-layer';
+    layer.inert = true;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.append(departingUnit);
+    document.body.append(layer);
+    const done = () => layer.remove();
+    departingUnit.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 580);
+  }
+  if (!profile.tourDone && (name === 'office' || name === 'dashboard')) {
+    tourTimer = setTimeout(() => {
+      tourTimer = null;
+      onboarding.tour(name === 'office' ? 'office' : undefined);
+    }, name === 'office' ? 500 : 400);
+  }
+  presentCosmeticRewards();
 }
+
+function presentCosmeticRewards() {
+  if (!S.p?.profile.onboarded || !$('.shell') || tourTimer || $('.overlay, .tour-tip')) return;
+  const fresh = characterState().newItems.filter(id => !announcedCosmetics.has(id));
+  if (fresh.length && character.showCosmeticReward(fresh)) fresh.forEach(id => announcedCosmetics.add(id));
+}
+
+function animateHeaderResources(ev) {
+  if (!ev) return;
+  const pills = $('.res-pills');
+  if (!pills) return;
+  const cBefore = Math.max(1, ev.capBefore || cap());
+  const cAfter = Math.max(1, ev.capAfter || cap());
+  for (const r of RES) {
+    const before = ev.before?.[r] ?? S.p.res[r];
+    const after = ev.after?.[r] ?? S.p.res[r];
+    const diff = after - before;
+    const meter = pills.querySelector(`.res-meter[data-res="${r}"]`);
+    if (!meter) continue;
+    const fill = meter.querySelector('.res-meter-fill');
+    if (fill && (diff || cAfter !== cBefore)) {
+      const wBefore = Math.min(100, (before / cBefore) * 100);
+      const wAfter = Math.min(100, (after / cAfter) * 100);
+      fill.style.transition = 'none';
+      fill.style.width = `${wBefore.toFixed(1)}%`;
+      void fill.offsetWidth;
+      fill.style.transition = '';
+      fill.style.width = `${wAfter.toFixed(1)}%`;
+    }
+    if (!diff) {
+      if (cAfter > cBefore) {
+        meter.classList.remove('anim-cap');
+        void meter.offsetWidth;
+        meter.classList.add('anim-cap');
+        setTimeout(() => meter.classList.remove('anim-cap'), 900);
+      }
+      continue;
+    }
+    meter.classList.remove('anim-up', 'anim-down');
+    void meter.offsetWidth;
+    meter.classList.add(diff > 0 ? 'anim-up' : 'anim-down');
+    const valEl = meter.querySelector('.res-meter-val');
+    if (valEl) {
+      const t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 560);
+        const eased = 1 - (1 - k) ** 3;
+        valEl.textContent = `${Math.round(before + diff * eased)}`;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    const fl = document.createElement('span');
+    fl.className = `res-float ${diff > 0 ? 'up' : 'down'}`;
+    fl.textContent = `${diff > 0 ? '+' : ''}${diff}`;
+    meter.append(fl);
+    setTimeout(() => { fl.remove(); meter.classList.remove('anim-up', 'anim-down'); }, 1600);
+  }
+  const xpEl = $('.xp-meter');
+  if (xpEl && ev.xpAfter != null && ev.xpBefore != null && ev.xpAfter !== ev.xpBefore) {
+    const diffXp = ev.xpAfter - ev.xpBefore;
+    const lpBefore = levelProgress(ev.xpBefore), lpAfter = levelProgress(ev.xpAfter);
+    const fill = xpEl.querySelector('.xp-meter-fill');
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.width = `${ev.levelAfter > ev.levelBefore ? 0 : lpBefore.pct}%`;
+      void fill.offsetWidth;
+      fill.style.transition = '';
+      fill.style.width = `${lpAfter.pct}%`;
+    }
+    const numEl = xpEl.querySelector('.xp-meter-num');
+    if (numEl) {
+      const t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 560);
+        numEl.textContent = `${Math.round(ev.xpBefore + diffXp * (1 - (1 - k) ** 3)).toLocaleString()} XP`;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    xpEl.classList.remove('anim-up');
+    void xpEl.offsetWidth;
+    xpEl.classList.add('anim-up');
+    const fl = document.createElement('span');
+    fl.className = 'res-float up';
+    fl.textContent = ev.levelAfter > ev.levelBefore ? `LVL ${ev.levelAfter}! +${diffXp} XP` : `+${diffXp} XP`;
+    xpEl.append(fl);
+    setTimeout(() => { fl.remove(); xpEl.classList.remove('anim-up'); }, 1650);
+  }
+}
+document.addEventListener('lq:res-change', e => {
+  // Update header right away with smooth animation (when staying on current view)
+  const tr = $('.topbar-res'), r = $('.topbar-right');
+  if ((tr || r) && S.p) {
+    if (tr) tr.innerHTML = topbarResources();
+    if (r) r.innerHTML = topbarRight();
+    bindChrome();
+    animateHeaderResources(e.detail);
+    if (S.lastResEvent) S.lastResEvent.animatedOn = location.hash;
+  }
+});
+
+watchCharacter((_, { appearanceChanged }) => {
+  if (appearanceChanged) refreshChrome();
+  presentCosmeticRewards();
+});
+watchOffice(() => refreshChrome());
+document.addEventListener('lq:overlay-closed', () => queueMicrotask(presentCosmeticRewards));
 
 export function refreshChrome() {
   if (!$('.shell') || !S.p) return;
+  const pending = S.lastResEvent && (Date.now() - S.lastResEvent.at < 450) ? S.lastResEvent : null;
+  S.lastResEvent = null;
   const f = $('.sidebar-foot'); if (f) f.innerHTML = sidebarFoot();
+  const tr = $('.topbar-res'); if (tr) tr.innerHTML = topbarResources();
   const r = $('.topbar-right'); if (r) r.innerHTML = topbarRight();
   bindChrome();
+  if (pending) animateHeaderResources(pending);
   document.dispatchEvent(new CustomEvent('lq:chrome'));
 }
 
 function sidebarFoot() {
   const lp = levelProgress();
   return `<div class="me" data-tour="profile" tabindex="0" role="link" aria-label="${t('nav_achievements')}">
-      ${avatar(S.p.profile.name || 'Leader', 40)}
+      ${playerPortrait()}
       <div style="min-width:0;flex:1">
         <div class="me-name">${esc(S.p.profile.name || 'Leader')}</div>
         <div class="me-rank">${esc(rankOf())} · ${t('lvl')} ${lp.n}</div>
@@ -148,36 +359,61 @@ function sidebarFoot() {
       </div>
     </div>`;
 }
+function topbarResources() {
+  const limit = Math.max(1, cap());
+  return `<div class="res-pills" data-tour="resources" role="group" aria-label="${t('resources3')}">${RES.map(r => {
+      const pct = Math.min(100, (S.p.res[r] / limit) * 100);
+      return `<a class="res-meter ${r}" data-res="${r}" href="#/journey?res=${r}" title="${t('m_' + r)}: ${S.p.res[r]} / ${limit}">
+      <div class="res-meter-top"><span class="res-meter-name">${icon(RES_ICON[r], 'sm')}${t('m_' + r)}</span><span class="res-meter-val">${S.p.res[r]}</span></div>
+      <div class="res-meter-track" role="meter" aria-valuenow="${S.p.res[r]}" aria-valuemin="0" aria-valuemax="${limit}" aria-label="${t('m_' + r)}"><i class="res-meter-fill" style="width:${pct.toFixed(1)}%"></i></div>
+    </a>`;
+    }).join('')}</div>`;
+}
 function topbarRight() {
-  const js = journeyStats();
+  const lp = levelProgress();
   const unread = S.p.notifications.filter(n => !n.read).length + openTasks().filter(x => !S.p.taskSeenInBell?.[x.id]).length;
   const streak = streakNow();
   const office = (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || (S.p.settings.viewMode === 'menu' ? 'dashboard' : 'office'));
   const inWorld = office === 'office' || office === 'kitchen';
   return `
-    <button class="btn sm view-toggle" data-act="view" data-tour="viewtoggle" title="${inWorld ? t('menuView') : t('officeView')}">${icon(inWorld ? 'layers' : 'building', 'sm')}<span class="lbl">${inWorld ? t('menuView') : t('officeView')}</span></button>
-    <div class="res-pills" data-tour="resources" role="group" aria-label="${t('resources3')}">${RES.map(r => `<a class="res-pill" href="#/journey?res=${r}" title="${t('m_' + r)}: ${S.p.res[r]}% (${t('capShort')} ${cap()}%)" style="color:${resColor(r)};text-decoration:none">${icon(RES_ICON[r])}${S.p.res[r]}%</a>`).join('')}</div>
-    <a class="streak-pill ${streak ? 'on' : ''}" data-tour="streak" href="#/leaderboard" title="${t('streakTitle', { n: streak })}">🔥 ${streak}</a>
-    <div class="journey-pill" data-tour="completion" title="${t('journeyCompletion')}">${ring(js.pct, 30)}<span class="txt"><b style="color:var(--text)">${js.pct}%</b> ${t('journeyShort')}</span></div>
-    <div class="xp-pill" data-tour="xp"><svg class="hex" viewBox="0 0 24 24"><polygon points="12,1.5 21.5,7 21.5,17 12,22.5 2.5,17 2.5,7" fill="#1C6B51" stroke="#78FAAE" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" font-size="8" font-weight="800" fill="#78FAAE" font-family="Inter,sans-serif">XP</text></svg>${S.p.xp.toLocaleString()}<span class="lbl muted" style="font-weight:500"> XP</span></div>
+    ${inWorld ? `<button class="btn sm view-toggle" data-act="view" data-tour="viewtoggle" title="${t('menuView')}">${icon('layers', 'sm')}<span class="lbl">${t('menuView')}</span></button>` : ''}
+    <a class="xp-meter" data-tour="xp" href="#/achievements" title="${t('level')} ${lp.n} · ${S.p.xp.toLocaleString()} XP (${lp.need ? `${lp.need} XP ${t('toNext')}` : 'MAX'})">
+      <div class="xp-meter-top">
+        <span class="xp-meter-lvl"><span class="xp-lvl-lbl">${t('lvl')}</span><b>${lp.n}</b></span>
+        <span class="xp-meter-num">${S.p.xp.toLocaleString()} XP</span>
+      </div>
+      <div class="xp-meter-track" role="progressbar" aria-valuenow="${lp.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${t('level')} ${lp.n}"><i class="xp-meter-fill" style="width:${lp.pct}%"></i></div>
+    </a>
+    <a class="streak-pill ${streak ? 'on' : ''}" data-tour="streak" href="#/leaderboard" title="${t('streakTitle', { n: streak })}"><span class="streak-ico">🔥</span><b>${streak}</b></a>
     <div class="lang-switch" data-tour="lang" role="group" aria-label="Language">
       <button data-lang="en" class="${S.lang === 'en' ? 'on' : ''}" aria-pressed="${S.lang === 'en'}">EN</button>
       <button data-lang="cs" class="${S.lang === 'cs' ? 'on' : ''}" aria-pressed="${S.lang === 'cs'}">CZ</button>
     </div>
+    <button class="icon-btn theme-btn" data-theme-toggle aria-label="${t('appearance')}: ${t(theme() === 'dark' ? 'themeLight' : 'themeDark')}" title="${t(theme() === 'dark' ? 'themeLight' : 'themeDark')}">${icon(theme() === 'dark' ? 'sun' : 'moon')}</button>
     <button class="icon-btn" data-act="notif" data-tour="bell" aria-label="${t('notifications')}">${icon('bell')}${unread ? `<span class="count">${unread}</span>` : ''}</button>
-    <button class="icon-btn" data-act="profile" aria-label="${t('profileMenu')}" style="padding:0;overflow:hidden">${avatar(S.p.profile.name || 'Leader', 36)}</button>`;
+    <button class="icon-btn" data-act="profile" aria-label="${t('profileMenu')}" style="padding:0;overflow:hidden">${playerPortrait(36)}</button>`;
 }
 
-function shell(app, active, name, immersive) {
-  const crumbs = { office: t('nav_office'), kitchen: t('commonSpace'), dashboard: t('nav_dashboard'), journey: t('nav_journey'), mission: t('nav_journey'), sim: t('nav_simulations'),
-    simulations: t('nav_simulations'), real: t('nav_real'), library: t('nav_library'), mentor: t('nav_mentor'), leaderboard: t('nav_leaderboard'),
-    achievements: t('nav_achievements'), settings: t('nav_settings') }[name];
+function officeBackdropSvg() {
+  // the leader's real office, in the same pixel style, softly out of focus behind the workstation
+  const W = 320, H = 180, K = 3;
+  const room = roomSprite('backdrop', W, H, { walls: null, floor: null, wallH: 118 });
+  const items = [
+    { s: windowSprite(70, 58), x: 16, y: 20, z: 1 }, { s: windowSprite(70, 58), x: 92, y: 20, z: 1 },
+    { s: whiteboardSprite(), x: 270, y: 26, z: 1 },
+    { s: shelvesSprite(null), x: 196, y: 134 }, { s: shelvesSprite({ style: 'open' }), x: 236, y: 134 },
+    { s: plantSprite({ style: 'monstera' }), x: 20, y: 172 }, { s: plantSprite({ style: 'ficus' }), x: 300, y: 172 },
+    { s: deskSprite(null, 96), x: 160, y: 170 },
+  ];
+  return `<div class="office-backdrop" aria-hidden="true"><svg viewBox="0 0 ${W * K} ${H * K}" preserveAspectRatio="xMidYMid slice">${place(room, 0, 0, K)}${compose(items, K)}</svg></div>`;
+}
+
+function shell(app, active, immersive, riseIn) {
   const nxt = nextStep();
-  app.innerHTML = `
-    ${S.preview ? `<div class="preview-banner">${icon('eye', 'sm')} ${t('previewBanner')} <button data-act="exit-preview">${t('exitPreview')}</button></div>` : ''}
-    <div class="shell ${immersive ? 'immersive' : ''}">
+  const preview = S.preview ? `<div class="preview-banner">${icon('eye', 'sm')} ${t('previewBanner')} <button data-act="exit-preview">${t('exitPreview')}</button></div>` : '';
+  const innerShell = `<div class="shell ${immersive ? 'immersive' : ''}">
       <aside class="sidebar" aria-label="Main">
-        <div class="brand">${brandMark()}<div><div class="brand-name">LeadQuest</div><div class="brand-sub">${t('brandSub')}</div></div></div>
+        <a class="brand" href="#/" aria-label="LeadQuest">${brandLockup()}<div class="brand-sub">${t('brandSub')}</div></a>
         <nav class="nav">
           ${NAV.map(([k, href, ic]) => `<a href="${href}" data-key="${k}" data-tour="nav-${k}" class="${active === k ? 'active' : ''}" ${active === k ? 'aria-current="page"' : ''}>${icon(ic)}<span>${t('nav_' + k)}</span>${k === 'simulations' && nxt?.kind === 'sim' ? '<span class="badge-dot">1</span>' : ''}</a>`).join('')}
         </nav>
@@ -185,11 +421,11 @@ function shell(app, active, name, immersive) {
       </aside>
       <div class="main">
         <header class="topbar">
-          <a class="m-brand" href="#/" aria-label="LeadQuest">${brandMark(32)}</a>
-          ${immersive ? `<a class="brand-inline" href="#/office">${brandMark(30)}<b>LeadQuest</b></a>` : ''}
-          <div class="crumbs">${immersive ? '' : `${esc(L(S.data.journey.title))} ${icon('chevRight', 'sm')} `}<b>${esc(crumbs)}</b></div>
+          <a class="m-brand" href="#/" aria-label="LeadQuest">${pictomark(34)}</a>
+          ${immersive ? `<a class="brand-inline" href="#/office">${brandLockup()}</a>` : ''}
+          <div class="topbar-res">${topbarResources()}</div>
           <div class="spacer"></div>
-          <div class="row topbar-right" style="gap:8px">${topbarRight()}</div>
+          <div class="row topbar-right">${topbarRight()}</div>
         </header>
         <main id="view" tabindex="-1"></main>
       </div>
@@ -197,7 +433,14 @@ function shell(app, active, name, immersive) {
     <nav class="bottom-nav" aria-label="Mobile">
       ${NAV.filter(([k]) => MOBILE_NAV.includes(k)).map(([k, href, ic]) => `<a href="${href}" class="${active === k ? 'active' : ''}">${icon(ic)}<span>${t('navShort_' + k)}</span></a>`).join('')}
     </nav>`;
+  app.innerHTML = immersive
+    ? `${preview}${innerShell}`
+    : `${preview}<div class="monitor-stage">${officeBackdropSvg()}<div class="monitor-unit ${riseIn ? 'monitor-enter' : ''}"><div class="monitor-wrap"><div class="monitor-screen">${innerShell}</div><div class="monitor-chin"><span class="chin-brand">${t('monitorLabel')}</span><span class="chin-logo">${wordmark()}</span><span class="chin-right"><a class="chin-office" href="#/office">${icon('building', 'sm')} ${t('backToOffice')}</a><span class="chin-led" aria-hidden="true"></span></span></div></div><div class="monitor-stand" aria-hidden="true"></div></div></div>`;
   bindChrome();
+  if (S.lastResEvent && (Date.now() - S.lastResEvent.at < 700) && S.lastResEvent.animatedOn !== location.hash) {
+    const ev = S.lastResEvent; S.lastResEvent = null;
+    requestAnimationFrame(() => animateHeaderResources(ev));
+  }
 }
 
 export function openNotifications() {
@@ -215,6 +458,7 @@ export function openNotifications() {
 }
 
 function bindChrome() {
+  bindThemeSwitch();
   document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => changeLang(b.dataset.lang); });
   const me = $('.me'); if (me) { me.onclick = () => go('#/achievements'); me.onkeydown = e => { if (e.key === 'Enter') go('#/achievements'); }; }
   const ex = $('[data-act="exit-preview"]'); if (ex) ex.onclick = () => { sessionStorage.removeItem('lq.preview'); location.hash = '#/admin'; location.reload(); };
@@ -224,14 +468,13 @@ function bindChrome() {
   const pb = $('[data-act="profile"]');
   if (pb) pb.onclick = () => {
     const pr = S.p.profile;
-    const m = modal(`<div class="modal-body"><div class="row">${avatar(pr.name || 'Leader', 56)}<div><h2 style="margin:0">${esc(pr.name)}</h2><div class="mint small">${esc(rankOf())} · ${t('lvl')} ${levelProgress().n}</div>${S.user ? `<div class="tiny muted">@${esc(S.user.id)}</div>` : ''}</div></div>
+    const m = modal(`<div class="modal-body"><div class="row">${playerPortrait(56)}<div><h2 style="margin:0">${esc(pr.name)}</h2><div class="mint small">${esc(rankOf())} · ${t('lvl')} ${levelProgress().n}</div>${S.user ? `<div class="tiny muted">@${esc(S.user.id)}</div>` : ''}</div></div>
       <div class="divider"></div>
       <div class="stack small">
         <div class="row" style="justify-content:space-between"><span class="muted">${t('q_experience')}</span><b>${esc(t('exp_' + pr.experience))}</b></div>
         ${pr.dept ? `<div class="row" style="justify-content:space-between"><span class="muted">${t('q_dept')}</span><b>${esc(t('dept_' + pr.dept))}</b></div>` : ''}
-        <div class="row" style="justify-content:space-between"><span class="muted">${t('q_format')}</span><b>${esc(t('fmt_' + pr.format))}</b></div>
       </div></div>
-      <div class="modal-foot"><a class="btn" href="#/settings" data-close>${icon('settings')} ${t('nav_settings')}</a><a class="btn" href="#/admin" data-close>${icon('sliders')} ${t('adminArea')}</a>${S.user ? `<button class="btn danger" data-act="signout">${icon('logout')} ${t('signOut')}</button>` : ''}</div>`);
+      <div class="modal-foot"><a class="btn primary" href="#/wardrobe" data-close>${icon('hanger')} ${t('nav_wardrobe')}</a><a class="btn" href="#/settings" data-close>${icon('settings')} ${t('nav_settings')}</a><a class="btn" href="#/admin" data-close>${icon('sliders')} ${t('adminArea')}</a>${S.user ? `<button class="btn danger" data-act="signout">${icon('logout')} ${t('signOut')}</button>` : ''}</div>`);
     const so = m.el.querySelector('[data-act="signout"]'); if (so) so.onclick = signOut;
   };
 }

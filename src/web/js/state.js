@@ -1,22 +1,26 @@
-// Learner progress + journey rules. Progress is kept per browser in localStorage.
+import { C } from './theme.js';
+import { acceptCharacter } from './character.js';
+import { acceptOffice, officeGain } from './office.js';
+
+// Learner progress + journey rules. Progress is cached per browser and synced to the server.
 //
 // Journey model
-// - Topics sit at a depth (1 = foundations). Every mission in an unlocked depth is open, in any order.
-// - Passing a simulation of depth d opens depth d+1 (more topics = more options the deeper you go).
-// - Three resources (reputation, budget, productivity) are percentages that carry across the journey.
-//   Missions add resources scaled by their depth's multiplier, capped by the deepest unlocked depth.
-// - A simulation needs minimum resources + some missions of its topic. It starts from your resources;
-//   passing keeps the changes, failing costs a percentage (never below the entry requirement).
+// - Topics sit at a depth and unlock by learner level. Completing all missions in a topic earns 100 XP.
+// - Reputation, Budget and Productivity carry across the journey. Each learner level adds 50 to each cap.
+// - Simulations start with the learner's resources. Passing keeps the result within the caps.
+//   Failing costs a share of each resource, which the learner must earn back before retrying.
 export const S = {
   data: null,        // bootstrap payload from the server
   p: null,           // progress
   lang: 'en',
   preview: false,
   user: null,        // { id, name, token }
+  character: null,   // server-checked appearance and cosmetics, separate from progress
+  office: null,      // server-owned equipment and confirmed Budget balance
   tasks: [],         // admin-assigned tasks for this user
 };
 export const RES = ['reputation', 'budget', 'productivity'];
-export const RES_ICON = { reputation: 'heart', budget: 'wallet', productivity: 'trend' };
+export const RES_ICON = { reputation: 'heart', budget: 'wallet', productivity: 'chart' };
 
 const KEY = () => (S.preview ? 'leadquest.preview.v2' : 'leadquest.v2.' + (S.user?.id || 'guest'));
 
@@ -43,20 +47,46 @@ export function loadProgress(serverProgress = null) {
 }
 let syncTimer = null;
 export function save() {
-  S.p.savedAt = Date.now();
-  try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ }
+  S.p.savedAt = Math.max(Date.now(), (S.p.savedAt || 0) + 1);
+  cacheProgress();
   if (S.preview || !S.user) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 1200);
 }
-export function syncNow() {
-  if (S.preview || !S.user) return Promise.resolve();
+export function cacheProgress() {
+  try { localStorage.setItem(KEY(), JSON.stringify(S.p)); } catch { /* storage full or blocked */ }
+}
+export async function syncNow() {
+  if (S.preview || !S.user) return false;
   clearTimeout(syncTimer);
+  const user = S.user;
   const p = { ...S.p, mentorLog: (S.p.mentorLog || []).slice(-20) };
-  return fetch('/api/me/progress', { method: 'POST', headers: { 'content-type': 'application/json', 'x-user': S.user.token }, body: JSON.stringify({ progress: p }), keepalive: true }).catch(() => {});
+  const body = JSON.stringify({ progress: p });
+  try {
+    const response = await fetch('/api/me/progress', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-user': user.token },
+      body,
+      keepalive: new Blob([body]).size <= 64 * 1024,
+    });
+    if (response.ok && S.user === user) {
+      const { character, office } = await response.json();
+      if (S.user !== user) return false;
+      acceptCharacter(character);
+      acceptOffice(office, { useSavedBalance: p.savedAt === S.p.savedAt });
+      return true;
+    }
+  } catch { /* keep the local copy for the next sync */ }
+  return false;
 }
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export function resetProgress() { S.p = blank(); S.p.res = { ...settings().resources.start }; save(); }
+export function resetProgress() {
+  const officeSpent = S.p.officeSpent || 0;
+  S.p = blank();
+  S.p.res = { ...settings().resources.start };
+  S.p.officeSpent = officeSpent;
+  save();
+}
 
 // ---------- localisation of content fields ----------
 export function L(v) {
@@ -80,7 +110,17 @@ export function sim(id) { return S.data.simulations[id]; }
 export function simOf(t) { const s = t.simulation && sim(t.simulation); return s && (S.preview || s.status !== 'draft') ? s : null; }
 export function lesson(slug) { return S.data.lessons[slug]; }
 export function resource(id) { return (S.data.resources || []).find(r => r.id === id); }
-export function xpFor(m) { return m.xp || settings().xp[m.type] || 25; }
+export const XP_PER_LEVEL = 100;
+export const CAP_PER_LEVEL = 50;
+/** Each full module's lessons sum cleanly to 100 XP (= 1 full level). */
+export function xpFor(m) {
+  if (!m) return 0;
+  const ms = missionsOf(m.topic);
+  const n = ms.length;
+  if (!n) return m.xp || settings().xp[m.type] || 25;
+  const idx = Math.max(0, ms.findIndex(x => x.id === m.id));
+  return Math.floor(XP_PER_LEVEL / n) + (idx < (XP_PER_LEVEL % n) ? 1 : 0);
+}
 export function minutesOf(m) {
   if (m.minutes) return m.minutes;
   const l = m.source && lesson(m.source);
@@ -92,7 +132,7 @@ export const simPassed = id => !!S.p.sims[id]?.passed;
 export function mandatory(topicId) { return missionsOf(topicId).filter(m => !m.optional); }
 export function mandatoryDone(t) { return mandatory(t.id).every(m => done(m.id)); }
 
-// ---------- depths ----------
+// ---------- depths & module levels ----------
 export function depths() {
   const list = J().depths && J().depths.length ? J().depths : [{ depth: 1, cap: 100, multiplier: 1, title: { en: 'Journey' } }];
   return [...list].sort((a, b) => a.depth - b.depth);
@@ -100,28 +140,45 @@ export function depths() {
 export function depthInfo(d) { return depths().find(x => x.depth === d) || depths()[depths().length - 1]; }
 export const depthOf = t => t?.depth || 1;
 export function topicsAt(d) { return topics().filter(t => depthOf(t) === d); }
+/** Modules unlock one per level: Module 1 = Level 1, Module 2 = Level 2, etc. */
+export function requiredLevel(t) {
+  if (!t) return 1;
+  if (typeof t.requiredLevel === 'number') return t.requiredLevel;
+  const idx = topics().findIndex(x => x.id === t.id);
+  return idx >= 0 ? idx + 1 : 1;
+}
+export function topicUnlocked(t) {
+  if (!t) return false;
+  return levelOf() >= requiredLevel(t) || (S.p.depthOverride || 0) >= depthOf(t);
+}
 export function depthUnlocked(d) {
   const first = depths()[0].depth;
   if (d <= first || (S.p.depthOverride || 0) >= d) return true;
-  const prev = depths().filter(x => x.depth < d).pop();
-  if (!prev || !depthUnlocked(prev.depth)) return false;
-  const gates = topicsAt(prev.depth).map(simOf).filter(Boolean);
-  if (gates.length) return gates.some(s => simPassed(s.id));
-  const ms = topicsAt(prev.depth).flatMap(tp => mandatory(tp.id));
-  return ms.length === 0 || ms.filter(m => done(m.id)).length >= Math.ceil(ms.length * 0.6);
+  return topicsAt(d).some(topicUnlocked);
 }
 export function maxDepth() { let m = depths()[0].depth; for (const d of depths()) if (depthUnlocked(d.depth)) m = d.depth; return m; }
 export function gateSims(d) { return topicsAt(d).map(simOf).filter(Boolean); }
-export function topicUnlocked(t) { return depthUnlocked(depthOf(t)); }
 export function topicCleared(t) { const s = simOf(t); return mandatoryDone(t) && (!s || simPassed(s.id)); }
 
 // ---------- resources ----------
 export function res() { return S.p.res; }
-export function cap() { return depthInfo(maxDepth()).cap ?? 100; }
-export function resColor(r) { return settings().resources?.colors?.[r] || '#78FAAE'; }
-/** Resource points a mission gives (base × depth multiplier). */
+/** Resource cap scales strictly with full levels: +50 cap per level. */
+export function cap(lvl = levelOf()) { return Math.max(1, lvl) * CAP_PER_LEVEL; }
+/** Tertiary brand colours (information graphics) – adapted to the light / dark theme. */
+/** Text-safe variant of the resource colour (contrast on the current background). */
+export function resText(r) { return C[{ reputation: 'repText', budget: 'budText', productivity: 'proText' }[r]] || 'inherit'; }
+export function resColor(r) { return C[{ reputation: 'rep', budget: 'bud', productivity: 'pro' }[r]] || settings().resources?.colors?.[r] || '#31694B'; }
+/** Combined multiplier: grows with module level and progress within the module. */
+export function gainMultiplier(m) {
+  const tp = topic(m.topic);
+  const reqLvl = requiredLevel(tp);
+  const ms = missionsOf(m.topic);
+  const mIdx = Math.max(0, ms.findIndex(x => x.id === m.id));
+  return 1 + (reqLvl - 1) * 0.45 + mIdx * 0.1;
+}
+/** Resource points a mission gives (base × progressive depth/module multiplier). */
 export function gainsFor(m) {
-  const mult = depthInfo(depthOf(topic(m.topic))).multiplier || 1;
+  const mult = gainMultiplier(m);
   const out = {};
   for (const r of RES) { const v = Math.round((m.gives?.[r] || 0) * mult); if (v) out[r] = v; }
   return out;
@@ -130,9 +187,12 @@ function applyGains(gains, limit = cap()) {
   const out = {};
   for (const [r, g] of Object.entries(gains)) {
     const before = S.p.res[r];
-    const after = Math.max(0, Math.min(Math.max(limit, before), before + g));
+    const ceiling = Math.max(limit, before);
+    const base = Math.max(0, Math.min(ceiling, before + g));
+    const bonus = officeGain(r, base - before, ceiling - base);
+    const after = base + bonus;
     S.p.res[r] = after;
-    out[r] = { gain: g, applied: after - before, capped: after - before < g, after };
+    out[r] = { gain: g + bonus, applied: after - before, capped: base - before < g, before, after };
   }
   return out;
 }
@@ -174,7 +234,8 @@ export function simState(t) {
   return nxt && nxt.kind === 'sim' && nxt.s.id === s.id ? 'current' : 'available';
 }
 
-export function canRetake(m) { return done(m.id) && (S.p.retakes?.[m.id] !== today()) && topicUnlocked(topic(m.topic)); }
+/** Completed lessons can always be retaken for half the first-completion resources (0 XP). */
+export function canRetake(m) { return done(m.id) && topicUnlocked(topic(m.topic)); }
 export function retakeGains(m) {
   const f = settings().resources?.retakeFactor ?? 0.5; const out = {};
   for (const [r, v] of Object.entries(gainsFor(m))) out[r] = Math.max(1, Math.round(v * f));
@@ -230,13 +291,8 @@ function computeNext() {
 export function lockReasons(target) {
   const reasons = [];
   const t = target.topic && typeof target.topic === 'string' ? topic(target.topic) : target.t;
-  const d = depthOf(t);
-  if (!depthUnlocked(d)) {
-    const prev = depths().filter(x => x.depth < d).pop();
-    const gates = prev ? gateSims(prev.depth) : [];
-    reasons.push(gates.length
-      ? { key: 'lockDepthSim', vars: { depth: d, title: L(depthInfo(d).title), sim: gates.map(s => L(s.title)).join(' / ') } }
-      : { key: 'lockDepth', vars: { depth: d, title: L(depthInfo(d).title) } });
+  if (t && !topicUnlocked(t)) {
+    reasons.push({ key: 'lockLevel', vars: { level: requiredLevel(t), title: L(t.title) } });
   }
   if (typeof target.topic === 'string') {
     for (const p of prereqs(target)) if (!done(p.id)) reasons.push({ key: 'lockMission', vars: { title: L(p.title) } });
@@ -268,19 +324,17 @@ export function topicProgress(t) {
   return { got, total, pct: total ? Math.round(100 * got / total) : 0, mastered: total > 0 && got === total };
 }
 
-// ---------- levels ----------
-export function xpForLevel(n) { const { a, b } = settings().levels; return Math.round(a * (n - 1) ** 2 + b * (n - 1)); }
-export function levelOf(xp = S.p.xp) {
-  const max = settings().levels.max || 20;
-  let n = 1;
-  while (n < max && xp >= xpForLevel(n + 1)) n++;
-  return n;
+// ---------- levels (100 XP = 1 full module = 1 level) ----------
+export function xpForLevel(n) { return Math.max(0, (n - 1) * XP_PER_LEVEL); }
+export function levelOf(xp = S.p?.xp || 0) {
+  const max = Math.max(settings().levels?.max || 20, topics().length + 1);
+  return Math.min(max, Math.floor(Math.max(0, xp) / XP_PER_LEVEL) + 1);
 }
-export function levelProgress(xp = S.p.xp) {
-  const n = levelOf(xp); const max = settings().levels.max || 20;
-  if (n >= max) return { n, pct: 100, into: 0, need: 0 };
+export function levelProgress(xp = S.p?.xp || 0) {
+  const n = levelOf(xp); const max = Math.max(settings().levels?.max || 20, topics().length + 1);
+  if (n >= max) return { n, pct: 100, into: XP_PER_LEVEL, need: 0, span: XP_PER_LEVEL };
   const a = xpForLevel(n), b = xpForLevel(n + 1);
-  return { n, pct: Math.round(100 * (xp - a) / (b - a)), into: xp - a, need: b - xp };
+  return { n, pct: Math.round(100 * (xp - a) / (b - a)), into: xp - a, need: b - xp, span: b - a };
 }
 export function rankOf(level = levelOf()) {
   let r = settings().levels.ranks[0];
@@ -378,7 +432,7 @@ export function grantReward({ xp = 0, res: r = {} } = {}, { kind = 'event', lear
   for (const [k, v] of Object.entries(r)) {
     if (!v || !RES.includes(k)) continue;
     if (v > 0) Object.assign(delta, applyGains({ [k]: v }));
-    else { const b = S.p.res[k]; const after = Math.max(0, b + v); S.p.res[k] = after; delta[k] = { gain: v, applied: after - b, capped: false, after }; }
+    else { const b = S.p.res[k]; const after = Math.max(0, b + v); S.p.res[k] = after; delta[k] = { gain: v, applied: after - b, capped: false, before: b, after }; }
   }
   return award(xp, before, delta, { kind, learning });
 }
@@ -402,18 +456,14 @@ export function streakNow() {
   return st.last === today() || st.last === today(y) ? st.count : 0;
 }
 function award(xp, before, resDelta = {}, extra = {}) {
-  const levelBefore = levelOf();
+  const levelBefore = before.level ?? levelOf();
   let streak = null;
   if (extra.learning !== false && (xp > 0 || extra.learning === true)) {
     streak = bumpStreak();
-    if (streak) {
-      xp += streak.daily;
-      if (streak.milestone) {
-        xp += streak.milestone.xp || 0;
-        const d = applyGains(streak.milestone.res || {});
-        for (const [r, v] of Object.entries(d)) resDelta[r] = resDelta[r] ? { ...resDelta[r], applied: resDelta[r].applied + v.applied, after: v.after } : v;
-        notify({ en: `${streak.count}-day streak! +${streak.milestone.xp} XP`, cs: `Série ${streak.count} dní! +${streak.milestone.xp} XP` });
-      }
+    if (streak?.milestone) {
+      const d = applyGains(streak.milestone.res || {});
+      for (const [r, v] of Object.entries(d)) resDelta[r] = resDelta[r] ? { ...resDelta[r], applied: resDelta[r].applied + v.applied, after: v.after } : v;
+      notify({ en: `${streak.count}-day streak milestone! Bonus resources earned.`, cs: `Milník série ${streak.count} dní! Získal/a jsi bonusové zdroje.` });
     }
   }
   S.p.xp += xp;
@@ -424,40 +474,41 @@ function award(xp, before, resDelta = {}, extra = {}) {
   const newDepth = maxDepth() > before.depth ? depthInfo(maxDepth()) : null;
   const achievements = checkAchievements();
   achievements.forEach(a => notify({ en: `Achievement unlocked: ${a.title.en}`, cs: `Odznak získán: ${a.title.cs || a.title.en}` }));
-  if (newDepth) notify({ en: `Depth ${newDepth.depth} unlocked: ${newDepth.title.en}`, cs: `Hloubka ${newDepth.depth} odemčena: ${newDepth.title.cs || newDepth.title.en}` });
+  if (levelAfter > levelBefore) notify({ en: `Level ${levelAfter} reached! Resource cap raised to ${cap(levelAfter)}.`, cs: `Úroveň ${levelAfter} dosažena! Limit zdrojů zvýšen na ${cap(levelAfter)}.` });
+  const capAfter = cap();
+  const capGrew = capAfter > before.cap ? { before: before.cap, after: capAfter } : null;
   save();
   _nextKey = '';
-  return { xp, levelBefore, levelAfter, achievements, newlyUnlocked, newDepth, res: resDelta, next: nextStep(), streak, ...extra };
+  const hasChange = RES.some(r => S.p.res[r] !== before.res[r]) || !!capGrew || S.p.xp !== before.xp;
+  if (hasChange && typeof document !== 'undefined') {
+    const ev = { before: before.res, after: { ...S.p.res }, delta: resDelta, capBefore: before.cap, capAfter, xpBefore: before.xp, xpAfter: S.p.xp, levelBefore, levelAfter };
+    S.lastResEvent = { ...ev, at: Date.now() };
+    document.dispatchEvent(new CustomEvent('lq:res-change', { detail: ev }));
+  }
+  return { xp, levelBefore, levelAfter, achievements, newlyUnlocked, newDepth, capGrew, res: resDelta, next: nextStep(), streak, ...extra };
 }
-const snapshot = () => ({ topics: new Set(topics().filter(topicUnlocked).map(t => t.id)), depth: maxDepth() });
+const snapshot = () => ({ topics: new Set(topics().filter(topicUnlocked).map(t => t.id)), depth: maxDepth(), cap: cap(), res: { ...S.p.res }, xp: S.p.xp, level: levelOf() });
 
 export function completeMission(m, extra = {}) {
   const already = done(m.id);
   const before = snapshot();
   let xp = 0, delta = {};
-  let quick = false;
   if (!already) {
     xp = xpFor(m);
-    if (m.type === 'quiz' && extra.score === 1) xp += settings().xp.quizPerfectBonus || 0;
-    const sp = settings().speed || {};
-    const est = minutesOf(m) * 60, el = extra.elapsedSec;
-    if (el != null && !(sp.excludeTypes || []).includes(m.type) && el <= est && el >= est * (sp.minFraction ?? 0.25)) {
-      quick = Math.round(xp * (sp.bonusPct ?? 0.2)); xp += quick; extra = { ...extra, quick: true };
-    }
-    delta = applyGains(gainsFor(m));
-    S.p.completed[m.id] = { at: Date.now(), xp, res: Object.fromEntries(Object.entries(delta).map(([r, d]) => [r, d.applied])), ...extra };
+    const nextCap = cap(levelOf(S.p.xp + xp));
+    S.p.completed[m.id] = { at: Date.now(), xp, res: {}, ...extra };
+    delta = applyGains(gainsFor(m), nextCap);
+    S.p.completed[m.id].res = Object.fromEntries(Object.entries(delta).map(([r, d]) => [r, d.applied]));
     track('mission_complete', { mission: m.id, topic: m.topic, xp, score: extra.score, minutes: minutesOf(m) });
-  } else if (extra.retake && canRetake(m)) {
+  } else {
+    // Repeat completion: 0 XP, half of first-completion resources every time
     delta = applyGains(retakeGains(m));
-    (S.p.retakes ||= {})[m.id] = today();
     const { retake, elapsedSec, ...rest } = extra; void retake; void elapsedSec;
     Object.assign(S.p.completed[m.id], rest);
     track('mission_retake', { mission: m.id, topic: m.topic });
     return award(0, before, delta, { retake: true, learning: true });
-  } else {
-    Object.assign(S.p.completed[m.id], extra);
   }
-  return award(xp, before, delta, { quickBonus: quick });
+  return award(xp, before, delta, {});
 }
 
 /** result: { passed, start: {res}, meters: {res}, ... } from the simulation. */
@@ -469,26 +520,31 @@ export function completeSim(s, result) {
   rec.minutes = s.minutes;
   rec.last = result;
   let xp = 0, delta = {}, penalty = false;
-  const firstPass = result.passed && !rec.passed;
   if (result.passed) {
-    if (firstPass) { xp = settings().xp.simulation || 200; rec.passed = true; }
+    rec.passed = true;
     delete rec.recover;
-    S.p.sims[s.id] = rec; // depth may unlock now -> higher cap applies to the outcome
-    const limit = depthInfo(maxDepth()).cap ?? 100;
+    S.p.sims[s.id] = rec;
+    const limit = cap();
     for (const r of RES) {
       const b = S.p.res[r];
-      const after = Math.max(0, Math.min(Math.max(limit, b), result.meters[r]));
-      S.p.res[r] = after; delta[r] = { gain: result.meters[r] - result.start[r], applied: after - b, capped: after < result.meters[r], after };
+      const spent = r === 'budget' ? Math.max(0, (S.p.officeSpent || 0) - (result.officeSpent ?? S.p.officeSpent ?? 0)) : 0;
+      const target = result.meters[r] - spent;
+      const ceiling = Math.max(limit, b);
+      const base = Math.max(0, Math.min(ceiling, target));
+      const gain = result.meters[r] - result.start[r];
+      const bonus = officeGain(r, Math.min(gain, base - b), ceiling - base);
+      const after = base + bonus;
+      S.p.res[r] = after;
+      delta[r] = { gain: gain + bonus, applied: after - b, capped: base < target, before: b, after };
     }
   } else {
-    if (rec.attempts === 1) xp = 20; // effort XP for a first try
     penalty = true;
     const pen = settings().resources?.simFailPenalty ?? 0.1;
     rec.recover = { ...S.p.res };  // regain these levels to retry
     for (const r of RES) {
       const b = S.p.res[r];
       const after = Math.max(0, Math.min(b - 1, Math.round(b * (1 - pen))));
-      S.p.res[r] = after; delta[r] = { gain: after - b, applied: after - b, capped: false, after };
+      S.p.res[r] = after; delta[r] = { gain: after - b, applied: after - b, capped: false, before: b, after };
     }
   }
   S.p.sims[s.id] = rec;

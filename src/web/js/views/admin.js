@@ -1,7 +1,7 @@
 import { S } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, $, $$, modal, toast, brandMark } from '../ui.js';
+import { esc, $, $$, modal, toast, brandMark, brandLockup } from '../ui.js';
 
 const TYPES = ['article', 'video', 'audio', 'quiz', 'reflection', 'real', 'discovery', 'ai'];
 const ICONS = ['compass', 'users', 'chat', 'heart', 'clipboard', 'target', 'coins', 'sprout', 'cpu', 'shield', 'flag', 'star'];
@@ -52,7 +52,7 @@ function pickJourney(id) {
 function shell(app, inner) {
   const tabs = [['users', 'users'], ['content', 'layers'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
   app.innerHTML = `<div style="min-height:100vh">
-    <header class="topbar"><div class="row">${brandMark(30)}<b>LeadQuest</b><span class="chip gold">${t('admin')}</span></div><div class="spacer"></div>
+    <header class="topbar"><div class="row">${brandLockup()}<span class="chip gold">${t('admin')}</span></div><div class="spacer"></div>
       <span class="chip ${A.state.llm ? 'mint' : ''}">${icon('bolt', 'sm')} ${A.state.llm ? t('llmOn') : t('llmOff')}</span>
       <a class="btn sm" href="#/">${icon('home', 'sm')} ${t('backToApp')}</a><button class="btn ghost sm" data-act="logout">${icon('logout', 'sm')}</button></header>
     <div class="content"><div class="tabs" role="tablist">${tabs.map(([k, ic]) => `<button data-tab="${k}" class="${A.tab === k ? 'on' : ''}" role="tab">${icon(ic, 'sm')} ${t('adm_' + k)}</button>`).join('')}</div><div id="adm">${inner}</div></div></div>`;
@@ -166,7 +166,7 @@ function readForm(form) {
 }
 
 function topicEditor(app, idx) {
-  const tp = idx == null ? { id: '', title: {}, description: {}, accent: '#78FAAE', icon: 'star', simulation: null } : A.work.topics[idx];
+  const tp = idx == null ? { id: '', title: {}, description: {}, accent: '#0E7C53', icon: 'star', simulation: null } : A.work.topics[idx];
   const m = modal(`<form id="tf"><div class="modal-body"><h2>${idx == null ? t('addTopic') : t('editTopic')}</h2><div class="form-grid">
     <div class="field"><label>ID</label><input class="input" name="id" value="${esc(tp.id)}" ${idx == null ? 'required pattern="[a-z0-9-]+"' : 'readonly'}></div>
     <div class="field"><label>${t('accent')}</label><input class="input" type="color" name="accent" value="${tp.accent}" style="height:42px;padding:4px"></div>
@@ -353,9 +353,9 @@ async function analytics(app) {
       ${[[k.learners, t('kpiLearners')], [k.completionRate + '%', t('kpiCompletion')], [k.avgCompletionDays + ' ' + t('days'), t('kpiAvgTime')], [k.avgWeeklyMinutes + ' min', t('kpiEngagement')], [k.simPassRate + '%', t('kpiSimPass')], [k.satisfaction + ' / 5', t('kpiSatisfaction')]].map(([v, l]) => `<div class="card stat"><div class="kpi"><span>${l}</span><b>${v}</b></div></div>`).join('')}</div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
       <div class="card"><h3>${t('funnel')}</h3>${d.funnel.map(f => `<div class="bar-h"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tr(f.title, S.lang))}</span><div class="progress"><i style="width:${f.pct}%"></i></div><b>${f.pct}%</b></div>`).join('')}</div>
-      <div class="card"><h3>${t('weeklyEngagement')}</h3><svg viewBox="0 0 520 200" style="width:100%">${d.weeks.map((w, i) => { const h = 150 * w.active / maxW; return `<rect x="${12 + i * 39}" y="${170 - h}" width="26" height="${h}" rx="4" fill="${i === d.weeks.length - 1 ? '#78FAAE' : '#2C9A73'}"><title>${w.week}: ${w.active}</title></rect><text x="${25 + i * 39}" y="190" text-anchor="middle" font-size="10" fill="#B5D3C6">${w.week}</text>`; }).join('')}</svg><div class="tiny muted">${t('activeLearnersPerWeek')}</div></div>
+      <div class="card"><h3>${t('weeklyEngagement')}</h3><svg viewBox="0 0 520 200" style="width:100%">${d.weeks.map((w, i) => { const h = 150 * w.active / maxW; return `<rect x="${12 + i * 39}" y="${170 - h}" width="26" height="${h}" rx="5" fill="${i === d.weeks.length - 1 ? '#0E3A2F' : '#B8DCCB'}"><title>${w.week}: ${w.active}</title></rect>${i === d.weeks.length - 1 ? `<rect x="${12 + i * 39}" y="${170 - h}" width="26" height="5" rx="2" fill="#78FAAE"/>` : ''}<text x="${25 + i * 39}" y="190" text-anchor="middle" font-size="10" font-weight="600" fill="#525D59">${w.week}</text>`; }).join('')}</svg><div class="tiny muted">${t('activeLearnersPerWeek')}</div></div>
       <div class="card"><h3>${t('simCompletion')}</h3>${d.simulations.map(s => `<div class="bar-h"><span>${esc(tr(s.topic, S.lang))}</span><div class="progress gold"><i style="width:${s.passRate}%"></i></div><b>${s.passRate}%</b></div><div class="tiny muted" style="margin:-4px 0 10px">${s.attempts} ${t('attemptsLower')}</div>`).join('')}
-        <h3 style="margin-top:18px">${t('formatMix')}</h3><div class="row" style="height:14px;border-radius:7px;overflow:hidden;gap:0">${d.formats.map((f, i) => `<i title="${f.type} ${f.share}%" style="display:block;height:100%;width:${f.share}%;background:${['#78FAAE', '#5EE2C6', '#6FD3F0', '#F5C76B', '#C9A7FF', '#9AD48A'][i]}"></i>`).join('')}</div><div class="row wrap tiny muted" style="margin-top:6px;gap:10px">${d.formats.map(f => `<span>${t('type_' + f.type)} ${f.share}%</span>`).join('')}</div></div>
+        <h3 style="margin-top:18px">${t('formatMix')}</h3><div class="row" style="height:14px;border-radius:9999px;overflow:hidden;gap:0">${d.formats.map((f, i) => `<i title="${f.type} ${f.share}%" style="display:block;height:100%;width:${f.share}%;background:${['#0E3A2F', '#78FAAE', '#0961A1', '#F7B046', '#F15252', '#1ED4DF'][i]}"></i>`).join('')}</div><div class="row wrap tiny muted" style="margin-top:6px;gap:10px">${d.formats.map(f => `<span>${t('type_' + f.type)} ${f.share}%</span>`).join('')}</div></div>
       <div class="card"><h3>${t('anonFeedback')}</h3>${d.feedback.map(f => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="small">“${esc(f.text)}”</div><div class="tiny gold">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</div></div>`).join('')}</div>
       <div class="card"><h3>${t('liveServer')}</h3><div class="row wrap" style="gap:26px"><div class="kpi"><b>${d.live.learners}</b><span>${t('kpiLearners')}</span></div><div class="kpi"><b>${d.live.missionsCompleted}</b><span>${t('missionsDone')}</span></div><div class="kpi"><b>${d.live.simulationsFinished}</b><span>${t('simsFinished')}</span></div></div>
         ${d.live.topMissions.length ? `<div class="small" style="margin-top:12px">${d.live.topMissions.map(([id, n]) => `<div class="row" style="justify-content:space-between"><span>${esc(id)}</span><b>${n}</b></div>`).join('')}</div>` : `<p class="small muted" style="margin-top:10px">${t('noLiveYet')}</p>`}</div>

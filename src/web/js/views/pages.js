@@ -1,10 +1,11 @@
+import { setTheme, themePref, C } from '../theme.js';
 import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, xpFor, minutesOf, settings, metric, save, resetProgress,
   lesson, mission, resource, topicProgress, levelProgress, rankOf, nextRank, xpForLevel, journeyStats, depths, topicsAt, completeMission, completeSim,
   RES, RES_ICON, resColor, simRequirements, depthOf, gainsFor } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow } from '../state.js';
+import { streakNow, syncNow } from '../state.js';
 import { go, changeLang, setViewMode, signOut } from '../app.js';
 import { leaderRows } from './world.js';
 
@@ -18,11 +19,11 @@ function simulations(el) {
     <div class="lib-grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:18px">${list.map(tp => {
       const s = simOf(tp); const st = simState(tp); const rec = S.p.sims[s.id];
       return `<a class="card lib-item ${st === 'current' ? 'glow' : ''}" href="#/sim/${s.id}" style="text-decoration:none;color:inherit">
-        <div class="row" style="justify-content:space-between"><svg width="54" height="54" viewBox="0 0 100 100"><polygon points="${hexPoints(50, 50, 44)}" fill="${st === 'locked' ? '#134A3B' : st === 'completed' ? '#1F7A5A' : '#4A3E1A'}" stroke="${st === 'locked' ? '#2E5A4B' : '#F5C76B'}" stroke-width="3"/><g transform="translate(30 30) scale(1.65)" fill="none" stroke="${st === 'locked' ? '#B5D3C6' : '#F5C76B'}" stroke-width="1.5">${icon(st === 'locked' ? 'lock' : 'controller').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>
-          <span class="chip ${st === 'completed' ? 'mint' : st === 'locked' ? '' : 'gold'}">${t('state_' + st)}</span></div>
-        <div class="upper" style="color:${tp.accent}">${t('depth')} ${depthOf(tp)} · ${esc(L(tp.title))}</div><h2 style="margin:0">${esc(L(s.title))}</h2><p class="small muted" style="margin:0">${esc(L(s.tagline))}</p>
-        <div class="row wrap" style="gap:6px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.ok || !x.hard ? x.r : 'neg'}">${icon(RES_ICON[x.r])} ${x.have}/${x.need}%</span>` : `<span class="res-chip" style="background:rgba(255,255,255,.06);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')} ${x.have}/${x.need}</span>`).join('')}</div>
-        <div class="row small muted" style="gap:14px;margin-top:auto">${icon('clock', 'sm')} ${s.minutes} min <span class="gold">${icon('bolt', 'sm')} +${settings().xp.simulation} XP</span>${rec ? `<span>${t('attempts')}: ${rec.attempts}</span>` : ''}</div></a>`;
+        <div class="row" style="justify-content:space-between"><svg width="54" height="54" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="10" fill="${st === 'locked' ? C.locked : st === 'completed' ? C.box : C.electric}" stroke="${st === 'locked' ? C.lockedStroke : st === 'completed' ? C.box : C.emerald}" stroke-width="3"/><g transform="translate(30 30) scale(1.65)" fill="none" stroke="${st === 'locked' ? C.lockedText : st === 'completed' ? C.boxFg : C.emerald}" stroke-width="1.6">${icon(st === 'locked' ? 'lock' : 'controller').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>
+          <span class="chip status-flag ${st === 'completed' ? 'mint' : st === 'locked' ? '' : 'gold'}">${t('state_' + st)}</span></div>
+        <div class="upper" style="color:var(--mint)">${t('depth')} ${depthOf(tp)} · ${esc(L(tp.title))}</div><h2 style="margin:0">${esc(L(s.title))}</h2><p class="small muted" style="margin:0">${esc(L(s.tagline))}</p>
+        <div class="row wrap" style="gap:6px;margin-top:4px">${simRequirements(s).map(x => x.kind === 'res' ? `<span class="res-chip ${x.r}">${icon(RES_ICON[x.r])}<b class="res-num">${x.have}/${x.need}</b><span class="res-lbl">${t('m_' + x.r)}</span></span>` : `<span class="res-chip" style="background:var(--bg-2);border:1.5px solid var(--line-2);color:${x.ok ? 'var(--mint)' : 'var(--text-2)'}">${icon('book')}<b class="res-num">${x.have}/${x.need}</b></span>`).join('')}</div>
+        <div class="row small muted" style="gap:14px;margin-top:auto">${icon('clock', 'sm')} ${s.minutes} min ${rec ? `<span>${t('attempts')}: ${rec.attempts}</span>` : ''}</div></a>`;
     }).join('')}
     <div class="card flat lib-item" style="border-style:dashed">${mentorAvatar(48)}<h3 style="margin:0">${t('moreSimsSoon')}</h3><p class="small muted" style="margin:0">${t('moreSimsSoonSub')}</p></div></div>`;
 }
@@ -33,11 +34,16 @@ function real(el) {
   el.innerHTML = `<div class="row wrap" style="justify-content:space-between"><div><h1>${t('nav_real')}</h1><p class="muted" style="margin:0">${t('realIntro')}</p></div><span class="chip mint">${doneN}/${all.length} ${t('completedLower')}</span></div>
     <div class="stack" style="margin-top:18px">${all.map(m => {
       const st = missionState(m); const c = S.p.completed[m.id];
-      return `<a class="card lib-item" href="#/mission/${m.id}" style="flex-direction:row;align-items:center;gap:16px;text-decoration:none;color:inherit;${st === 'locked' ? 'opacity:.6' : ''}">
-        <div class="type-ico" style="${st === 'completed' ? '' : st === 'locked' ? 'background:var(--bg-2);color:var(--text-2)' : ''}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'flag')}</div>
-        <div style="flex:1;min-width:0"><div class="upper">${esc(L(topic(m.topic).title))}</div><b>${esc(L(m.title))}</b><div class="small muted">${esc(L(m.description))}</div>
-        ${c?.note ? `<div class="small" style="margin-top:6px;padding:8px 10px;background:var(--bg-2);border-radius:8px">“${esc(c.note)}” <span class="tiny muted">· ${esc(c.date || '')}</span></div>` : ''}</div>
-        <div style="text-align:right" class="stack"><div class="row" style="gap:4px;justify-content:flex-end">${gainChips(m, { label: false })}</div><div class="gold small" style="font-weight:700">+${xpFor(m)} XP</div><div class="tiny muted">${t('state_' + st)}</div></div></a>`;
+      return `<a class="card lib-item real-card" href="#/mission/${m.id}" style="${st === 'locked' ? 'opacity:.6' : ''}">
+        <div class="row" style="align-items:center;gap:14px;flex:1;min-width:0">
+          <div class="type-ico" style="${st === 'completed' ? '' : st === 'locked' ? 'background:var(--bg-2);color:var(--text-2)' : ''}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'flag')}</div>
+          <div style="flex:1;min-width:0"><div class="upper">${esc(L(topic(m.topic).title))}</div><b style="font-size:16px">${esc(L(m.title))}</b><div class="small muted" style="margin-top:2px">${esc(L(m.description))}</div>
+          ${c?.note ? `<div class="small" style="margin-top:8px;padding:8px 10px;background:var(--bg-2);border-radius:6px">“${esc(c.note)}” <span class="tiny muted">· ${esc(c.date || '')}</span></div>` : ''}</div>
+        </div>
+        <div class="real-rewards">
+          <div class="real-chips">${gainChips(m)}</div>
+          <div class="row" style="gap:10px">${st === 'completed' ? '' : `<span class="gold xp-tag">+${xpFor(m)} XP</span>`}<span class="chip status-flag ${st === 'completed' ? 'mint' : st === 'locked' ? 'lock' : 'gold'}">${t('state_' + st)}</span></div>
+        </div></a>`;
     }).join('')}</div>`;
 }
 
@@ -83,8 +89,8 @@ function achievements(el) {
       ${avatar(S.p.profile.name, 84)}
       <div style="flex:1;min-width:220px"><div class="upper">${t('leadershipRank')}</div><h1 style="margin:2px 0">${esc(rankOf())}</h1><div class="muted small">${t('level')} ${lp.n} · ${S.p.xp} XP${nr ? ` · ${t('nextRankAt', { rank: esc(L(nr.title)), n: nr.level, xp: xpForLevel(nr.level) - S.p.xp })}` : ''}</div>
         <div class="progress" style="margin-top:10px;max-width:420px"><i style="width:${lp.pct}%"></i></div></div>
-      <div class="row" style="gap:26px"><div class="kpi"><b>${js.pct}%</b><span>${t('journeyShort')}</span></div><div class="kpi"><b>${Object.keys(S.p.achievements).length}</b><span>${t('badges')}</span></div><div class="kpi"><b>${js.minutes}</b><span>${t('minLearned')}</span></div></div></div>
-    <h2>${t('ranks')}</h2><div class="row wrap" style="gap:10px;margin-bottom:24px">${settings().levels.ranks.map(r => `<div class="card flat" style="padding:12px 16px;${lp.n >= r.level ? 'border-color:rgba(120,250,174,.4)' : 'opacity:.6'}"><div class="tiny muted">${t('level')} ${r.level}</div><b class="${lp.n >= r.level ? 'mint' : ''}">${esc(L(r.title))}</b></div>`).join('')}</div>
+      <div class="row" style="gap:26px"><div class="kpi"><b>${Object.keys(S.p.achievements).length}</b><span>${t('badges')}</span></div><div class="kpi"><b>${js.minutes}</b><span>${t('minLearned')}</span></div></div></div>
+    <h2>${t('ranks')}</h2><div class="row wrap" style="gap:10px;margin-bottom:24px">${settings().levels.ranks.map(r => `<div class="card flat" style="padding:12px 16px;${lp.n >= r.level ? 'border-color:var(--mint);background:var(--mint-dim)' : 'opacity:.6'}"><div class="tiny muted">${t('level')} ${r.level}</div><b class="${lp.n >= r.level ? 'mint' : ''}">${esc(L(r.title))}</b></div>`).join('')}</div>
     <h2>${t('nav_achievements')}</h2>
     <div class="ach-grid">${ach.map(a => {
       const got = S.p.achievements[a.id]; const v = Math.min(metric(a.metric), a.gte);
@@ -92,7 +98,7 @@ function achievements(el) {
         ${got ? `<div class="tiny gold" style="margin-top:8px">${new Date(got).toLocaleDateString(S.lang)}</div>` : `<div class="progress gold" style="margin-top:10px;height:5px"><i style="width:${100 * v / a.gte}%"></i></div><div class="tiny muted" style="margin-top:4px">${v} / ${a.gte}</div>`}</div>`;
     }).join('')}</div>
     <h2 style="margin-top:26px">${t('topicMastery')}</h2>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${topics().map(tp => { const p = topicProgress(tp); return `<div class="card flat"><div class="row">${icon(tp.icon)}<b class="small" style="flex:1">${esc(L(tp.title))}</b>${p.mastered ? `<span class="chip gold">${t('mastered')}</span>` : ''}</div><div class="progress" style="margin-top:10px"><i style="width:${p.pct}%;background:${tp.accent}"></i></div><div class="tiny muted" style="margin-top:4px">${p.got}/${p.total}</div></div>`; }).join('')}</div>`;
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${topics().map(tp => { const p = topicProgress(tp); return `<div class="card flat"><div class="row">${icon(tp.icon)}<b class="small" style="flex:1">${esc(L(tp.title))}</b>${p.mastered ? `<span class="chip gold">${t('mastered')}</span>` : ''}</div><div class="progress" style="margin-top:10px"><i style="width:${p.pct}%;background:var(--mint)"></i></div><div class="tiny muted" style="margin-top:4px">${p.got}/${p.total}</div></div>`; }).join('')}</div>`;
 }
 
 function leaderboard(el) {
@@ -127,6 +133,7 @@ function settingsPage(el) {
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px">
       <div class="card stack"><h3>${t('profile')}</h3>
         <div class="field"><label for="sn">${t('q_name')}</label><input id="sn" class="input" value="${esc(pr.name)}"></div>
+        <div class="field"><label>${t('appearance')}</label><div class="seg">${['light', 'dark', 'system'].map(k => `<button data-th="${k}" class="${themePref() === k ? 'on' : ''}">${icon(k === 'light' ? 'sun' : k === 'dark' ? 'moon' : 'settings', 'sm')} ${t('theme' + k[0].toUpperCase() + k.slice(1))}</button>`).join('')}</div><div class="tiny muted">${t('appearanceSub')}</div></div>
         <div class="field"><label>${t('language')}</label><div class="seg"><button data-l="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button data-l="cs" class="${S.lang === 'cs' ? 'on' : ''}">Čeština</button></div></div>
         <div class="row wrap"><button class="btn sm" data-act="redo">${icon('refresh', 'sm')} ${t('redoQuestionnaire')}</button>${S.user ? `<button class="btn danger sm" data-act="signout">${icon('logout', 'sm')} ${t('signOut')} (@${esc(S.user.id)})</button>` : ''}</div></div>
       <div class="card stack"><h3>${t('learning')}</h3>
@@ -150,6 +157,7 @@ function settingsPage(el) {
     </div>`;
   $('#sn', el).onchange = e => { pr.name = e.target.value.trim() || pr.name; save(); toast(t('saved')); };
   el.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => changeLang(b.dataset.l); });
+  el.querySelectorAll('[data-th]').forEach(b => { b.onclick = () => setTheme(b.dataset.th); });
   el.querySelectorAll('[data-s]').forEach(x => { x.onchange = () => { st[x.dataset.s] = x.checked; save(); document.body.classList.toggle('reduce-motion', !!st.reduceMotion); toast(t('saved')); }; });
   el.querySelectorAll('[data-vm]').forEach(b => { b.onclick = () => setViewMode(b.dataset.vm); });
   const so = el.querySelector('[data-act="signout"]'); if (so) so.onclick = signOut;
@@ -159,13 +167,16 @@ function settingsPage(el) {
     const m = modal(`<div class="modal-body"><h2>${t('resetProgress')}?</h2><p class="muted">${t('resetConfirm')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('cancel')}</button><button class="btn danger" data-yes>${t('resetProgress')}</button></div>`);
     m.el.querySelector('[data-yes]').onclick = () => { const keepLang = S.p.lang; resetProgress(); S.p.lang = keepLang; save(); m.close(); go('#/'); };
   };
-  const demo = upto => {
-    for (const d of depths().filter(x => x.depth <= upto)) {
-      for (const tp of topicsAt(d.depth)) for (const m of missionsOf(tp.id).filter(x => !x.optional)) if (!done(m.id)) completeMission(m, { score: m.type === 'quiz' ? 1 : undefined });
-      if (d.depth < upto) for (const tp of topicsAt(d.depth)) {
-        const s = simOf(tp);
-        if (s && !S.p.sims[s.id]?.passed) completeSim(s, { passed: true, start: { ...S.p.res }, meters: Object.fromEntries(RES.map(r => [r, S.p.res[r] + 8])), comps: {}, timeline: [], strengths: [], improvements: [], recommended: [], net: 24 });
-      }
+  let preparingDemo = false;
+  const demo = async upto => {
+    if (preparingDemo) return;
+    preparingDemo = true;
+    if (!S.p.demoMode) await syncNow();
+    S.p.demoMode = true;
+    for (const tp of topics().slice(0, upto)) {
+      for (const m of missionsOf(tp.id)) if (!done(m.id)) completeMission(m, { score: m.type === 'quiz' ? 1 : undefined });
+      const s = simOf(tp);
+      if (s && upto > 1 && !S.p.sims[s.id]?.passed) completeSim(s, { passed: true, start: { ...S.p.res }, meters: Object.fromEntries(RES.map(r => [r, S.p.res[r] + 8])), comps: {}, timeline: [], strengths: [], improvements: [], recommended: [], net: 24 });
     }
     for (const id of Object.keys(S.p.completed)) S.p.completed[id].at -= 864e5 * 3;
     S.p.activeDays.push(new Date(Date.now() - 864e5 * 8).toISOString().slice(0, 10));

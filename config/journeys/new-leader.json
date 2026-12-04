@@ -13,7 +13,7 @@
   "topics": [
     {
       "id": "transition",
-      "accent": "#78FAAE",
+      "accent": "#0E7C53",
       "icon": "compass",
       "simulation": "first-week",
       "title": {
@@ -28,7 +28,7 @@
     },
     {
       "id": "team",
-      "accent": "#5EE2C6",
+      "accent": "#0F766E",
       "icon": "users",
       "simulation": "difficult-conversation",
       "title": {
@@ -43,7 +43,7 @@
     },
     {
       "id": "communication",
-      "accent": "#6FD3F0",
+      "accent": "#0A72B5",
       "icon": "chat",
       "simulation": null,
       "title": {
@@ -58,7 +58,7 @@
     },
     {
       "id": "legal",
-      "accent": "#F0B27A",
+      "accent": "#B85C19",
       "icon": "shield",
       "simulation": null,
       "title": {
@@ -73,7 +73,7 @@
     },
     {
       "id": "hr",
-      "accent": "#F5C76B",
+      "accent": "#9E6300",
       "icon": "clipboard",
       "simulation": "vacation-puzzle",
       "title": {
@@ -88,7 +88,7 @@
     },
     {
       "id": "culture",
-      "accent": "#9AD48A",
+      "accent": "#2C7A4B",
       "icon": "heart",
       "simulation": null,
       "title": {
@@ -103,7 +103,7 @@
     },
     {
       "id": "digital",
-      "accent": "#5ED0D0",
+      "accent": "#0D7A8A",
       "icon": "cpu",
       "simulation": null,
       "title": {
@@ -118,7 +118,7 @@
     },
     {
       "id": "development",
-      "accent": "#7FE0A8",
+      "accent": "#16794C",
       "icon": "sprout",
       "simulation": null,
       "title": {
@@ -133,7 +133,7 @@
     },
     {
       "id": "finance",
-      "accent": "#C9A7FF",
+      "accent": "#6C42B8",
       "icon": "coins",
       "simulation": null,
       "title": {
@@ -148,7 +148,7 @@
     },
     {
       "id": "strategy",
-      "accent": "#8FB8FF",
+      "accent": "#2860C2",
       "icon": "target",
       "simulation": null,
       "title": {

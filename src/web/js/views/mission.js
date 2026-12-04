@@ -1,5 +1,5 @@
 import { S, L, mission, topic, missionsOf, missionState, lesson, resource, xpFor, minutesOf, done, completeMission, save,
-  lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, cap, depthOf, canRetake, retakeGains } from '../state.js';
+  lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, resText, cap, depthOf, canRetake, retakeGains } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
 import { esc, md, $, $$, rewardOverlay, toast, mentorAvatar, gainChips, resBar, reasonText } from '../ui.js';
@@ -139,7 +139,7 @@ function videoPlayer(les, ctx) {
       const cover = si === 0;
       stage.innerHTML = `<div class="slide ${cover ? 'cover' : ''}"><div class="s-kicker">${esc(cover ? t('lesson') : `${si} / ${les.slides.length - 1}`)}</div><div class="s-title">${esc(cover ? les.title : s.title)}</div>
         ${cover ? `<div class="muted" style="font-size:clamp(12px,1.6vw,17px)">${esc(les.targetGroup || '')}</div>` : `<ul>${s.blocks.filter(b => !isHeading(b)).slice(0, 8).map(b => `<li>${md(b.text.length > 140 ? b.text.slice(0, 137) + '…' : b.text).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul>`}
-        <svg class="s-art" viewBox="0 0 200 200"><polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="#78FAAE" stroke-opacity=".35" stroke-width="2"/><polygon points="100,45 148,72 148,128 100,155 52,128 52,72" fill="none" stroke="#78FAAE" stroke-opacity=".2" stroke-width="2"/></svg></div>
+        <svg class="s-art" viewBox="0 0 200 200"><rect x="26" y="26" width="148" height="148" rx="16" fill="none" stroke="#78FAAE" stroke-opacity=".35" stroke-width="2"/><rect x="56" y="56" width="88" height="88" rx="10" fill="none" stroke="#78FAAE" stroke-opacity=".22" stroke-width="2"/></svg></div>
         <div class="captions" id="cap"></div>`;
       shownSlide = si;
     };
@@ -354,10 +354,11 @@ export function render(el, { parts }) {
     <div class="mission">
       <div>
         <div class="mission-head"><div class="type-ico">${icon(TYPE_ICON[m.type], 'lg')}</div>
-          <div style="flex:1;min-width:0"><div class="upper" style="color:${tp.accent}">${esc(L(tp.title))} · ${t('mission')} ${idx + 1}/${list.length}</div>
+          <div style="flex:1;min-width:0"><div class="upper" style="color:var(--mint)">${esc(L(tp.title))} · ${t('mission')} ${idx + 1}/${list.length}</div>
             <h1 style="margin:4px 0 6px">${esc(L(m.title))}${missingLang(m.title) ? '<span class="lang-flag">EN</span>' : ''}</h1>
             <p class="muted" style="margin:0">${esc(L(m.description))}</p>
-            <div class="row wrap" style="gap:8px;margin-top:12px"><span class="chip mint">${icon(TYPE_ICON[m.type], 'sm')} ${t('type_' + m.type)}</span><span class="chip">${icon('layers', 'sm')} ${difficulty(m.topic)}</span><span class="chip" title="${t('quickHint')}">${icon('clock', 'sm')} ${minutesOf(m)} min${already || m.type === 'real' ? '' : ` · ⚡ ${t('quickChip')}`}</span><span class="chip gold">${icon('bolt', 'sm')} +${xpFor(m)} XP</span>${already ? '' : gainChips(m)}${m.optional ? `<span class="chip">${t('sideMission')}</span>` : ''}${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}${already ? `<span class="chip mint">${icon('check', 'sm')} ${t('state_completed')}</span>` : ''}${retake ? `<span class="chip">${icon('refresh', 'sm')} ${t('retakeChip')}</span>` : ''}</div>
+            <div class="row wrap" style="gap:8px;margin-top:12px"><span class="chip mint">${icon(TYPE_ICON[m.type], 'sm')} ${t('type_' + m.type)}</span><span class="chip">${icon('layers', 'sm')} ${difficulty(m.topic)}</span><span class="chip">${icon('clock', 'sm')} ${minutesOf(m)} min</span>${already ? '' : `<span class="chip gold xp-tag">${icon('bolt', 'sm')} +${xpFor(m)} XP</span>`}${m.optional ? `<span class="chip">${t('sideMission')}</span>` : ''}${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}${already ? `<span class="chip status-flag mint">${icon('check', 'sm')} ${t('state_completed')}</span>` : `<span class="chip status-flag gold">${icon('spark', 'sm')} ${t('state_' + st)}</span>`}${retake ? `<span class="chip status-flag">${icon('refresh', 'sm')} ${t('retakeChip')}</span>` : ''}</div>
+            <div class="res-gain-box" style="margin-top:10px"><span class="upper">${already ? t('retakeGain') : t('resourceRewards')}:</span>${already ? RES.filter(r => retakeGains(m)[r]).map(r => `<span class="res-chip ${r} lg">${icon(RES_ICON[r])}<b class="res-num">+${retakeGains(m)[r]}</b><span class="res-lbl">${t('m_' + r)}</span></span>`).join('') : gainChips(m, { lg: true })}</div>
           </div></div>
         <div class="row small muted" style="justify-content:space-between"><span>${t('missionProgress')}</span><span id="pct">0%</span></div>
         <div class="progress" style="margin:6px 0 20px"><i id="pbar" style="width:0"></i></div>
@@ -370,8 +371,8 @@ export function render(el, { parts }) {
       </div>
       <aside class="side-card stack">
         <div class="card"><h3>${t('learningObjectives')}</h3>${(m.objectives || []).map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}</div>
-        <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${retake ? t('retakeGain') : already ? t('youGained') : t('youGain')}</h3><b class="gold">${retake ? '' : `+${xpFor(m)} XP`}</b></div>
-          ${RES.map(r => { const g = retake ? (retakeGains(m)[r] || 0) : already ? (S.p.completed[m.id].res?.[r] || 0) : (gainsFor(m)[r] || 0); return `<div style="margin-top:12px"><div class="row small" style="justify-content:space-between"><span style="color:${resColor(r)}">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</span><span><b>${S.p.res[r]}%</b>${g ? ` <span style="color:${resColor(r)};font-weight:800">+${g}</span>` : ''}</span></div><div style="margin-top:6px">${resBar(r, S.p.res[r], { showCap: true, capLabel: false })}</div></div>`; }).join('')}
+        <div class="card" style="border-color:var(--emerald);border-top-width:3px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${retake ? t('retakeGain') : already ? t('youGained') : t('resourceRewards')}</h3><b class="gold xp-tag">${retake ? '' : `+${xpFor(m)} XP`}</b></div>
+          ${RES.map(r => { const g = retake ? (retakeGains(m)[r] || 0) : already ? (S.p.completed[m.id].res?.[r] || 0) : (gainsFor(m)[r] || 0); return `<div style="margin-top:12px"><div class="row small" style="justify-content:space-between"><span style="color:${resText(r)};font-weight:700">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</span><span><b>${S.p.res[r]}</b>${g ? ` <span class="res-chip ${r}" style="padding:1px 7px;margin-left:4px">+${g}</span>` : ''}</span></div><div style="margin-top:6px">${resBar(r, S.p.res[r])}</div></div>`; }).join('')}
           <p class="tiny muted" style="margin:12px 0 0">${t('depthGainNote', { d: depthOf(tp), cap: cap() })}</p></div>
         ${m.real?.resources || m.source ? `<div class="card"><h3>${t('resources')}</h3>${resourcesHtml(m.real?.resources)}${les ? `<div class="tiny muted" style="margin-top:8px">${icon('file', 'sm')} ${t('sourceFiles')}: ${esc(Object.values(les.files).join(', '))}</div>` : ''}</div>` : ''}
         <div class="card flat"><div class="row small">${icon('user', 'sm')}<span>${t('needHelp')} <a href="#/library?kind=contact">${t('contacts')}</a> · <a href="#/mentor">${t('nav_mentor')}</a></span></div></div>
@@ -391,9 +392,8 @@ export function render(el, { parts }) {
   btn.onclick = () => {
     if (btn.disabled) return;
     v.destroy?.();
-    const r = completeMission(m, { ...(v.extra?.() || {}), elapsedSec: Math.round((Date.now() - started) / 1000), retake });
+    const r = completeMission(m, { ...(v.extra?.() || {}), elapsedSec: Math.round((Date.now() - started) / 1000), retake: already });
     autoCompleteFor(m.id);
-    if (already && !r.retake) { toast(t('saved')); return; }
     const nxt = r.next;
     rewardOverlay(r, {
       title: r.retake ? t('refresherDone') : undefined,

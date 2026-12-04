@@ -1,98 +1,160 @@
-import { S, L, sim, topic, simState, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, topics, topicUnlocked, RES, RES_ICON, resColor, simRequirements, depthOf } from '../state.js';
+import { S, L, sim, topic, simState, lockReasons, mandatory, done, save, completeSim, settings, mission, resource, topics, topicUnlocked, RES, RES_ICON, resColor, resText, simRequirements, depthOf, cap } from '../state.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
+import { playerFigure } from '../character.js';
+import { personSvg, npcLook } from '../pixel-people.js';
+import { sprite, place, badge, shade, mix } from '../pixel.js';
+import { compose } from '../pixel-scene.js';
+import { paintFloor } from '../pixel-office.js';
 import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle } from '../ui.js';
 import { go } from '../app.js';
 
-// ---------------------------------------------------------------- isometric office scene
-export const iso = (x, y) => [500 + (x - y) * 40, 92 + (x + y) * 20];
+// ---------------------------------------------------------------- pixel-art floor plan of the workplace
+// Grid units (0…12 × 0…12) keep the scene logic simple; iso() maps them to SVG units on a 3/4 top-down map.
+// One map pixel = SK SVG units – the same as the people (figure pixels ×1.3), so everything shares one grid.
+export const SK = 2.6;
+export const iso = (x, y) => [20 + x * 80, 66 + y * 44];
+const PX = (x, y) => [(20 + x * 80 - 20) / SK, (66 + y * 44 + 10) / SK]; // grid → map pixels
+const U = (X, Y) => [X * SK / 80, (Y * SK - 76) / 44];                   // map pixels → grid
 const ZONES = {
   office: [0, 0, 3.8, 3.8], meeting: [8.2, 0, 12, 3.8], team: [4, 4, 8, 8], production: [0, 8.2, 3.8, 12], hr: [8.2, 8.2, 12, 12],
 };
+const P = list => list.map(([X, Y]) => U(X, Y));
 const SPOTS = {
-  office: { you: [2.3, 2.7], cast: [[3.3, 1.7], [3.3, 3.2], [1.2, 3.3], [2.6, 0.6], [0.9, 0.8], [3.6, 2.4]] },
-  meeting: { you: [9.0, 3.3], cast: [[10.9, 3.3], [11.5, 1.5], [9.4, 0.6], [11.6, 0.5], [8.6, 1.9], [11.6, 3.4]] },
-  team: { you: [5.2, 7.7], cast: [[6.9, 6.0], [5.0, 5.9], [7.7, 4.9], [6.2, 4.4], [7.6, 7.4], [4.3, 7.4]] },
-  production: { you: [3.4, 10.4], cast: [[2.0, 11.6], [3.6, 8.9], [0.8, 11.7], [2.9, 11.8], [3.7, 11.8], [1.2, 9.9]] },
-  hr: { you: [9.2, 10.9], cast: [[10.8, 9.8], [11.3, 11.1], [9.2, 8.6], [10.0, 11.7], [11.6, 9.9], [8.6, 9.8]] },
+  office: { you: U(50, 84), cast: P([[84, 62], [104, 86], [22, 86], [70, 44], [112, 58], [76, 90]]) },
+  meeting: { you: U(266, 86), cast: P([[356, 70], [342, 46], [282, 46], [338, 92], [306, 94], [312, 46]]) },
+  team: { you: U(186, 163), cast: P([[186, 126], [240, 132], [130, 132], [156, 163], [216, 163], [240, 106]]) },
+  production: { you: U(56, 214), cast: P([[24, 206], [98, 210], [76, 230], [14, 230], [40, 232], [112, 226]]) },
+  hr: { you: U(272, 216), cast: P([[330, 206], [352, 214], [262, 194], [300, 228], [334, 230], [286, 202]]) },
 };
-const ZONE_RUG = { office: '#8FCFB0', meeting: '#9EC6E8', team: '#A7DDB8', production: '#B9B4A6', hr: '#E8B9A6' };
-const OBJECTS = { tracker: [1.85, 1.55], policy: [0.45, 3.0], calendar: [5.1, 4.6] };
+const OBJECTS = { 'office:tracker': U(40, 50), 'office:policy': U(104, 50), 'team:calendar': U(146, 104), 'team:policy': U(236, 116) };
 
 export function poly(pts) { return pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); }
-export function box(x, y, w, d, h, top = '#2a3d38', left = '#1d2c28', right = '#16231f') {
-  const a = iso(x, y), b = iso(x + w, y), c = iso(x + w, y + d), e = iso(x, y + d);
-  const up = p => [p[0], p[1] - h];
-  return `<polygon points="${poly([e, c, up(c), up(e)])}" fill="${left}"/><polygon points="${poly([b, c, up(c), up(b)])}" fill="${right}"/><polygon points="${poly([up(a), up(b), up(c), up(e)])}" fill="${top}"/>`;
-}
 function zoneLabel(id) { return t('zone_' + id); }
 
+const MAP_W = 370, MAP_H = 240;
+const ZONE_FLOOR = {
+  office: { style: 'plank', palette: ['#CDA97E', '#B88F63', '#BFA078', '#E6C795'] },
+  meeting: { style: 'parquet', palette: ['#9FB3B8', '#86989D', '#B4C6CA', '#8FA3A8'] },
+  team: { style: 'terrazzo', palette: ['#CFE3D6', '#B2C9BA', '#9BB8A8', '#E6CBA8'] },
+  production: { style: 'terrazzo', palette: ['#B7B9B2', '#9C9E97', '#8B8D86', '#C9B98F'] },
+  hr: { style: 'plank', palette: ['#E3C9A8', '#C9AC88', '#D6BA97', '#F0DABA'] },
+};
+function mapBackground() {
+  return sprite('sim-map', MAP_W, MAP_H, p => {
+    // building: back wall with windows, corridor floor
+    p.rect(0, 0, MAP_W, 30, '#EFE6D2'); p.rect(0, 0, MAP_W, 3, '#1F7A5A'); p.rect(0, 26, MAP_W, 4, '#2C9A73'); p.hl(0, 26, MAP_W, '#4DB38A');
+    p.rect(0, 30, MAP_W, MAP_H - 30, '#DCDDD6');
+    for (let y = 30; y < MAP_H; y += 12) p.hl(0, y, MAP_W, '#CDCEC6');
+    for (let x = 0; x < MAP_W; x += 12) p.vl(x, 30, MAP_H - 30, '#CDCEC6');
+    // zones: floor, partition wall face on top (glass), side and bottom edges
+    for (const [id, [x0, y0, x1, y1]] of Object.entries(ZONES)) {
+      const [X0, Y0] = PX(x0, y0).map(Math.round), [X1, Y1] = PX(x1, y1).map(Math.round);
+      paintFloor(p, X0, Y0, X1 - X0, Y1 - Y0, ZONE_FLOOR[id]);
+      if (y0 > 0) { // glass partition seen from the front
+        const top = Y0 - 12;
+        p.rect(X0, top, X1 - X0, 12, '#5C7D74'); p.rect(X0 + 1, top + 2, X1 - X0 - 2, 7, '#BFE3E6');
+        for (let x = X0 + 1; x < X1 - 1; x += 9) p.vl(x, top + 2, 7, '#5C7D74');
+        p.line(X0 + 4, top + 7, X0 + 8, top + 3, '#FFFFFF'); p.hl(X0, top, X1 - X0, '#7FA197');
+      }
+      p.rect(X0 - 2, Y0 - (y0 > 0 ? 12 : 0), 2, Y1 - Y0 + (y0 > 0 ? 12 : 0), '#4E6D64'); p.rect(X1, Y0 - (y0 > 0 ? 12 : 0), 2, Y1 - Y0 + (y0 > 0 ? 12 : 0), '#3F5A52');
+      const door = Math.round((X0 + X1) / 2);
+      p.rect(X0 - 2, Y1, door - 12 - X0 + 2, 3, '#3F5A52'); p.rect(door + 12, Y1, X1 + 2 - door - 12, 3, '#3F5A52');
+    }
+    // safety marking in production
+    const [pa, pb] = [PX(0.2, 9.9), PX(3.6, 9.9)];
+    for (let x = Math.round(pa[0]); x < pb[0]; x++) p.rect(x, Math.round(pa[1]), 1, 2, Math.floor(x / 4) % 2 ? '#F4D23C' : '#2B2630');
+  }, { ox: 0, oy: 0, pad: 0 });
+}
+// Compact furniture for the floor plan (people are as tall here as in the office, rooms are smaller).
+const OLC = '#2B2630';
+const mini = (key, w, h, paint, ox = Math.floor(w / 2), oy = h) => sprite('sim-' + key, w, h, p => { paint(p); p.outline(OLC); }, { ox, oy });
+const miniDesk = (w, top = '#F6E7CF', face = '#D9C3A0', leg = '#C4A97F') => mini(`desk:${w}:${top}`, w, 15, p => {
+  p.block(0, 0, w, 4, top); p.block(0, 4, w, 3, face); p.block(2, 7, 3, 8, leg); p.block(w - 5, 7, 3, 8, leg); p.rect(6, 7, w - 12, 3, shade(face, -.2));
+});
+const miniMonitor = (screen = '#7DDC9E') => mini('mon:' + screen, 14, 12, p => {
+  p.rect(0, 0, 14, 9, '#304941'); p.rect(1, 1, 12, 6, screen); p.hl(2, 2, 5, '#EDF2DD'); p.hl(2, 4, 8, shade(screen, -.3)); p.rect(6, 9, 2, 2, '#869D94'); p.hl(4, 11, 6, '#869D94');
+});
+const miniChair = (c, back) => mini(`chair:${c}:${back}`, 10, 14, p => {
+  if (back) { p.block(1, 7, 8, 3, shade(c, -.1)); p.vl(2, 10, 4, shade(c, -.4)); p.vl(7, 10, 4, shade(c, -.4)); p.block(1, 0, 8, 8, c); }
+  else { p.block(1, 0, 8, 7, shade(c, -.2)); p.block(0, 6, 10, 3, c); p.vl(1, 9, 5, shade(c, -.4)); p.vl(8, 9, 5, shade(c, -.4)); }
+});
+const miniTable = (w, top = '#F6F0E1', leg = '#C4B89C') => mini(`table:${w}:${top}`, w, 13, p => { p.block(0, 0, w, 5, top); p.block(0, 5, w, 2, shade(top, -.18)); p.block(2, 7, 3, 6, leg); p.block(w - 5, 7, 3, 6, leg); });
+const miniPlant = (leaf = '#3C8B66') => mini('plant:' + leaf, 12, 18, p => {
+  p.rect(3, 12, 6, 6, '#D18662'); p.hl(2, 12, 8, '#E39D7A'); p.vl(8, 13, 5, '#9B5948');
+  p.ellipse(6, 7, 5, 5, leaf); p.ellipse(3, 9, 2.5, 2.5, shade(leaf, .2)); p.ellipse(9, 5, 2.5, 2.5, shade(leaf, .25)); p.set(5, 3, shade(leaf, .35));
+});
+const miniSofa = (c = '#9D8779', cushion = '#71988A') => mini('sofa:' + c, 32, 15, p => {
+  p.block(2, 0, 28, 7, c); p.rect(5, 2, 10, 4, cushion); p.rect(17, 2, 10, 4, cushion); p.block(2, 7, 28, 4, shade(c, .12));
+  p.block(0, 3, 3, 9, c); p.block(29, 3, 3, 9, c); p.rect(3, 11, 2, 3, '#4A3A30'); p.rect(27, 11, 2, 3, '#4A3A30');
+});
+const miniCabinet = () => mini('cabinet', 12, 20, p => { p.block(0, 0, 12, 20, '#9AA8A4'); for (const y of [2, 8, 14]) { p.frame(1, y, 10, 5, '#7A8884'); p.hl(4, y + 2, 4, '#E7E9EE'); } });
+const miniShelf = () => mini('shelf', 18, 24, p => {
+  p.block(0, 0, 18, 24, '#855937'); p.rect(2, 2, 14, 20, '#5E3F28'); p.hl(2, 9, 14, '#A8764D'); p.hl(2, 16, 14, '#A8764D');
+  [['#E7A995', 3], ['#96BDD0', 5], ['#78FAAE', 7], ['#E3C47B', 10], ['#B6A2D8', 12]].forEach(([c, x], i) => { p.rect(x, 3, 2, 6, c); p.rect(x + (i % 2), 10, 2, 6, c); p.rect(x, 17, 2, 5, c); });
+});
+const miniCooler = () => mini('cooler', 10, 22, p => { p.ellipse(5, 4, 4, 4, '#9FD8FF'); p.hl(3, 2, 2, '#FFFFFF'); p.block(1, 8, 8, 14, '#E8EEF0'); p.set(3, 11, '#4DA3E8'); p.set(6, 11, '#E5484D'); });
+const miniCalendar = () => mini('cal', 10, 10, p => { p.rect(0, 0, 10, 10, '#FFFFFF'); p.rect(0, 0, 10, 3, '#E5484D'); p.hl(2, 5, 6, '#B7C3BF'); p.hl(2, 7, 4, '#B7C3BF'); }, 5, 0);
+const miniWindow = w => mini('win:' + w, w, 16, p => { p.rect(0, 0, w, 16, '#2C7A5E'); for (let y = 1; y < 15; y++) p.hl(1, y, w - 2, mix('#9FD8FF', '#E6F7FF', y / 15)); p.rect(1, 11, w - 2, 4, '#5DBB8A'); p.vl(w >> 1, 1, 14, '#2C7A5E'); p.line(3, 5, 6, 2, '#FFFFFF'); }, 0, 0);
+const miniTv = () => mini('tv', 34, 18, p => { p.block(0, 0, 34, 17, '#2D3B4F'); p.rect(2, 2, 30, 12, '#B9DDDB'); p.line(4, 11, 12, 6, '#51889A'); p.line(12, 6, 18, 9, '#51889A'); p.line(18, 9, 29, 4, '#51889A'); p.rect(4, 3, 8, 2, '#0E3A2F'); }, 17, 0);
+function carSprite() {
+  return mini('car', 40, 17, p => {
+    p.rect(10, 1, 18, 7, '#E9EEF0'); p.rect(12, 2, 6, 5, '#9FD8FF'); p.rect(20, 2, 6, 5, '#9FD8FF');
+    p.rect(2, 7, 36, 6, '#0E3A2F'); p.hl(2, 7, 36, '#2C7A5E'); p.rect(34, 9, 3, 2, '#F5C76B'); p.rect(3, 9, 2, 2, '#E5484D'); p.hl(14, 10, 12, '#78FAAE');
+    p.ellipse(10, 14, 3, 3, '#22252A'); p.ellipse(30, 14, 3, 3, '#22252A'); p.set(10, 14, '#9AA3A8'); p.set(30, 14, '#9AA3A8');
+  });
+}
+function conveyorSprite(w) {
+  return mini('conveyor:' + w, w, 12, p => { p.block(0, 1, w, 5, '#4A5753'); for (let x = 2; x < w; x += 5) p.vl(x, 2, 3, '#2F3936'); for (const x of [3, w / 2, w - 6]) p.rect(x, 6, 3, 6, '#333F3B'); }, 0, 12);
+}
+function robotSprite() {
+  return mini('robot', 18, 26, p => {
+    p.block(3, 21, 12, 5, '#F2A03D'); p.rect(7, 12, 4, 9, '#F2A03D'); p.line(9, 12, 14, 5, '#F2A03D'); p.line(10, 12, 15, 5, '#D9862A');
+    p.rect(13, 2, 4, 4, '#4A5753'); p.rect(14, 6, 1, 2, '#4A5753'); p.rect(16, 6, 1, 2, '#4A5753'); p.ellipse(9, 12, 2.5, 2.5, '#D9862A');
+  });
+}
+
 function sceneStatic() {
-  const floor = [iso(0, 0), iso(12, 0), iso(12, 12), iso(0, 12)];
-  let grid = '';
-  for (let i = 1; i < 12; i++) { const [a, b] = [iso(i, 0), iso(i, 12)], [c, d] = [iso(0, i), iso(12, i)]; grid += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}"/>`; }
-  const wallL = [iso(0, 12), iso(0, 0), [iso(0, 0)[0], iso(0, 0)[1] - 70], [iso(0, 12)[0], iso(0, 12)[1] - 70]];
-  const wallR = [iso(0, 0), iso(12, 0), [iso(12, 0)[0], iso(12, 0)[1] - 70], [iso(0, 0)[0], iso(0, 0)[1] - 70]];
-  const windows = [1.2, 4.6, 9, 10.6].map(k => { const a = iso(k, 0), b = iso(k + 1, 0); return `<polygon points="${poly([[a[0], a[1] - 58], [b[0], b[1] - 58], [b[0], b[1] - 22], [a[0], a[1] - 22]])}" fill="#BFE8FF" stroke="#2C9A73" stroke-width="2"/>`; }).join('');
+  const at = (s, X, Y, z) => ({ s, x: X, y: Y, z });
+  const team = '#CFE3D6';
+  const items = [
+    ...[66, 160, 206, 300].map(x => at(miniWindow(30), x, 5, -5)),
+    // manager office: executive desk, shelf, cabinet (policies), plant
+    at(miniShelf(), 14, 50), at(miniDesk(36, '#82553E', '#624131', '#4A312A'), 40, 52), { ...at(miniMonitor(), 40, 41), z: 52.2 },
+    at(miniChair('#BC704A', true), 40, 63), at(miniCabinet(), 104, 48), at(miniPlant('#366A56'), 10, 92),
+    // meeting room: screen, table, chairs
+    at(miniTv(), 310, 6, -4),
+    ...[296, 324].map(x => at(miniChair('#7C999B', false), x, 58)),
+    at(miniTable(48), 310, 72),
+    ...[296, 324].map(x => at(miniChair('#7C999B', true), x, 84)),
+    at(miniPlant(), 362, 46),
+    // team space: four desks with monitors and chairs
+    ...[[154, 114], [214, 114], [154, 146], [214, 146]].flatMap(([x, y]) => [at(miniDesk(30), x, y), { ...at(miniMonitor(), x, y - 11), z: y + .2 }, at(miniChair('#5897A0', true), x, y + 10)]),
+    at(miniCalendar(), 146, 87, -3), at(miniPlant('#23674F'), 128, 104),
+    // production line
+    at(conveyorSprite(84), 6, 190), at(carSprite(), 46, 184), at(robotSprite(), 102, 192),
+    // HR: desk, cabinet, sofa, plant
+    at(miniDesk(34), 300, 190), { ...at(miniMonitor('#B9DDDB'), 300, 179), z: 190.2 }, at(miniChair('#7A5BA6', true), 300, 200),
+    at(miniCabinet(), 352, 188), at(miniPlant(), 362, 232), at(miniSofa(), 266, 234),
+    // corridor
+    at(miniPlant(), 120, 40), at(miniPlant(), 248, 40), at(miniCooler(), 240, 186), at(miniPlant('#366A56'), 122, 232),
+  ];
   const zones = Object.entries(ZONES).map(([id, [x0, y0, x1, y1]]) => {
     const pts = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
-        return `<g class="zone" data-zone="${id}"><polygon class="zone-floor" points="${poly(pts)}" fill="${ZONE_RUG[id]}" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-dasharray="1 0"/></g>`;
+    return `<g class="zone" data-zone="${id}"><polygon class="zone-floor" points="${poly(pts)}"/></g>`;
   }).join('');
-  const LABEL_POS = { office: [500, 70, 'middle'], meeting: [968, 362, 'end'], production: [32, 362, 'start'], hr: [500, 600, 'middle'], team: [338, 336, 'middle'] };
-  const labels = Object.entries(LABEL_POS).map(([id, [lx, ly, anchor]]) => `<g class="zone" data-zone="${id}"><text class="zone-label" x="${lx}" y="${ly}" text-anchor="${anchor}" paint-order="stroke" stroke="#0A2C23" stroke-width="5">${esc(zoneLabel(id))}</text></g>`).join('');
-  const mon = iso(1.85, 1.55);
-  const furniture = [
-    // office
-    box(1.1, 1.1, 1.6, 0.8, 16, '#F6F0E1', '#D9CFB8', '#C4B89C'),
-    `<g><rect x="${mon[0] - 16}" y="${mon[1] - 46}" width="32" height="22" rx="2" fill="#0A2C23" stroke="#78FAAE" stroke-width="1.2"/><rect x="${mon[0] - 11}" y="${mon[1] - 41}" width="8" height="3" fill="#EF6464"/><rect x="${mon[0] - 1}" y="${mon[1] - 41}" width="10" height="3" fill="#EF6464"/><rect x="${mon[0] - 11}" y="${mon[1] - 35}" width="18" height="3" fill="#78FAAE"/><rect x="${mon[0] - 2}" y="${mon[1] - 24}" width="4" height="6" fill="#2E5A4B"/></g>`,
-    box(0.15, 2.4, 0.5, 1.2, 46, '#4a3a2a', '#3a2c1f', '#2c2118'),
-    box(3.0, 0.3, 0.5, 0.5, 22, '#2f6b4f', '#24523d', '#1b3f2f'),
-    // meeting
-    box(9.2, 1.2, 2.0, 1.2, 12, '#F6F0E1', '#D9CFB8', '#C4B89C'),
-    ...[[9.0, 0.8], [10.2, 0.8], [9.0, 2.6], [10.2, 2.6]].map(([a, b]) => box(a, b, 0.4, 0.35, 8, '#2C9A73', '#1F7A5A', '#1C6B51')),
-    // team desks
-    ...[[4.5, 4.7], [6.3, 4.7], [4.5, 6.3], [6.3, 6.3]].map(([a, b]) => box(a, b, 1.2, 0.7, 14, '#F6F0E1', '#D9CFB8', '#C4B89C') + (() => { const p = iso(a + 0.6, b + 0.2); return `<rect x="${p[0] - 10}" y="${p[1] - 32}" width="20" height="13" rx="2" fill="#0A2C23" stroke="#5EE2C6" stroke-width="1"/>`; })()),
-    box(7.3, 4.3, 0.5, 0.5, 18, '#7a5a3a', '#5a4229', '#46331f'),
-    // production
-    box(0.4, 8.6, 2.6, 0.9, 30, '#4a5753', '#333f3b', '#28322f'),
-    box(0.4, 10.4, 1.4, 1.2, 38, '#5b6763', '#3d4845', '#2f3836'),
-    `<g>${(() => { const a = iso(0.4, 9.6), b = iso(3.6, 9.6); return `<line x1="${a[0]}" y1="${a[1] - 10}" x2="${b[0]}" y2="${b[1] - 10}" stroke="#F5C76B" stroke-width="4" stroke-dasharray="8 6"/>`; })()}</g>`,
-    // plants
-    ...[[3.6, 0.2], [11.6, 3.5], [0.2, 7.6], [11.6, 11.6], [7.8, 7.8], [3.9, 4.1]].map(([a, b]) => { const p = iso(a, b); return `<g transform="translate(${p[0]} ${p[1]})"><path d="M-8 0h16l-3 -14h-10z" fill="#D9825B"/><circle cy="-22" r="12" fill="#2C9A73"/><circle cx="-7" cy="-17" r="8" fill="#4DC495"/><circle cx="7" cy="-28" r="7" fill="#78FAAE"/></g>`; }),
-    // hr
-    box(9.2, 9.0, 1.4, 0.8, 14, '#F6F0E1', '#D9CFB8', '#C4B89C'),
-    box(11.2, 8.5, 0.6, 1.2, 34, '#4a3a2a', '#3a2c1f', '#2c2118'),
-  ].join('');
-  return `<polygon points="${poly(wallL)}" fill="#E9E2D0"/><polygon points="${poly(wallR)}" fill="#F6F0E1"/><path d="M${iso(0, 12)[0]} ${iso(0, 12)[1] - 8} L${iso(0, 0)[0]} ${iso(0, 0)[1] - 8} L${iso(12, 0)[0]} ${iso(12, 0)[1] - 8}" stroke="#2C9A73" stroke-width="8" fill="none"/>${windows}
-    <polygon points="${poly(floor)}" fill="#C9A77E"/><polygon points="${poly(floor)}" fill="url(#wood)"/>
-    <defs><pattern id="wood" width="40" height="20" patternUnits="userSpaceOnUse" patternTransform="skewX(-63)"><rect width="40" height="20" fill="#C9A77E"/><path d="M0 19.5h40" stroke="#B48F65" stroke-width="1"/><path d="M20 0v20" stroke="#B48F65" stroke-width=".6"/></pattern></defs>
-    <g stroke="rgba(120,80,40,.10)" stroke-width="1">${grid}</g>${zones}${furniture}${labels}`;
+  const labels = Object.entries(ZONES).map(([id, [x0, , x1, y1]]) => {
+    const [lx, ly] = iso((x0 + x1) / 2, y1 + .3); const txt = zoneLabel(id); const w = txt.length * 8.2 + 20;
+    return `<g class="zone" data-zone="${id}"><g class="zone-tag" transform="translate(${lx} ${ly})"><rect x="${-w / 2}" y="-12" width="${w}" height="22" rx="3" fill="rgba(14,58,47,.9)"/><text class="zone-label" y="4" text-anchor="middle">${esc(txt)}</text></g></g>`;
+  }).join('');
+  return `<g transform="translate(20 -10)">${place(mapBackground(), 0, 0, SK)}${compose(items, SK)}</g>${zones}${labels}`;
 }
 
 const MOOD_EMOJI = { happy: '😊', neutral: '😐', worried: '😟', sad: '😢', angry: '😠', surprised: '😮' };
-function face(mood, hair) {
-  const brow = hair || '#3B2A20';
-  const eyes = (r = 1.3) => `<circle cx="-3.6" cy="-54" r="${r}" fill="#2a1f18"/><circle cx="3.6" cy="-54" r="${r}" fill="#2a1f18"/>`;
-  const cheeks = (o = .5) => `<circle cx="-6.5" cy="-51" r="1.8" fill="#FF9A85" opacity="${o}"/><circle cx="6.5" cy="-51" r="1.8" fill="#FF9A85" opacity="${o}"/>`;
-  const mouth = (d, fill = 'none') => `<path d="${d}" stroke="#7a3b2e" stroke-width="1.3" fill="${fill}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const brows = (l, r) => `<path d="${l} ${r}" stroke="${brow}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
-  switch (mood) {
-    case 'happy': return `<path d="M-5.3 -53.4 Q-3.6 -56.6 -1.9 -53.4 M1.9 -53.4 Q3.6 -56.6 5.3 -53.4" stroke="#2a1f18" stroke-width="1.5" fill="none" stroke-linecap="round"/>${mouth('M-4.3 -50.6 Q0 -44.6 4.3 -50.6 Z', '#7a3b2e')}${cheeks(.9)}`;
-    case 'neutral': return eyes() + mouth('M-2.8 -49.4 L2.8 -49.4') + cheeks(.3);
-    case 'worried': return eyes() + brows('M-6.2 -57.4 L-2.2 -59.6', 'M2.2 -59.6 L6.2 -57.4') + mouth('M-3.6 -48.8 Q-1.8 -50.6 0 -48.8 Q1.8 -47 3.6 -48.8') + cheeks(.25);
-    case 'sad': return eyes(1.2) + brows('M-6.2 -57.2 L-2.2 -59.6', 'M2.2 -59.6 L6.2 -57.2') + mouth('M-3.6 -47.6 Q0 -51.2 3.6 -47.6') + '<path d="M-4.6 -52.4 q1.3 2.6 0 3.4 q-1.3 -.8 0 -3.4" fill="#7FD3FF"/>';
-    case 'angry': return '<circle cx="0" cy="-55" r="10.5" fill="#E5484D" opacity=".22"/>' + eyes(1.4) + brows('M-6.4 -59.8 L-1.8 -57.4', 'M1.8 -57.4 L6.4 -59.8') + mouth('M-3.6 -48 Q0 -50.8 3.6 -48');
-    case 'surprised': return eyes(1.9) + brows('M-6 -59.4 Q-3.8 -61.6 -1.8 -60', 'M1.8 -60 Q3.8 -61.6 6 -59.4') + '<ellipse cx="0" cy="-48.6" rx="1.8" ry="2.4" fill="#7a3b2e"/>' + cheeks(.4);
-    default: return eyes() + mouth('M-3.4 -50 Q0 -47.2 3.4 -50') + cheeks(.5);
-  }
-}
+/** A colleague (or the player) as a pixel figure, feet at (0,0) – each colleague has their own look. */
 export function figure(c, you = false, mood = 'default') {
-  const shirt = you ? '#78FAAE' : c.shirt, skin = c.skin || '#E5BE9C', hair = c.hair || '#3B2A20';
-  return `<ellipse cx="0" cy="0" rx="15" ry="6" fill="rgba(0,0,0,.45)"/>${you ? '<ellipse cx="0" cy="0" rx="21" ry="9" fill="none" stroke="#78FAAE" stroke-width="2"/>' : ''}
-    <g class="a-body"><rect x="-7" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/><rect x="1" y="-20" width="6" height="20" rx="2" fill="#1d2a3a"/>
-    <path d="M-12 -22 Q-12 -46 0 -46 Q12 -46 12 -22 Z" fill="${shirt}"/><rect x="-15" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/><rect x="10" y="-42" width="5" height="18" rx="2.5" fill="${shirt}" opacity=".85"/>
-    <circle cx="0" cy="-55" r="10.5" fill="${skin}"/><path d="M-10.5 -56 Q-10 -68 0 -67 Q10 -68 10.5 -56 Q6 -61 0 -61 Q-6 -61 -10.5 -56Z" fill="${hair}"/>
-    <g class="face">${face(mood, hair)}</g></g>`;
+  if (you) return playerFigure({ mood });
+  return `<g class="a-body">${personSvg(npcLook(c), mood)}</g>`;
 }
 function actorInner(id, c, { you = false, hot = false, mood } = {}) {
   const name = you ? t('you') : c.name;
@@ -100,8 +162,8 @@ function actorInner(id, c, { you = false, hot = false, mood } = {}) {
   return `${hot ? '<circle class="glowring" cx="0" cy="-40" r="44" fill="none" stroke="#F5C76B" stroke-width="2"/>' : ''}
     <rect x="-26" y="-112" width="52" height="118" rx="18" fill="transparent"/>
     <g class="fig"><g transform="scale(1.3)">${figure(c, you, mood)}</g></g>
-    <g transform="translate(0 -106)"><rect class="tag-bg" x="${-w / 2}" y="-11" width="${w}" height="20" rx="10" ${you ? 'stroke="#78FAAE"' : ''}/><text class="tag" text-anchor="middle" y="4">${esc(name)}</text></g>
-    ${hot ? '<g transform="translate(20 -100)"><circle r="9" fill="#F5C76B"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#2a2110">?</text></g>' : ''}`;
+    <g transform="translate(0 -110)"><rect class="tag-bg" x="${-w / 2}" y="-11" width="${w}" height="20" rx="4" ${you ? 'stroke="#78FAAE"' : ''}/><text class="tag" text-anchor="middle" y="4">${esc(name)}</text></g>
+    ${hot ? `<g transform="translate(${w / 2 + 10} -100)"><g class="bob">${place(badge('?'), 0, 0, SK)}</g></g>` : ''}`;
 }
 function actorSvg(id, c, [x, y], opts = {}) {
   const [px, py] = iso(x, y);
@@ -109,20 +171,23 @@ function actorSvg(id, c, [x, y], opts = {}) {
   return `<g class="actor ${opts.hot ? 'hot' : ''}" data-actor="${id}" style="transform:translate(${px}px,${py}px)" tabindex="0" role="button" aria-label="${esc(name)}${c.role ? ', ' + esc(L(c.role)) : ''}">${actorInner(id, c, opts)}</g>`;
 }
 function objPos(id, zone, idx = 0) {
-  const [x0, y0, x1, y1] = ZONES[zone] || ZONES.team;
-  const p = OBJECTS[id];
-  if (p && p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) return p;
-  return [x0 + 0.55 + idx * 1.1, y0 + 0.45];
+  const [x0, y0] = ZONES[zone] || ZONES.team;
+  return OBJECTS[`${zone}:${id}`] || [x0 + 0.55 + idx * 1.1, y0 + 0.45];
 }
 function objectHot(id, label, zone, idx) {
   const [px, py] = iso(...objPos(id, zone, idx));
-  return `<g class="hot" data-obj="${id}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${px} ${py - 40})"><circle class="glowring" r="24" fill="none" stroke="#F5C76B" stroke-width="2"/><circle r="11" fill="#F5C76B"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="#2a2110">?</text></g>`;
+  return `<g class="hot" data-obj="${id}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${px} ${py - 40})"><circle class="glowring" r="24" fill="none" stroke="#F5C76B" stroke-width="2"/><g class="bob">${place(badge('?'), 0, 12, SK)}</g></g>`;
 }
 
 // ---------------------------------------------------------------- run state + scoring
-function newRun() { return { node: null, meters: { ...S.p.res }, start: { ...S.p.res }, log: [], flags: [], comps: {}, inv: {}, inbox: [], moods: {}, phase: 'lines', reply: null, started: Date.now() }; }
+function newRun() {
+  return {
+    node: null, meters: { ...S.p.res }, start: { ...S.p.res }, officeSpent: S.p.officeSpent || 0,
+    log: [], flags: [], comps: {}, inv: {}, inbox: [], moods: {}, phase: 'lines', reply: null, started: Date.now(),
+  };
+}
 const choiceScore = c => Object.values(c.comp || {}).reduce((a, b) => a + b, 0) + Object.values(c.effects || {}).reduce((a, b) => a + b, 0) / 5;
-const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const clamp = (v, a = 0, b = Math.max(100, cap())) => Math.max(a, Math.min(b, v));
 function resolveNext(next, flags) {
   if (!Array.isArray(next)) return next;
   for (const n of next) if (!n.if || flags.includes(n.if)) return n.goto;
@@ -186,7 +251,7 @@ function intro(el, s) {
           <h1 style="font-size:34px;margin:14px 0 6px">${esc(L(s.title))}</h1>
           <p class="gold" style="font-weight:600">${esc(L(s.tagline))}</p>
           <p class="muted">${esc(L(s.briefing))}</p>
-          <div class="meta-grid" style="grid-template-columns:repeat(3,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">+${settings().xp.simulation} XP</b></div><div><span>${t('decisions')}</span><b>${pathRange(s)}</b></div></div>
+          <div class="meta-grid" style="grid-template-columns:repeat(2,1fr)"><div><span>${t('duration')}</span><b>~${s.minutes} min</b></div><div><span>${t('decisions')}</span><b>${pathRange(s)}</b></div></div>
           <h3>${t('objectives')}</h3>${s.objectives.map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}
           <div class="row wrap" style="margin-top:22px">
             ${st === 'locked' ? `<button class="btn" disabled>${icon('lock')} ${t('locked')}</button>` : run
@@ -196,12 +261,12 @@ function intro(el, s) {
           </div>
           ${st === 'locked' ? `<div class="lock-box" style="margin-top:16px"><b class="small">${t('lockedBecause')}</b><ul class="small muted" style="margin:6px 0 0;padding-left:1.2em">${lockReasons({ t: tp }).map(r => `<li>${reasonText(r)}</li>`).join('')}</ul></div>` : ''}
         </div>
-        <div style="background:radial-gradient(400px 300px at 50% 50%, rgba(28, 107, 81,.6), transparent 70%);border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:16px">
+        <div style="background:radial-gradient(400px 300px at 50% 50%, rgba(120, 250, 174,.18), transparent 70%), var(--bg-2);border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:16px">
           <svg class="scene" viewBox="40 0 920 600" style="width:100%;height:auto">${sceneStatic()}${chars.map(([id, c], i) => actorSvg(id, c, SPOTS[c.home].cast[i % 3])).join('')}</svg>
-          <div><div class="upper" style="margin-bottom:8px">${t('cast')}</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">${chars.map(([, c]) => `<div class="row small"><svg width="30" height="38" viewBox="-20 -72 40 76">${figure(c)}</svg><div><b>${esc(c.name)}</b><div class="tiny muted">${esc(L(c.role))}</div></div></div>`).join('')}</div></div>
+          <div><div class="upper" style="margin-bottom:8px">${t('cast')}</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">${chars.map(([, c]) => `<div class="row small"><svg width="30" height="38" viewBox="-22 -76 44 82">${figure(c)}</svg><div><b>${esc(c.name)}</b><div class="tiny muted">${esc(L(c.role))}</div></div></div>`).join('')}</div></div>
           <div><div class="upper" style="margin-bottom:4px">${reqTitle(s)}</div><p class="tiny muted" style="margin:0 0 6px">${t('simStartsFrom')}</p>
             ${simRequirements(s).map(x => x.kind === 'res'
-              ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resColor(x.r)}">${icon(RES_ICON[x.r], 'sm')} <b>${t('m_' + x.r)}</b> <span class="muted">– ${t('m_' + x.r + '_d')}</span></span><b style="margin-left:auto;color:${x.ok ? 'var(--mint)' : 'var(--text)'}">${x.have}% / ${x.need}%</b></div>${resBar(x.r, x.have, { req: x.need, showCap: false })}`
+              ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resText(x.r)}">${icon(RES_ICON[x.r], 'sm')} <b>${t('m_' + x.r)}</b> <span class="muted">– ${t('m_' + x.r + '_d')}</span></span><b style="margin-left:auto;color:${x.ok ? 'var(--mint)' : 'var(--text)'}">${x.have} / ${x.need}</b></div>${resBar(x.r, x.have, { req: x.need })}`
               : `<div class="req ${x.ok ? 'ok' : ''}" style="margin-top:10px">${icon(x.ok ? 'check' : 'book', 'sm')} ${t('lessonsInTopic', { title: esc(L(tp.title)) })} <b style="margin-left:auto">${x.have}/${x.need}</b></div>`).join('')}
             <p class="small" style="margin:12px 0 0;color:var(--gold)">${icon('info', 'sm')} ${t('simStakes', { pct: Math.round((settings().resources?.simFailPenalty ?? .1) * 100) })}</p></div>
         </div>
@@ -213,11 +278,15 @@ function intro(el, s) {
 
 // ---------------------------------------------------------------- play
 const FULL_VB = [20, -10, 960, 620];
-function zoneView(z) {
+/** The zone plus the wall behind it (back wall for the top rooms, glass partition for the others). */
+function zoneRect(z) {
   const [x0, y0, x1, y1] = ZONES[z] || ZONES.team;
-  const pts = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-  const minX = Math.min(...xs) - 70, maxX = Math.max(...xs) + 70, minY = Math.min(...ys) - 190, maxY = Math.max(...ys) + 34;
+  const [ax, ay] = iso(x0, y0), [bx, by] = iso(x1, y1);
+  return [ax - 6, y0 > 0 ? ay - 12 * SK - 2 : -10, bx + 6, by + 8];
+}
+function zoneView(z) {
+  const [a, b, c, d] = zoneRect(z);
+  const minX = a - 40, maxX = c + 40, minY = Math.min(b, (ZONES[z] || ZONES.team)[1] > 0 ? b - 70 : b) - 20, maxY = d + 20;
   return [minX, minY, maxX - minX, maxY - minY];
 }
 const reducedMotion = () => !!S.p.settings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -347,10 +416,11 @@ function play(el, s) {
       typer = { done };
     });
   }
+  const POP_COLOR = { reputation: '#E52E3A', budget: '#E08600', productivity: '#0B6BD3' };
   function pop(id, k, v, i, n) {
     const p = document.createElement('div');
     p.className = `pop ${v > 0 ? 'up' : 'down'}`; p.dataset.at = id; p.dataset.ay = 8; p.dataset.dx = (i - (n - 1) / 2) * 78;
-    p.style.setProperty('--c', resColor(k)); p.style.animationDelay = `${i * 200}ms`;
+    p.style.setProperty('--c', POP_COLOR[k]); p.style.animationDelay = `${i * 200}ms`;
     p.innerHTML = `${v > 0 ? '+' : '−'}${Math.abs(v)} ${icon(RES_ICON[k], 'sm')}`;
     p.title = t('m_' + k);
     ov.appendChild(p); layout(); setTimeout(() => p.remove(), 2700 + i * 200);
@@ -375,9 +445,13 @@ function play(el, s) {
 
   // ------------------------------------------------------------ meters + actors
   function drawMeters(delta = {}) {
+    const maxV = Math.max(cap(), 1);
     meters.innerHTML = ['reputation', 'budget', 'productivity'].map(k => {
-      const v = clamp(run.meters[k]); const d = delta[k];
-      return `<div class="meter ${v < 35 ? 'low' : ''} ${d ? (d > 0 ? 'bump-up' : 'bump-down') : ''}" title="${t('m_' + k + '_d')}"><div class="m-head"><span>${icon(RES_ICON[k], 'sm')} ${t('m_' + k)}</span><b>${v}</b></div><div class="progress"><i style="width:${v}%;background:${resColor(k)}"></i></div>${d ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</div>`;
+      const v = run.meters[k];
+      const d = delta[k];
+      const anim = d && !reducedMotion() ? (d > 0 ? 'anim-up bump-up' : 'anim-down bump-down') : '';
+      const pct = (v / Math.max(maxV, v)) * 100;
+      return `<div class="meter ${k} ${v < 15 ? 'low' : ''} ${anim}" title="${t('m_' + k + '_d')}"><div class="m-head"><span>${icon(RES_ICON[k], 'sm')} ${t('m_' + k)}</span><b>${v}</b></div><div class="progress"><i style="width:${pct.toFixed(1)}%;background:${resColor(k)}"></i></div>${d ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</div>`;
     }).join('');
     const done = run.log.length + (run.phase === 'reply' ? 0 : 1);
     $('#stepc', el).innerHTML = s.nodes[run.node].end ? t('wrapUp') : `${t('step')} <b>${done}</b> / ${run.log.length + (run.phase === 'reply' ? 0 : 0) + remaining(run.phase === 'reply' ? run.pendingNext : run.node)}`;
@@ -386,9 +460,8 @@ function play(el, s) {
   function drawScene() {
     const n = s.nodes[run.node];
     $$('.zone', el).forEach(z => z.classList.toggle('on', z.dataset.zone === n.location));
-    const [x0, y0, x1, y1] = ZONES[n.location] || ZONES.team;
-    const room = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
-    $('#dim', el).setAttribute('d', `M-400 -400H1400V1100H-400Z M${room.map(p => p.join(' ')).join(' L')}Z`);
+    const [ra, rb, rc, rd] = zoneRect(n.location);
+    $('#dim', el).setAttribute('d', `M-400 -400H1400V1100H-400Z M${ra} ${rb} L${rc} ${rb} L${rc} ${rd} L${ra} ${rd}Z`);
     const hotTargets = run.phase === 'decide' ? (n.investigate || []).filter(i => !run.inv[run.node + ':' + i.target]).map(i => i.target) : [];
     const cast = n.cast || [];
     const next = {};
@@ -496,9 +569,9 @@ function play(el, s) {
   // ------------------------------------------------------------ side panel
   function lineHtml(l) {
     if (l.speaker === 'narrator') return `<div class="line narrator"><div class="say">${esc(L(l.text))}</div></div>`;
-    if (l.speaker === 'you') return `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(L(l.text))}</div></div>`;
+    if (l.speaker === 'you') return `<div class="line you"><div class="who"><svg viewBox="-30 -82 60 88" width="36" height="40" aria-hidden="true">${playerFigure({ player: false })}</svg></div><div class="say"><b>${t('you')}</b>${esc(L(l.text))}</div></div>`;
     const c = s.characters[l.speaker] || { name: l.speaker };
-    return `<div class="line"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure(c, false, shownMoods[l.speaker])}</svg></div><div class="say"><b>${esc(c.name)} · <span style="color:var(--text-2);font-weight:500">${esc(L(c.role))}</span></b>${esc(L(l.text))}</div></div>`;
+    return `<div class="line"><div class="who"><svg viewBox="-22 -76 44 82" width="36" height="40">${figure(c, false, shownMoods[l.speaker])}</svg></div><div class="say"><b>${esc(c.name)} · <span style="color:var(--text-2);font-weight:500">${esc(L(c.role))}</span></b>${esc(L(l.text))}</div></div>`;
   }
 
   function drawDialog() {
@@ -511,7 +584,7 @@ function play(el, s) {
     if (run.reply) {
       html += run.reply.timedOut
         ? `<div class="line narrator"><div class="say">${esc(t('simTimedOut'))}</div></div>`
-        : `<div class="line you"><div class="who"><svg viewBox="-20 -72 40 76" width="36" height="40">${figure({}, true)}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
+        : `<div class="line you"><div class="who"><svg viewBox="-30 -82 60 88" width="36" height="40" aria-hidden="true">${playerFigure({ player: false })}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
       html += (run.reply.lines || []).filter(l => lineVisible(l, run.flags)).map(lineHtml).join('');
       if (run.reply.effects) html += `<div class="row wrap" style="gap:6px;justify-content:flex-end">${Object.entries(run.reply.effects).filter(([, v]) => v).map(([k, v]) => resChip(k, v)).join('')}</div>`;
     }
@@ -621,7 +694,7 @@ function play(el, s) {
   }
   function finish() {
     stopTimer();
-    const result = analyse(s, run);
+    const result = { ...analyse(s, run), officeSpent: run.officeSpent || 0 };
     const reward = completeSim(s, result);
     sessionStorage.setItem('lq.reward', JSON.stringify(reward));
     go(`#/sim/${s.id}/review`);
@@ -635,7 +708,7 @@ function play(el, s) {
     if (id && run.phase === 'decide' && (n.investigate || []).some(i => i.target === id)) return investigate(id);
     if (a && id !== 'you' && !(n.cast || []).includes(id)) {
       const c = s.characters[id];
-      modal(`<div class="modal-body"><div class="row"><svg width="60" height="76" viewBox="-20 -72 40 76">${figure(c, false, shownMoods[id])}</svg><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(L(c.role))}</div></div></div><p class="small muted" style="margin-top:14px">${t('notInScene')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`);
+      modal(`<div class="modal-body"><div class="row"><svg width="60" height="76" viewBox="-22 -76 44 82">${figure(c, false, shownMoods[id])}</svg><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(L(c.role))}</div></div></div><p class="small muted" style="margin-top:14px">${t('notInScene')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`);
       return;
     }
     // clicking the scene finishes typing, then continues the conversation
@@ -668,11 +741,11 @@ function play(el, s) {
 function radar(comps) {
   const keys = settings().competencies; const n = keys.length; const cx = 170, cy = 150, R = 105;
   const pt = (i, v) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + R * v / 100 * Math.cos(a), cy + R * v / 100 * Math.sin(a)]; };
-  const rings = [25, 50, 75, 100].map(v => `<polygon points="${keys.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="${v === 50 ? 'rgba(245,199,107,.35)' : 'rgba(181, 211, 198,.15)'}" ${v === 50 ? 'stroke-dasharray="4 4"' : ''}/>`).join('');
-  const axes = keys.map((_, i) => { const [x, y] = pt(i, 100); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(181, 211, 198,.15)"/>`; }).join('');
+  const rings = [25, 50, 75, 100].map(v => `<polygon points="${keys.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="${v === 50 ? 'rgba(176,111,0,.45)' : 'rgba(14, 58, 47,.14)'}" ${v === 50 ? 'stroke-dasharray="4 4"' : ''}/>`).join('');
+  const axes = keys.map((_, i) => { const [x, y] = pt(i, 100); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(14, 58, 47,.14)"/>`; }).join('');
   const shape = keys.map((k, i) => pt(i, comps[k.id]).join(',')).join(' ');
-  const labels = keys.map((k, i) => { const [x, y] = pt(i, 128); return `<text x="${x}" y="${y + 4}" text-anchor="${x > cx + 10 ? 'start' : x < cx - 10 ? 'end' : 'middle'}">${esc(L(k.label))} <tspan fill="#F7F8F2">${comps[k.id]}</tspan></text>`; }).join('');
-  return `<svg class="radar" viewBox="-100 0 540 300" style="width:100%;max-width:520px" role="img" aria-label="${t('competencies')}">${rings}${axes}<polygon points="${shape}" fill="rgba(120,250,174,.22)" stroke="#78FAAE" stroke-width="2"/>${keys.map((k, i) => { const [x, y] = pt(i, comps[k.id]); return `<circle cx="${x}" cy="${y}" r="4" fill="#78FAAE"/>`; }).join('')}${labels}</svg>`;
+  const labels = keys.map((k, i) => { const [x, y] = pt(i, 128); return `<text x="${x}" y="${y + 4}" text-anchor="${x > cx + 10 ? 'start' : x < cx - 10 ? 'end' : 'middle'}">${esc(L(k.label))} <tspan fill="#0E3A2F" font-weight="800">${comps[k.id]}</tspan></text>`; }).join('');
+  return `<svg class="radar" viewBox="-100 0 540 300" style="width:100%;max-width:520px" role="img" aria-label="${t('competencies')}">${rings}${axes}<polygon points="${shape}" fill="rgba(120,250,174,.38)" stroke="#0E3A2F" stroke-width="2.2"/>${keys.map((k, i) => { const [x, y] = pt(i, comps[k.id]); return `<circle cx="${x}" cy="${y}" r="4.5" fill="#78FAAE" stroke="#0E3A2F" stroke-width="2"/>`; }).join('')}${labels}</svg>`;
 }
 
 function review(el, s) {
@@ -683,7 +756,7 @@ function review(el, s) {
   const reward = JSON.parse(sessionStorage.getItem('lq.reward') || 'null');
   sessionStorage.removeItem('lq.reward');
   const nd = reward?.newDepth;
-  const meterRow = k => { const d = a.meters[k] - a.start[k]; return `<div class="meter" style="width:100%"><div class="m-head"><span>${icon({ reputation: 'heart', budget: 'wallet', productivity: 'trend' }[k], 'sm')} ${t('m_' + k)}</span><b>${a.meters[k]} <span class="${d >= 0 ? 'mint' : 'red'} small">(${d >= 0 ? '+' : ''}${d})</span></b></div><div class="progress"><i style="width:${a.meters[k]}%;background:${resColor(k)}"></i></div></div>`; };
+  const meterRow = k => { const d = a.meters[k] - a.start[k]; const maxV = Math.max(cap(), a.meters[k], 1); return `<div class="meter ${k}" style="width:100%"><div class="m-head"><span>${icon({ reputation: 'heart', budget: 'wallet', productivity: 'trend' }[k], 'sm')} ${t('m_' + k)}</span><b>${a.meters[k]} <span class="${d >= 0 ? 'mint' : 'red'} small">(${d >= 0 ? '+' : ''}${d})</span></b></div><div class="progress"><i style="width:${Math.min(100, (a.meters[k] / maxV) * 100).toFixed(1)}%;background:${resColor(k)}"></i></div></div>`; };
   const unlockedNext = !!nd;
 
   el.innerHTML = `<div class="content">
@@ -694,9 +767,9 @@ function review(el, s) {
         <div class="row" style="align-items:flex-start;margin-top:16px;gap:12px">${mentorAvatar(40)}<div id="summary" class="small" style="flex:1"><span class="typing"><i></i><i></i><i></i></span> <span class="muted">${t('mentorWriting')}</span></div></div>
       </div>
       <div style="width:min(300px,100%)" class="stack"><div class="upper">${t('inSimResult')}</div>${['reputation', 'budget', 'productivity'].map(meterRow).join('')}
-        ${reward?.res ? `<div class="small" style="margin-top:4px">${reward.penalty ? `<span class="red">${t('penaltyApplied')}</span>` : t('resourcesKept')}<div class="row wrap" style="gap:6px;margin-top:6px">${RES.map(r => resChip(r, reward.res[r]?.applied || 0)).join('')}</div></div>` : ''}</div>
+        ${reward?.res ? `<div class="small" style="margin-top:6px">${reward.penalty ? `<span class="red" style="font-weight:700">${t('penaltyApplied')}</span>` : `<b>${t('resourcesKept')}</b>`}<div class="res-impact-row" style="margin-top:6px">${RES.map((r, idx) => { const v = reward.res[r]?.applied || 0; return `<span class="res-impact-pill ${r} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms;padding:5px 9px">${icon(RES_ICON[r], 'sm')}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + r)}</span></span>`; }).join('')}</div></div>` : ''}</div>
     </div>
-    ${a.passed ? '' : `<div class="card" style="border-color:rgba(245,199,107,.4);margin-bottom:18px"><div class="row" style="align-items:flex-start">${icon('info')}<div><b>${t('notYetTitle')}</b><p class="small muted" style="margin:4px 0 0">${esc(L(s.pass?.hint))} ${t('progressKept')}</p></div></div></div>`}
+    ${a.passed ? '' : `<div class="card" style="border-color:rgba(176,111,0,.35);background:var(--gold-dim);margin-bottom:18px"><div class="row" style="align-items:flex-start">${icon('info')}<div><b>${t('notYetTitle')}</b><p class="small muted" style="margin:4px 0 0">${esc(L(s.pass?.hint))} ${t('progressKept')}</p></div></div></div>`}
     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)" id="rgrid">
       <div class="card"><h3>${t('competencies')}</h3><div style="display:grid;place-items:center">${radar(a.comps)}</div><p class="tiny muted" style="text-align:center">${t('radarNote')}</p></div>
       <div class="card stack"><div><h3 class="mint">${icon('check', 'sm')} ${t('strengths')}</h3><ul class="list-good small" id="strengths">${a.strengths.map(x => `<li>${esc(x)}</li>`).join('') || `<li class="muted">${t('noneYet')}</li>`}</ul></div>
@@ -747,3 +820,13 @@ export function render(el, { parts }) {
   return intro(el, s);
 }
 void mandatory; void hexPoints;
+
+/** Every sprite of the simulation map (used by the sprite export). */
+export function simSprites() {
+  return {
+    map: mapBackground(), desk: miniDesk(30), deskExecutive: miniDesk(36, '#82553E', '#624131', '#4A312A'), monitor: miniMonitor(),
+    chairFront: miniChair('#7C999B', false), chairBack: miniChair('#7C999B', true), table: miniTable(48), plant: miniPlant(),
+    sofa: miniSofa(), cabinet: miniCabinet(), shelf: miniShelf(), cooler: miniCooler(), calendar: miniCalendar(), window: miniWindow(30),
+    tv: miniTv(), car: carSprite(), conveyor: conveyorSprite(84), robot: robotSprite(),
+  };
+}

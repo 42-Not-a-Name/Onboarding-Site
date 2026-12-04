@@ -1,11 +1,14 @@
+import { C } from '../theme.js';
 import { S, L, topics, missionsOf, mission, topic, simOf, missionState, simState, topicUnlocked, topicProgress, prereqs,
   lockReasons, xpFor, minutesOf, done, recommended, focusTopic, settings, missingLang, depths, depthInfo, depthUnlocked, depthOf,
-  topicsAt, gainsFor, simRequirements, RES, RES_ICON, resColor, cap, canRetake, retakeGains } from '../state.js';
+  topicsAt, gainsFor, simRequirements, RES, RES_ICON, resColor, resText, cap, canRetake, retakeGains, requiredLevel } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, iconPath, TYPE_ICON } from '../icons.js';
 import { esc, hexPoints, $, toast, gainChips, resBar, reasonText, reqTitle, resChip } from '../ui.js';
 
-const DX = 820, DY = 760, MX = 300, MY = 330, R = 190;
+const DX = 960, DY = 1100, MX = 480, MY = 550, R = 190;
+const IR = 440; // island circle radius
+
 
 export function difficulty(topicId) {
   const d = depthOf(topic(topicId));
@@ -63,44 +66,53 @@ function wrapWords(text, max) {
   return lines;
 }
 
-function nodeSvg(node, filter) {
-  const st = stateOf(node);
+const LH = 17;
+/** Where a node's label goes: plain text (no boxes), max two lines, placed radially away from the hub so it
+ *  never sits on the spokes. Also returns the label's bounding box (used to size the island around it). */
+function labelGeom(node) {
   const title = node.kind === 'sim' ? L(node.s.title) : L(node.m.title);
-  const all = wrapWords(title, 20); const label = all.slice(0, 2);
+  const all = wrapWords(title, 18); const label = all.slice(0, 2);
   if (all.length > 2) label[1] = label[1].replace(/.{0,2}$/, '…');
   const cos = Math.cos(node.a), sin = Math.sin(node.a);
-  const rr = node.kind === 'sim' ? 0 : 44;
-  let lx = node.x + cos * rr, ly = node.y + sin * rr + (sin > 0.3 ? 16 : sin < -0.3 ? -8 - (label.length - 1) * 17 : 5);
-  if (node.kind === 'sim') { lx = node.x; ly = node.y + 70; }
-  const anchor = node.kind === 'sim' ? 'middle' : cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle';
-  const cls = st === 'locked' ? 'dim' : st === 'completed' ? 'done' : '';
-  const bw = Math.max(...label.map(l => l.length)) * 7.3 + 22, bh = label.length * 17 + 9;
-  const bx = anchor === 'start' ? lx - 11 : anchor === 'end' ? lx - bw + 11 : lx - bw / 2;
-  const text = `<rect class="node-label-bg ${cls}" x="${bx.toFixed(1)}" y="${(ly - 15).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="${Math.min(12, bh / 2)}"/>
-    <text class="node-label ${cls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${label.map((l, i) => `<tspan x="${lx.toFixed(1)}" dy="${i ? 17 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
+  const n = label.length;
+  const r0 = node.optional ? 22 : 27;
+  let lx, ly, anchor;
+  if (node.kind === 'sim') { lx = node.x; ly = node.y + 62; anchor = 'middle'; }
+  else if (Math.abs(cos) > 0.35) { anchor = cos > 0 ? 'start' : 'end'; lx = node.x + Math.sign(cos) * (r0 + 12); ly = node.y + 5 - (n - 1) * LH / 2; }
+  else if (sin < 0) { anchor = 'middle'; lx = node.x; ly = node.y - r0 - 12 - (n - 1) * LH; }
+  else { anchor = 'middle'; lx = node.x; ly = node.y + r0 + 30; }
+  const w = Math.max(...label.map(l => l.length)) * 7.8;
+  const x0 = anchor === 'start' ? lx : anchor === 'end' ? lx - w : lx - w / 2;
+  return { title, label, lx, ly, anchor, n, box: { x0, x1: x0 + w, y0: ly - 14, y1: ly + (n - 1) * LH + 5 } };
+}
+function nodeSvg(node, filter) {
+  const st = stateOf(node);
+  const { title, label, lx, ly, anchor } = labelGeom(node);
+  const cls = st === 'locked' ? 'dim' : st === 'completed' ? 'done' : st === 'current' ? 'cur' : '';
+  const text = `<text class="node-label ${cls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${label.map((l, i) => `<tspan x="${lx.toFixed(1)}" dy="${i ? LH : 0}">${esc(l)}</tspan>`).join('')}</text>`;
   const gains = node.kind === 'mission' ? gainsFor(node.m) : {};
   const dim = filter && filter !== 'all' && (node.kind === 'sim' || !gains[filter] || st === 'completed');
   let body;
   if (node.kind === 'sim') {
-    const fill = st === 'completed' ? '#1F7A5A' : st === 'current' || st === 'available' ? '#F5C76B' : '#134A3B';
-    const ic = st === 'locked' ? '#B5D3C6' : st === 'completed' ? '#F5C76B' : '#0E3A2F';
-    body = `${st === 'current' || st === 'available' ? `<rect class="pulse" x="${node.x - 50}" y="${node.y - 50}" width="100" height="100" rx="30" fill="none" stroke="#F5C76B" stroke-width="3"/>` : ''}
-      <g class="n-body"><rect class="n-ring" x="${node.x - 42}" y="${node.y - 42}" width="84" height="84" rx="26" fill="${fill}" stroke="${st === 'locked' ? '#2E5A4B' : '#FFE2A3'}" stroke-width="3"/>
+    const fill = st === 'completed' ? C.box : st === 'current' || st === 'available' ? C.electric : C.locked;
+    const ic = st === 'locked' ? C.lockedText : st === 'completed' ? C.boxFg : C.emerald;
+    body = `${st === 'current' || st === 'available' ? `<rect class="pulse" x="${node.x - 48}" y="${node.y - 48}" width="96" height="96" rx="15" fill="none" stroke="${C.simRing}" stroke-width="3"/>` : ''}
+      <g class="n-body"><rect x="${node.x - 42}" y="${node.y - 38}" width="84" height="84" rx="12" fill="${C.shadow}"/><rect class="n-ring" x="${node.x - 42}" y="${node.y - 42}" width="84" height="84" rx="12" fill="${fill}" stroke="${st === 'locked' ? C.lockedStroke : st === 'completed' ? C.box : C.ink}" stroke-width="2.8"/>
       <g transform="translate(${node.x - 18} ${node.y - 18}) scale(1.5)" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconPath(st === 'locked' ? 'lock' : 'controller')}</g>
-      ${st === 'completed' ? `<circle cx="${node.x + 38}" cy="${node.y - 38}" r="12" fill="#F5C76B"/><path d="M${node.x + 32} ${node.y - 38}l4 4 7-8" stroke="#0E3A2F" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ''}</g>`;
+      ${st === 'completed' ? `<circle cx="${node.x + 36}" cy="${node.y - 36}" r="12" fill="${C.electric}" stroke="${C.ink}" stroke-width="2"/><path d="M${node.x + 30} ${node.y - 36}l4 4 7-8" stroke="${C.ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ''}</g>`;
   } else {
     const m = node.m;
-    const fill = st === 'completed' ? '#2C9A73' : st === 'current' ? '#78FAAE' : st === 'available' ? '#FFF6E5' : '#134A3B';
-    const stroke = st === 'completed' ? '#78FAAE' : st === 'locked' ? '#2E5A4B' : st === 'available' ? '#78FAAE' : '#FFF6E5';
-    const ic = st === 'current' || st === 'available' ? '#0E3A2F' : st === 'locked' ? '#86AA9B' : '#F7F8F2';
+    const fill = st === 'completed' ? C.box : st === 'current' ? C.electric : st === 'available' ? C.card : C.locked;
+    const stroke = st === 'completed' ? C.box : st === 'locked' ? C.lockedStroke : st === 'current' ? C.emerald : C.ink;
+    const ic = st === 'current' ? C.emerald : st === 'available' ? C.ink : st === 'locked' ? C.lockedText : C.boxFg;
     const r = node.optional ? 22 : 27; const s = node.optional ? 0.85 : 1;
     const pips = st === 'completed' ? '' : RES.filter(k => gains[k]).map((k, i, arr) => `<circle cx="${node.x + (i - (arr.length - 1) / 2) * 9}" cy="${node.y + r + 8}" r="3.4" fill="${resColor(k)}"/>`).join('');
     const bubble = filter && filter !== 'all' && gains[filter] && st !== 'completed'
-      ? `<g transform="translate(${node.x + r * .75} ${node.y - r * .9})"><rect x="-4" y="-11" width="${String(gains[filter]).length * 8 + 22}" height="22" rx="11" fill="${resColor(filter)}"/><text x="7" y="5" font-size="13" font-weight="800" fill="#0E3A2F">+${gains[filter]}</text></g>` : '';
-    body = `${st === 'current' ? `<circle class="pulse" cx="${node.x}" cy="${node.y}" r="${r + 7}" fill="none" stroke="#78FAAE" stroke-width="3"/>` : ''}
-      <g class="n-body"><circle cx="${node.x}" cy="${node.y + 3}" r="${r}" fill="rgba(2,22,16,.35)"/><circle class="n-ring" cx="${node.x}" cy="${node.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.6" ${node.optional ? 'stroke-dasharray="5 4"' : ''}/>
+      ? `<g transform="translate(${node.x + r * .75} ${node.y - r * .9})"><rect x="-4" y="-11" width="${String(gains[filter]).length * 8 + 22}" height="22" rx="6" fill="${resColor(filter)}"/><text x="7" y="5" font-size="13" font-weight="800" fill="#FFFFFF">+${gains[filter]}</text></g>` : '';
+    body = `${st === 'current' ? `<rect class="pulse" x="${node.x - r - 6}" y="${node.y - r - 6}" width="${(r + 6) * 2}" height="${(r + 6) * 2}" rx="${node.optional ? 9 : 11}" fill="none" stroke="${C.ink}" stroke-width="2.5"/>` : ''}
+      <g class="n-body"><rect x="${node.x - r}" y="${node.y - r + 3}" width="${r * 2}" height="${r * 2}" rx="${node.optional ? 7 : 9}" fill="${C.shadow}"/><rect class="n-ring" x="${node.x - r}" y="${node.y - r}" width="${r * 2}" height="${r * 2}" rx="${node.optional ? 7 : 9}" fill="${fill}" stroke="${stroke}" stroke-width="2.6" ${node.optional ? 'stroke-dasharray="5 4"' : ''}/>
       <g transform="translate(${node.x - 10 * s} ${node.y - 10 * s}) scale(${0.84 * s})" fill="none" stroke="${ic}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : TYPE_ICON[m.type])}</g>
-      ${recommended(m) && st !== 'completed' ? `<circle cx="${node.x - r * .75}" cy="${node.y - r * .75}" r="8" fill="#F5C76B"/><path d="M${node.x - r * .75} ${node.y - r * .75 - 4.5}l1.3 2.7 3 .4-2.2 2 .5 3-2.6-1.4-2.6 1.4.5-3-2.2-2 3-.4z" fill="#0E3A2F"/>` : ''}
+      ${recommended(m) && st !== 'completed' ? `<circle cx="${node.x - r * .8}" cy="${node.y - r * .8}" r="8" fill="${C.electric}" stroke="${C.emerald}" stroke-width="1.4"/><path d="M${node.x - r * .8} ${node.y - r * .8 - 4.5}l1.3 2.7 3 .4-2.2 2 .5 3-2.6-1.4-2.6 1.4.5-3-2.2-2 3-.4z" fill="${C.emerald}"/>` : ''}
       ${pips}${bubble}</g>`;
   }
   return `<g class="node ${dim ? 'dimmed' : ''}" data-node="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(title)} – ${t('state_' + st)}">${body}${text}</g>`;
@@ -129,42 +141,44 @@ function blob(cx, cy, r, seed) {
   return d + 'Z';
 }
 
+/** Topic island: a plain circle, large enough that every node label stays inside it. */
 function islandSvg(cl, idx) {
-  const tp = cl.topic; const p = topicProgress(tp); const un = topicUnlocked(tp);
-  const r = 64, circ = 2 * Math.PI * (r + 7);
-  const lines = wrapWords(L(tp.title), 17).slice(0, 3);
-  const y0 = cl.y + 4 - (lines.length - 1) * 7;
+  const tp = cl.topic; const un = topicUnlocked(tp);
   return `<g class="hub" data-topic="${tp.id}">
-    <path d="${blob(cl.x, cl.y + 18, R + 120, idx)}" fill="#0A2C23" opacity=".35"/>
-    <path d="${blob(cl.x, cl.y + 6, R + 108, idx)}" fill="${tp.accent}" opacity="${un ? .16 : .06}"/>
-    <path d="${blob(cl.x, cl.y, R + 96, idx + 1)}" fill="${un ? '#1F7A5A' : '#134A3B'}" opacity=".55"/>
-    ${un ? [0, 1, 2, 3].map(k => { const a = idx + k * 1.7; const x = cl.x + (R + 64) * Math.cos(a), y = cl.y + (R + 50) * Math.sin(a); return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><rect x="-2" y="0" width="4" height="12" fill="#7a5a3a"/><circle cy="-4" r="11" fill="#4DC495"/><circle cx="-4" cy="-8" r="5" fill="#78FAAE" opacity=".5"/></g>`; }).join('') : ''}
+    <circle cx="${cl.x}" cy="${cl.y}" r="${IR}" fill="${un ? C.card : C.locked}" stroke="${un ? C.line2 : C.line}" stroke-width="1.5"/>
+    ${void idx || ''}
   </g>`;
 }
 function hubSvg(cl) {
   const tp = cl.topic; const p = topicProgress(tp); const un = topicUnlocked(tp);
-  const r = 64, circ = 2 * Math.PI * (r + 7);
+  const r = 64, circ = 2 * Math.PI * (r + 8);
   const lines = wrapWords(L(tp.title), 17).slice(0, 3);
   const y0 = cl.y + 4 - (lines.length - 1) * 7;
   return `<g class="hub">
-    <circle cx="${cl.x}" cy="${cl.y}" r="${r + 7}" fill="none" stroke="rgba(4,26,20,.4)" stroke-width="5"/>
-    <circle cx="${cl.x}" cy="${cl.y}" r="${r + 7}" fill="none" stroke="${tp.accent}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(circ * p.pct / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cl.x} ${cl.y})"/>
-    <circle cx="${cl.x}" cy="${cl.y}" r="${r}" fill="${un ? '#0E3A2F' : '#0C3328'}" stroke="${un ? tp.accent : '#2E5A4B'}" stroke-opacity=".8" stroke-width="2"/>
-    <g transform="translate(${cl.x - 11} ${cl.y - 44 - (lines.length - 1) * 7}) scale(.92)" fill="none" stroke="${un ? tp.accent : '#86AA9B'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath(un ? tp.icon : 'lock')}</g>
-    <text class="hub-title" x="${cl.x}" y="${y0}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${un ? '#F7F8F2' : '#B5D3C6'}">${lines.map((l, i) => `<tspan x="${cl.x}" dy="${i ? 15 : 0}">${esc(l)}</tspan>`).join('')}</text>
-    ${un ? `<text x="${cl.x}" y="${cl.y + 46}" text-anchor="middle" font-size="11" fill="#B5D3C6">${p.got}/${p.total}</text>` : ''}
-    ${focusTopic(tp) ? `<g transform="translate(${cl.x + 40} ${cl.y - 70})"><rect width="58" height="20" rx="10" fill="#F5C76B"/><text x="29" y="14" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0E3A2F">${t('focus')}</text></g>` : ''}
+    <circle cx="${cl.x}" cy="${cl.y}" r="${r + 8}" fill="none" stroke="${C.line2}" stroke-width="5"/>
+    <circle cx="${cl.x}" cy="${cl.y}" r="${r + 8}" fill="none" stroke="${C.brand}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(circ * p.pct / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cl.x} ${cl.y})"/>
+    <rect x="${cl.x - r}" y="${cl.y - r}" width="${r * 2}" height="${r * 2}" rx="14" fill="${un ? C.card : C.locked}" stroke="${un ? C.ink : C.lockedStroke}" stroke-width="2.5"/>
+    <g transform="translate(${cl.x - 11} ${cl.y - 44 - (lines.length - 1) * 7}) scale(.92)" fill="none" stroke="${un ? C.brand : C.lockedText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath(un ? tp.icon : 'lock')}</g>
+    <text class="hub-title" x="${cl.x}" y="${y0}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${un ? C.ink : C.lockedText}">${lines.map((l, i) => `<tspan x="${cl.x}" dy="${i ? 15 : 0}">${esc(l)}</tspan>`).join('')}</text>
+    ${un ? `<text x="${cl.x}" y="${cl.y + 46}" text-anchor="middle" font-size="11.5" font-weight="650" fill="${C.text2}">${p.got}/${p.total} · L${requiredLevel(tp)}</text>` : `<text x="${cl.x}" y="${cl.y + 46}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${C.lockedText}">${t('lvl').toUpperCase()} ${requiredLevel(tp)}</text>`}
+    ${focusTopic(tp) ? `<g transform="translate(${cl.x + 36} ${cl.y - 72})"><rect width="62" height="22" rx="11" fill="${C.electric}"/><text x="31" y="15" text-anchor="middle" font-size="10.5" font-weight="800" fill="${C.emerald}">${t('focus')}</text></g>` : ''}
   </g>`;
 }
 
 function bandSvg(b, w) {
   const un = depthUnlocked(b.depth);
   const top = b.y - DY / 2 + 20;
-  return `<g class="depth-band"><rect x="-400" y="${top}" width="${w + 800}" height="${DY - 40}" rx="60" fill="${un ? 'rgba(120,250,174,.035)' : 'rgba(4,26,20,.35)'}" stroke="rgba(181,211,198,.08)"/>
-    <g transform="translate(40 ${top + 50})"><rect x="0" y="-24" width="${330}" height="64" rx="20" fill="${un ? '#78FAAE' : '#134A3B'}" stroke="${un ? 'none' : '#2E5A4B'}"/>
-    <text x="20" y="-2" font-size="12" fill="${un ? '#0E3A2F' : '#B5D3C6'}">${t('depth').toUpperCase()} ${b.depth}${un ? '' : ' · ' + t('locked').toUpperCase()}</text>
-    <text class="band-title" x="20" y="22" font-size="18" font-weight="700" letter-spacing="-.2" fill="${un ? '#0E3A2F' : '#F7F8F2'}">${esc(L(b.info.title))}</text>
-    <text x="312" y="22" text-anchor="end" font-size="11.5" letter-spacing="0" fill="${un ? '#0E3A2F' : '#B5D3C6'}">${t('capShort')} ${b.info.cap}% · ×${b.info.multiplier}</text></g></g>`;
+  const lvls = topicsAt(b.depth).map(requiredLevel);
+  const lvlTxt = lvls.length ? (lvls.length === 1 ? `${t('lvl')} ${lvls[0]}` : `${t('lvl')} ${Math.min(...lvls)}–${Math.max(...lvls)}`) : '';
+  const head = top + 46;
+  return `<g class="depth-band"><rect x="-400" y="${top}" width="${w + 800}" height="${DY - 40}" rx="16" fill="${un ? C.bandOn : C.bandOff}" stroke="${C.line}" stroke-width="1.5"/>
+    <g transform="translate(60 ${head})">
+      <rect x="0" y="-16" width="40" height="40" rx="8" fill="${un ? C.box : C.locked}" stroke="${un ? C.box : C.lockedStroke}" stroke-width="1.5"/>
+      ${un ? `<polygon points="26,-16 40,-16 40,-3" fill="${C.boxFacet}"/>` : ''}
+      <text x="20" y="11" text-anchor="middle" font-size="18" font-weight="700" fill="${un ? C.boxFg : C.lockedText}">${b.depth}</text>
+      <text class="band-kicker" x="56" y="-1" font-size="13" fill="${un ? C.text2 : C.lockedText}">${t('depth')} ${b.depth} · ${lvlTxt}${un ? '' : ' · ' + t('locked')}</text>
+      <text class="band-title" x="56" y="22" font-size="22" font-weight="300" fill="${un ? C.text : C.text2}">${esc(L(b.info.title))}</text>
+    </g></g>`;
 }
 
 // ---------- panel ----------
@@ -175,13 +189,13 @@ export function panelHtml(nodeId) {
     const reasons = st === 'locked' ? lockReasons({ t: tp }) : [];
     const reqs = simRequirements(s);
     return `<div class="panel-head">${close}
-      <div class="row" style="gap:12px"><div class="type-ico" style="background:var(--gold);color:#0E3A2F">${icon('controller')}</div><div><div class="upper gold">${t('type_simulation')} · ${t('depth')} ${depthOf(tp)}</div><h2 style="margin:2px 0 0">${esc(L(s.title))}</h2></div></div>
-      <div class="row wrap" style="margin-top:12px;gap:6px"><span class="chip">${esc(L(tp.title))}</span><span class="chip ${st === 'completed' ? 'mint' : st === 'locked' ? 'lock' : 'gold'}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'spark', 'sm')} ${t('state_' + st)}</span></div></div>
+      <div class="row" style="gap:12px"><div class="type-ico" style="background:var(--electric);color:var(--emerald);border-color:transparent">${icon('controller')}</div><div><div class="upper gold">${t('type_simulation')} · ${t('depth')} ${depthOf(tp)}</div><h2 style="margin:2px 0 0">${esc(L(s.title))}</h2></div></div>
+      <div class="row wrap" style="margin-top:12px;gap:6px"><span class="chip">${esc(L(tp.title))}</span><span class="chip status-flag ${st === 'completed' ? 'mint' : st === 'locked' ? 'lock' : 'gold'}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'spark', 'sm')} ${t('state_' + st)}</span></div></div>
       <div class="panel-body"><p>${esc(L(s.briefing))}</p>
         <div class="meta-grid"><div><span>${t('duration')}</span><b>${s.minutes} min</b></div><div><span>${t('reward')}</span><b class="gold">+${settings().xp.simulation} XP</b></div></div>
         <h3>${reqTitle(s)}</h3>
         ${reqs.map(x => x.kind === 'res'
-          ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resColor(x.r)}">${icon(RES_ICON[x.r], 'sm')} ${t('m_' + x.r)}</span><b style="margin-left:auto">${x.have}% / ${x.need}%</b></div>${resBar(x.r, x.have, { req: x.need, showCap: false })}`
+          ? `<div style="margin:10px 0 4px" class="row small"><span style="color:${resText(x.r)}">${icon(RES_ICON[x.r], 'sm')} ${t('m_' + x.r)}</span><b style="margin-left:auto">${x.have} / ${x.need}</b></div>${resBar(x.r, x.have, { req: x.need })}`
           : `<div class="req ${x.ok ? 'ok' : ''}" style="margin-top:10px">${icon(x.ok ? 'check' : 'book', 'sm')} ${t('lessonsInTopic', { title: esc(L(tp.title)) })} <b style="margin-left:auto">${x.have}/${x.need}</b></div>`).join('')}
         <p class="small muted" style="margin-top:14px">${icon('info', 'sm')} ${t('simStakes', { pct: Math.round((settings().resources?.simFailPenalty ?? .1) * 100) })}</p>
         <h3 style="margin-top:12px">${t('learningObjectives')}</h3>${(s.objectives || []).map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}
@@ -194,10 +208,10 @@ export function panelHtml(nodeId) {
   const g = gainsFor(m);
   return `<div class="panel-head">${close}
     <div class="row" style="gap:12px"><div class="type-ico">${icon(TYPE_ICON[m.type])}</div><div><div class="upper">${t('type_' + m.type)}${m.optional ? ' · ' + t('sideMission') : ''}</div><h2 style="margin:2px 0 0">${esc(L(m.title))}${missingLang(m.title) ? '<span class="lang-flag">EN</span>' : ''}</h2></div></div>
-    <div class="row wrap" style="margin-top:12px;gap:6px"><span class="chip">${esc(L(tp.title))} · D${depthOf(tp)}</span><span class="chip ${st === 'completed' || st === 'current' || st === 'available' ? 'mint' : 'lock'}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'spark', 'sm')} ${t('state_' + st)}</span>${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}</div></div>
+    <div class="row wrap" style="margin-top:12px;gap:6px"><span class="chip">${esc(L(tp.title))} · D${depthOf(tp)}</span><span class="chip status-flag ${st === 'completed' || st === 'current' || st === 'available' ? 'mint' : 'lock'}">${icon(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : 'spark', 'sm')} ${t('state_' + st)}</span>${recommended(m) ? `<span class="chip gold">${icon('star', 'sm')} ${t('recommendedForYou')}</span>` : ''}</div></div>
     <div class="panel-body"><p>${esc(L(m.description))}</p>
       <h3>${st === 'completed' ? t('retakeGain') : t('youGain')}</h3>
-      <div class="row wrap" style="gap:8px">${st === 'completed' ? (canRetake(m) ? RES.filter(r => retakeGains(m)[r]).map(r => resChip(r, retakeGains(m)[r])).join(' ') : `<span class="small muted">${t('retakeTomorrow')}</span>`) : gainChips(m)}<span class="res-chip" style="background:rgba(255,255,255,.06);color:var(--gold)">${icon('bolt')} +${xpFor(m)} XP</span></div>
+      <div class="res-gain-box">${st === 'completed' ? RES.filter(r => retakeGains(m)[r]).map(r => resChip(r, retakeGains(m)[r], { lg: true })).join(' ') : gainChips(m, { lg: true })}${st === 'completed' ? '' : `<span class="chip gold xp-tag">${icon('bolt', 'sm')} +${xpFor(m)} XP</span>`}</div>
       ${RES.some(r => g[r] && S.p.res[r] + g[r] > cap()) && st !== 'completed' ? `<p class="tiny muted" style="margin-top:6px">${t('capWarn', { cap: cap() })}</p>` : ''}
       <div class="meta-grid"><div><span>${t('duration')}</span><b>${minutesOf(m)} min</b></div><div><span>${t('difficulty')}</span><b>${difficulty(tp.id)}</b></div></div>
       <h3>${t('learningObjectives')}</h3>${(m.objectives || []).map(o => `<div class="obj">${icon('target', 'sm')}<span>${esc(L(o))}</span></div>`).join('')}
@@ -221,15 +235,15 @@ function openPanel(host, nodeId) {
 function pathHtml(lay, filter) {
   return depths().map(d => {
     const un = depthUnlocked(d.depth);
-    return `<div class="card ${un ? '' : 'flat'}" style="margin:22px 0 6px;padding:14px 16px;${un ? 'background:var(--mint);color:#0E3A2F;border:0' : ''}">
-        <div class="upper" style="${un ? 'color:#0E3A2F' : ''}">${t('depth')} ${d.depth} · ${t('capShort')} ${d.cap}%${un ? '' : ' · ' + t('locked')}</div><b style="font-size:17px">${esc(L(d.title))}</b></div>` +
+    return `<div class="card ${un ? '' : 'flat'}" style="margin:22px 0 6px;padding:14px 16px;${un ? 'background:var(--box-bg);color:var(--box-fg);border:0;border-left:5px solid var(--box-facet)' : ''}">
+        <div class="upper" style="${un ? 'color:var(--box-fg)' : ''}">${t('depth')} ${d.depth}${un ? '' : ' · ' + t('locked')}</div><b style="font-size:17px">${esc(L(d.title))}</b></div>` +
       topicsAt(d.depth).map(tp => {
         const p = topicProgress(tp);
         const nodes = lay.nodes.filter(n => n.topic.id === tp.id);
         const order = [...nodes.filter(n => n.kind !== 'sim'), ...nodes.filter(n => n.kind === 'sim')];
-        return `<div class="path-topic"><div class="card" style="${un ? `border-color:${tp.accent}66` : 'opacity:.7'}">
-            <div class="type-ico" style="background:${un ? tp.accent + '33' : 'var(--bg-2)'};color:${un ? tp.accent : 'var(--text-2)'}">${icon(un ? tp.icon : 'lock')}</div>
-            <div style="flex:1;min-width:0"><b>${esc(L(tp.title))}</b><div class="progress" style="height:4px;margin-top:6px"><i style="width:${p.pct}%;background:${tp.accent}"></i></div></div>
+        return `<div class="path-topic"><div class="card" style="${un ? `border-color:${C.brand}66` : 'opacity:.7'}">
+            <div class="type-ico" style="background:${un ? C.brand + '18' : 'var(--bg-2)'};color:${un ? C.brand : 'var(--text-2)'};border-color:${un ? C.brand + '33' : 'var(--line)'}">${icon(un ? tp.icon : 'lock')}</div>
+            <div style="flex:1;min-width:0"><b>${esc(L(tp.title))}</b><div class="progress" style="height:4px;margin-top:6px"><i style="width:${p.pct}%;background:${C.brand}"></i></div></div>
             <span class="small muted">${p.got}/${p.total}</span></div></div>
           <div class="path-nodes">${order.map((n, k) => {
             const st = stateOf(n); const off = n.kind === 'sim' ? 0 : [0, 60, 80, 40, -40, -80, -60][k % 7];
@@ -238,8 +252,8 @@ function pathHtml(lay, filter) {
             const dim = filter && filter !== 'all' && (n.kind === 'sim' || !g[filter] || st === 'completed');
             return `<button class="path-node ${n.kind === 'sim' ? 'sim' : ''} ${st} ${dim ? 'dimmed' : ''}" data-node="${esc(n.id)}" style="transform:translateX(${off}px)" aria-label="${esc(title)} – ${t('state_' + st)}">
               <svg viewBox="-50 -50 100 100">${n.kind === 'sim'
-                ? `<rect x="-44" y="-44" width="88" height="88" rx="26" fill="${st === 'completed' ? '#1F7A5A' : st === 'locked' ? '#134A3B' : '#F5C76B'}" stroke="${st === 'locked' ? '#2E5A4B' : '#FFE2A3'}" stroke-width="3"/><g transform="translate(-18 -18) scale(1.5)" fill="none" stroke="${st === 'locked' ? '#B5D3C6' : st === 'completed' ? '#F5C76B' : '#0E3A2F'}" stroke-width="1.6">${iconPath(st === 'locked' ? 'lock' : 'controller')}</g>`
-                : `<circle r="40" fill="${st === 'completed' ? '#2C9A73' : st === 'current' ? '#78FAAE' : st === 'locked' ? '#134A3B' : '#FFF6E5'}" stroke="${st === 'locked' ? '#2E5A4B' : '#78FAAE'}" stroke-width="3" ${n.optional ? 'stroke-dasharray="6 4"' : ''}/><g transform="translate(-16 -16) scale(1.35)" fill="none" stroke="${st === 'current' || st === 'available' ? '#0E3A2F' : st === 'locked' ? '#86AA9B' : '#F7F8F2'}" stroke-width="1.8">${iconPath(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : TYPE_ICON[n.m.type])}</g>`}</svg>
+                ? `<rect x="-42" y="-42" width="84" height="84" rx="12" fill="${st === 'completed' ? C.ink : st === 'locked' ? C.locked : C.electric}" stroke="${st === 'locked' ? C.lockedStroke : C.ink}" stroke-width="3"/><g transform="translate(-18 -18) scale(1.5)" fill="none" stroke="${st === 'locked' ? C.lockedText : st === 'completed' ? C.electric : C.ink}" stroke-width="1.6">${iconPath(st === 'locked' ? 'lock' : 'controller')}</g>`
+                : `<rect x="-38" y="-38" width="76" height="76" rx="12" fill="${st === 'completed' ? C.ink : st === 'current' ? C.electric : st === 'locked' ? C.locked : C.card}" stroke="${st === 'locked' ? C.lockedStroke : C.ink}" stroke-width="3" ${n.optional ? 'stroke-dasharray="6 4"' : ''}/><g transform="translate(-16 -16) scale(1.35)" fill="none" stroke="${st === 'current' || st === 'available' ? C.ink : st === 'locked' ? C.lockedText : C.electric}" stroke-width="1.8">${iconPath(st === 'locked' ? 'lock' : st === 'completed' ? 'check' : TYPE_ICON[n.m.type])}</g>`}</svg>
               <span>${esc(title)}${n.optional ? ` · <em>${t('side')}</em>` : ''}</span>
               ${n.kind === 'mission' && st !== 'completed' ? `<span class="row" style="gap:4px;justify-content:center">${RES.filter(r => g[r]).map(r => `<span class="res-chip ${r}" style="padding:1px 6px;font-size:11px">+${g[r]}</span>`).join('')}</span>` : ''}</button>`;
           }).join('')}</div>`;
@@ -256,9 +270,9 @@ export function render(el, { q }) {
       <div class="small muted" style="margin:2px 0 10px">${t('targetHint')}</div>
       <div class="res-filter" role="group" aria-label="${t('targetHint')}"><button data-f="all" class="all">${t('allRes')}</button>${RES.map(r => `<button data-f="${r}" class="${r}">${icon(RES_ICON[r], 'sm')} ${t('m_' + r)}</button>`).join('')}</div></div></div>
     <div class="card flat legend" aria-label="${t('legend')}">
-      <span><i style="background:#2C9A73;border:2px solid #78FAAE"></i>${t('state_completed')}</span><span><i style="background:#78FAAE"></i>${t('state_current')}</span>
-      <span><i style="background:#FFF6E5;border:2px solid #78FAAE"></i>${t('state_available')}</span><span><i style="background:#134A3B;border:2px solid #2E5A4B"></i>${t('state_locked')}</span>
-      <span><i style="border:2px dashed #78FAAE"></i>${t('sideMission')}</span><span><i style="background:#F5C76B;border-radius:4px"></i>${t('type_simulation')}</span>
+      <span><i style="background:var(--box-bg);border:2px solid var(--box-bg);border-radius:4px"></i>${t('state_completed')}</span><span><i style="background:var(--electric);border:2px solid var(--emerald);border-radius:4px"></i>${t('state_current')}</span>
+      <span><i style="background:var(--card);border:2px solid var(--ink);border-radius:4px"></i>${t('state_available')}</span><span><i style="background:var(--bg-2);border:2px solid var(--line-2);border-radius:4px"></i>${t('state_locked')}</span>
+      <span><i style="border:2px dashed var(--ink);border-radius:4px"></i>${t('sideMission')}</span><span><i style="background:var(--electric);border:2px solid var(--emerald);border-radius:9px"></i>${t('type_simulation')}</span>
       ${RES.map(r => `<span><i style="background:${resColor(r)}"></i>${t('m_' + r)}</span>`).join('')}
     </div>
     <svg class="graph" id="graph" role="application" aria-label="${t('graphAria')}">
@@ -268,7 +282,7 @@ export function render(el, { q }) {
         ${lay.clusters.map(c => `<g style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${hubSvg(c)}</g>`).join('')}<g id="nodes"></g></g>
     </svg>
     <div class="graph-ctrl"><button class="icon-btn" data-z="in" aria-label="${t('zoomIn')}">${icon('plus')}</button><button class="icon-btn" data-z="out" aria-label="${t('zoomOut')}">${icon('minus')}</button><button class="icon-btn" data-z="fit" aria-label="${t('overview')}" title="${t('overview')}">${icon('fit')}</button><button class="icon-btn" data-z="me" aria-label="${t('focusCurrent')}" title="${t('focusCurrent')}">${icon('crosshair')}</button></div>
-    <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${lay.w} ${lay.h}">${lay.bands.map(b => `<rect x="0" y="${b.y - DY / 2 + 30}" width="${lay.w}" height="${DY - 60}" rx="60" fill="${depthUnlocked(b.depth) ? 'rgba(120,250,174,.08)' : 'rgba(4,26,20,.4)'}"/>`).join('')}${lay.clusters.map(c => `<circle cx="${c.x}" cy="${c.y}" r="${R + 40}" fill="${topicUnlocked(c.topic) ? c.topic.accent : '#2E5A4B'}" opacity="${topicUnlocked(c.topic) ? .45 : .5}"/>`).join('')}<rect id="mm-vp" fill="none" stroke="#78FAAE" stroke-width="22" rx="30"/></svg></div>
+    <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${lay.w} ${lay.h}">${lay.bands.map(b => `<rect x="0" y="${b.y - DY / 2 + 30}" width="${lay.w}" height="${DY - 60}" rx="28" fill="${depthUnlocked(b.depth) ? C.bandOn : C.surface2}"/>`).join('')}${lay.clusters.map(c => `<rect x="${c.x - R - 30}" y="${c.y - R - 20}" width="${(R + 30) * 2}" height="${(R + 20) * 2}" rx="40" fill="${topicUnlocked(c.topic) ? c.topic.accent : C.lockedStroke}" opacity="${topicUnlocked(c.topic) ? .4 : .45}"/>`).join('')}<rect id="mm-vp" fill="none" stroke="${C.ink}" stroke-width="26" rx="24"/></svg></div>
     <div class="path"><div class="res-filter" style="margin-bottom:6px">${['all', ...RES].map(r => `<button data-f="${r}" class="${r}">${r === 'all' ? t('allRes') : icon(RES_ICON[r], 'sm') + ' ' + t('m_' + r)}</button>`).join('')}</div><div id="pathlist"></div></div>
   </div>`;
 
@@ -298,7 +312,11 @@ export function render(el, { q }) {
   const focusCurrent = () => {
     const cur = lay.nodes.find(n => stateOf(n) === 'current') || lay.nodes.find(n => stateOf(n) === 'available');
     const c = cur ? lay.clusters.find(x => x.topic.id === cur.topic.id) : lay.clusters[0];
-    centerOn(c.x, c.y + 30, zoomFor());
+    // keep the whole island (with its labels) clear of the floating header card
+    const r = svg.getBoundingClientRect(), hud = host.querySelector('.graph-hud');
+    const top = hud && getComputedStyle(hud).display !== 'none' ? hud.getBoundingClientRect().bottom - r.top + 12 : 0;
+    const k = Math.min(1, (r.height - top - 16) / (R * 2 + 250));
+    view.k = k; view.x = r.width / 2 - c.x * k; view.y = top + (r.height - top) / 2 - (c.y + 10) * k; apply();
   };
   const zoom = (f, cx, cy) => {
     const r = svg.getBoundingClientRect();

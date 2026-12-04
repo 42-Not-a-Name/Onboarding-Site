@@ -59,7 +59,7 @@ export function timeLeft(deadline) {
 export function urgent(deadline) { return new Date(deadline).getTime() - Date.now() < 24 * 36e5; }
 
 function rewardChips(x) {
-  return `${x.reward?.xp ? `<span class="res-chip" style="background:rgba(245,199,107,.14);color:var(--gold)">${icon('bolt')} +${x.reward.xp} XP</span>` : ''}${['reputation', 'budget', 'productivity'].filter(k => x.reward?.[k]).map(k => resChip(k, x.reward[k])).join(' ')}`;
+  return `${x.reward?.xp ? `<span class="res-chip budget">${icon('bolt')} +${x.reward.xp} XP</span>` : ''}${['reputation', 'budget', 'productivity'].filter(k => x.reward?.[k]).map(k => resChip(k, x.reward[k])).join(' ')}`;
 }
 
 export function taskCard(x) {
@@ -99,7 +99,7 @@ export function openTask(id, after) {
   const x = S.tasks.find(y => y.id === id); if (!x) return;
   const m = x.mission && mission(x.mission);
   const md = modal(`<div class="modal-body">
-      <div class="row" style="gap:12px"><div class="type-ico" style="background:var(--gold);color:#0E3A2F">${icon('clipboard')}</div><div><div class="upper gold">${t('taskFromHr')}</div><h2 style="margin:2px 0 0">${esc(x.title)}</h2></div></div>
+      <div class="row" style="gap:12px"><div class="type-ico" style="background:var(--gold-fill);color:#0E3A2F;border-color:transparent">${icon('clipboard')}</div><div><div class="upper gold">${t('taskFromHr')}</div><h2 style="margin:2px 0 0">${esc(x.title)}</h2></div></div>
       <div class="row wrap" style="gap:6px;margin:14px 0">${x.state === 'open' ? `<span class="chip ${urgent(x.deadline) ? 'red' : ''}">${icon('clock', 'sm')} ${t('deadline')}: ${new Date(x.deadline).toLocaleString(S.lang)} · ${timeLeft(x.deadline)}</span>` : `<span class="chip ${x.state === 'done' ? 'mint' : 'red'}">${x.state === 'done' ? t('taskDone') : t('taskMissed')}</span>`}</div>
       ${x.description ? `<p style="white-space:pre-wrap">${esc(x.description)}</p>` : ''}
       <div class="upper" style="margin:12px 0 6px">${t('reward')}</div><div class="row wrap" style="gap:6px">${rewardChips(x) || '—'}</div>

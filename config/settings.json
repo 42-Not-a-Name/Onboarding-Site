@@ -20,9 +20,9 @@
     "quizPerfectBonus": 10
   },
   "levels": {
-    "comment": "XP needed for level n = a*(n-1)^2 + b*(n-1)",
-    "a": 5,
-    "b": 25,
+    "comment": "100 XP per full level (= 1 completed module). Each full level adds +50 resource cap.",
+    "a": 0,
+    "b": 100,
     "max": 20,
     "ranks": [
       {
@@ -411,9 +411,9 @@
     },
     "simFailPenalty": 0.1,
     "colors": {
-      "reputation": "#FF9A85",
-      "budget": "#F5C76B",
-      "productivity": "#7CC8FF"
+      "reputation": "#E53226",
+      "budget": "#DC6A00",
+      "productivity": "#007AE6"
     },
     "retakeFactor": 0.5
   },
