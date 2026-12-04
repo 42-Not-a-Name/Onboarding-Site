@@ -552,3 +552,18 @@ export function planterSprite(w = 60) {
     p.outline(OL); floorShadow(p, w / 2, 29, w / 2 - 1, 1.4);
   }, { ox: w / 2, oy: 29 });
 }
+
+/** "Test your knowledge" kiosk for the common space: a standing touch screen with a question mark. */
+export function kioskSprite() {
+  return sprite('kiosk', 22, 44, p => {
+    p.block(4, 38, 14, 4, '#3A4744'); p.hl(5, 38, 12, '#56655F');
+    p.rect(9, 20, 4, 18, '#6F7E7A'); p.vl(9, 20, 18, '#93A29D');
+    p.block(0, 0, 22, 22, '#0E3A2F'); p.hl(1, 1, 20, '#1B5A47');
+    p.rect(2, 3, 18, 15, '#123F33');
+    p.rect(3, 4, 16, 13, '#1D4F40');
+    text(p, '?', 9, 6, '#78FAAE');
+    p.hl(5, 15, 4, '#78FAAE'); p.hl(13, 15, 4, '#4EC48A');
+    p.rect(9, 19, 4, 1, '#78FAAE');
+    p.outline(OL); floorShadow(p, 11, 42, 8, 1.4);
+  }, { ox: 11, oy: 42 });
+}

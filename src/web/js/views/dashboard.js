@@ -3,7 +3,7 @@ import { S, L, nextStep, levelProgress, rankOf, nextRank, xpForLevel, journeySta
   depths, targetSim, simRequirements, boosters, gainsFor, depthOf, simReady, requiredLevel } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, hexBadge, mentorAvatar, ring, landscape, gainChips, resBar, resChip, reqTitle, nextGainChips } from '../ui.js';
+import { esc, hexBadge, tierBadge, mentorAvatar, ring, landscape, gainChips, resBar, resChip, reqTitle, nextGainChips } from '../ui.js';
 
 function typeBadge(type) {
   return `<div class="type-badge">${icon(TYPE_ICON[type] || type, 'lg')}</div>`;
@@ -82,7 +82,7 @@ export function render(el) {
   }
 
   const earned = settings().achievements.filter(a => S.p.achievements[a.id]).sort((a, b) => S.p.achievements[b.id] - S.p.achievements[a.id]);
-  const badges = earned.slice(0, 5).map(a => `<div class="badge" title="${esc(L(a.title))}">${hexBadge('gold')}${icon(a.icon)}</div>`).join('')
+  const badges = earned.slice(0, 5).map(a => `<div class="badge earned-badge tier-${a.rarity || 'common'}" title="${esc(L(a.title))}">${tierBadge()}${icon(a.icon)}</div>`).join('')
     || settings().achievements.slice(0, 4).map(a => `<div class="badge locked" title="${esc(L(a.title))}">${hexBadge('locked')}${icon(a.icon)}</div>`).join('');
   const nextDepth = depths().find(x => x.depth > maxDepth());
 

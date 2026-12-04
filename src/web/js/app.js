@@ -1,4 +1,4 @@
-import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, nextStep, RES, RES_ICON, cap, streakNow, track } from './state.js';
+import { S, loadProgress, save, syncNow, applyGrants, L, levelProgress, rankOf, nextStep, RES, RES_ICON, cap, streakNow, track, settings } from './state.js';
 import { t, setLang } from './i18n.js';
 import { icon } from './icons.js';
 import { $, esc, brandMark, modal, mentorAvatar, wordmark, brandLockup, pictomark, facets } from './ui.js';
@@ -38,6 +38,7 @@ const NAV = [
 const MOBILE_NAV = ['office', 'journey', 'mentor', 'leaderboard', 'achievements'];
 
 let cleanup = null;
+let simLock = null;
 let prevImmersive = null;
 let tourTimer = null;
 const announcedCosmetics = new Set();
@@ -181,6 +182,9 @@ function route() {
     return;
   }
 
+  // a running simulation can't be left until it is finished (refreshing resumes it)
+  if (simLock && location.hash !== simLock && !location.hash.startsWith(simLock.replace(/\/play$/, '/review'))) { location.hash = simLock; return; }
+  if (simLock && location.hash.startsWith(simLock.replace(/\/play$/, '/review'))) simLock = null;
   let name = parts[0] || (S.p.settings.viewMode === 'menu' ? 'dashboard' : 'office');
   const views = {
     office: [world, 'office'], kitchen: [world, 'office'], dashboard: [dashboard, 'dashboard'], journey: [journey, 'journey'], mission: [missionView, 'journey'],
@@ -196,6 +200,14 @@ function route() {
   };
   if (!views[name]) name = 'dashboard';
   const [mod, active] = views[name];
+  if (name === 'sim' && parts[2] === 'play') { // full screen, no chrome, no mentor dock
+    simLock = location.hash;
+    prevImmersive = null;
+    document.body.classList.remove('in-monitor');
+    app.innerHTML = '<main id="view" class="content wide sim-fullscreen" tabindex="-1"></main>';
+    cleanup = mod.render($('#view'), { name, parts: parts.slice(1), q }) || null;
+    return;
+  }
   const immersive = name === 'office' || name === 'kitchen';
   const riseIn = prevImmersive === true && !immersive;
   const dropOut = prevImmersive === false && immersive && !S.p.settings.reduceMotion;
@@ -446,6 +458,29 @@ function shell(app, active, immersive, riseIn) {
   }
 }
 
+// Each kind of notification has its own colour (rarity colours for achievements, resource colours for the rest).
+const NOTIF = { achievement: { icon: 'trophy' }, level: { icon: 'crown' }, depth: { icon: 'layers' }, streak: { icon: 'bolt' },
+  task: { icon: 'clipboard' }, missed: { icon: 'clock' }, hr: { icon: 'users' }, info: { icon: 'bell' } };
+const NOTIF_ORDER = ['achievement', 'level', 'depth', 'streak', 'task', 'missed', 'hr', 'info'];
+function notifKind(n) {
+  if (NOTIF[n.kind] && n.kind !== 'info') return n.kind;
+  const en = (n.text?.en || n.text || '').toLowerCase(); // older notifications were saved without a kind
+  if (en.startsWith('achievement')) return 'achievement';
+  if (en.startsWith('level')) return 'level';
+  if (en.startsWith('depth')) return 'depth';
+  if (en.includes('streak')) return 'streak';
+  if (en.startsWith('new task')) return 'task';
+  if (en.startsWith('task missed')) return 'missed';
+  if (en.startsWith('hr ')) return 'hr';
+  return 'info';
+}
+function notifRow(n) {
+  const k = notifKind(n);
+  const ach = k === 'achievement' ? settings().achievements.find(a => (n.text?.en || '').endsWith(a.title.en)) : null;
+  const tier = k === 'achievement' ? ` tier-${n.rarity || ach?.rarity || 'common'}` : '';
+  return `<div class="notif notif-${k}${tier} ${n.read ? '' : 'unread'}"><span class="notif-ico">${icon(n.icon || ach?.icon || NOTIF[k].icon, 'sm')}</span>
+    <div style="min-width:0;flex:1"><div class="notif-kind">${t('notif_' + k)}${tier ? ` · ${t('characterRarity_' + (n.rarity || ach?.rarity || 'common'))}` : ''}</div><div class="small">${esc(L(n.text))}</div><div class="tiny muted">${new Date(n.at).toLocaleString(S.lang)}</div></div>${n.read ? '' : '<span class="notif-dot"></span>'}</div>`;
+}
 export function openNotifications() {
   const list = S.p.notifications;
   const tasks = S.tasks;
@@ -454,7 +489,8 @@ export function openNotifications() {
       <div class="upper" style="margin:14px 0 8px">${t('tasksFromHr')}</div>
       <div class="stack">${tasks.length ? [...tasks].sort((a, b) => (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1)).map(taskCard).join('') : `<p class="small muted">${t('noTasks')}</p>`}</div>
       <div class="upper" style="margin:20px 0 4px">${t('updates')}</div>
-      ${list.length ? list.slice(0, 15).map(n => `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">${icon(n.read ? 'bell' : 'spark')}<div><div class="small">${esc(L(n.text))}</div><div class="tiny muted">${new Date(n.at).toLocaleString(S.lang)}</div></div></div>`).join('') : `<p class="small muted">${t('noNotifications')}</p>`}</div>
+      ${list.length ? `<div class="notif-legend">${NOTIF_ORDER.filter(k => list.some(n => notifKind(n) === k)).map(k => `<span class="notif-pill notif-${k}">${icon(NOTIF[k].icon, 'sm')} ${t('notif_' + k)}</span>`).join('')}</div>
+        <div class="notif-list">${list.slice(0, 15).map(notifRow).join('')}</div>` : `<p class="small muted">${t('noNotifications')}</p>`}</div>
       <div class="modal-foot"><button class="btn primary" data-close>${t('close')}</button></div>`,
     { onClose: () => { list.forEach(n => { n.read = true; }); tasks.forEach(x => { S.p.taskSeenInBell[x.id] = true; }); save(); refreshChrome(); } });
   m.el.querySelectorAll('[data-task]').forEach(b => { b.onclick = () => { m.close(); openTask(b.dataset.task, () => route()); }; });
@@ -477,7 +513,7 @@ function bindChrome() {
         <div class="row" style="justify-content:space-between"><span class="muted">${t('q_experience')}</span><b>${esc(t('exp_' + pr.experience))}</b></div>
         ${pr.dept ? `<div class="row" style="justify-content:space-between"><span class="muted">${t('q_dept')}</span><b>${esc(t('dept_' + pr.dept))}</b></div>` : ''}
       </div></div>
-      <div class="modal-foot"><a class="btn primary" href="#/wardrobe" data-close>${icon('hanger')} ${t('nav_wardrobe')}</a><a class="btn" href="#/settings" data-close>${icon('settings')} ${t('nav_settings')}</a><a class="btn" href="#/admin" data-close>${icon('sliders')} ${t('adminArea')}</a>${S.user ? `<button class="btn danger" data-act="signout">${icon('logout')} ${t('signOut')}</button>` : ''}</div>`);
+      <div class="modal-foot"><a class="btn primary" href="#/wardrobe" data-close>${icon('hanger')} ${t('nav_wardrobe')}</a><a class="btn" href="#/settings" data-close>${icon('settings')} ${t('nav_settings')}</a>${sessionStorage.getItem('lq.admin') ? `<a class="btn" href="#/admin" data-close>${icon('sliders')} ${t('adminArea')}</a>` : ''}${S.user ? `<button class="btn danger" data-act="signout">${icon('logout')} ${t('signOut')}</button>` : ''}</div>`);
     const so = m.el.querySelector('[data-act="signout"]'); if (so) so.onclick = signOut;
   };
 }

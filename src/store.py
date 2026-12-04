@@ -48,6 +48,24 @@ def lessons() -> dict:
     return _read_json(PROCESSED, {"generatedAt": None, "lessons": {}})
 
 
+DIGEST = ROOT / "data" / "processed" / "digest.json"
+
+
+def digest() -> dict:
+    """Module key points and practice questions made by `make digest` (pipelines/digest.py)."""
+    return _read_json(DIGEST, {"generatedAt": None, "journeys": {}})
+
+
+def rebuild_digest() -> dict:
+    """Run the digest pipeline in-process (admin button) and return the fresh digest."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("digest_pipeline", ROOT / "pipelines" / "digest.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.main()
+    return digest()
+
+
 def prompt(name: str) -> str:
     return (CONFIG / "prompts" / f"{name}.md").read_text(encoding="utf-8")
 

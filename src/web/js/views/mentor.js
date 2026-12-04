@@ -15,8 +15,7 @@ export async function askMentor(messages) {
       : { title: L(nxt.m.title), minutes: minutesOf(nxt.m), xp: xpFor(nxt.m) }) : null,
   };
   S.p.mentorQuestions++;
-  const fresh = checkAchievements(); save();
-  if (fresh.length) toast(`${t('achievementUnlocked')}: ${L(fresh[0].title)}`);
+  checkAchievements(); save();
   try {
     const r = await fetch('/api/ai/mentor', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messages, lang: S.lang, journey: S.data.journey.id, progress }) });

@@ -43,6 +43,12 @@ make ingest
 
 `pipelines/ingest.py` reads every `.pptx` and `.docx` in `data/raw/` (stdlib zip + XML parsing), pairs each deck with its commentary, and writes `data/processed/lessons.json`: slides with titles, bullet points, narration paragraphs and timecodes. Files that are not lessons (e.g. the hackathon intro deck) are skipped and listed. Do not edit generated data by hand.
 
+```sh
+make digest
+```
+
+`pipelines/digest.py` digests the fed data (the ingested lessons, the journey content in `config/journeys/` and the always-available resources) into `data/processed/digest.json`: per module the key points, the source lessons and a bank of practice questions. The bank holds the authored quizzes plus questions generated from the content (term definitions, slide topics, lesson goals), so new lessons in `data/raw/` grow the quiz after `make ingest digest`. The app fetches it through `/api/bootstrap` and `/api/digest`; admins can rebuild it from *Admin → Overview → Rebuild question bank*. `make run` builds it once if it is missing.
+
 ## Run app
 
 ```sh
@@ -52,7 +58,8 @@ make run
 - URL: **http://localhost:8000**
 - Learner: sign in with **any username** (e.g. `alex`). The prototype uses no learner password. The first sign-in starts the questionnaire, character creator, and office tour. Progress is saved on the server per user and cached in the browser.
 - Admin (HR / learning admins): **http://localhost:8000/#/admin**, test login **`admin` / `changeme`** (from `APP_ADMIN_USER` / `APP_ADMIN_PASSWORD` in `.env`).
-- Demo shortcut: *Settings → Demo tools* jumps ahead (depth 1 lessons done → first simulation ready, or depth 1 passed + depth 2 lessons done → "The Difficult Conversation").
+- Demo shortcuts: *Settings → Demo tools* has one-click buttons – give 100 XP, give resources, unlock the next depth, reset common-space conversations, reset pop quizzes, unlock an achievement (shows the bubble), complete module 1 or modules 1–2.
+- The *Admin area* link only appears for someone signed in as admin. Admins sign in from the login screen link or **#/admin**.
 
 Open [preview.html](preview.html) directly in a browser to see the standalone design preview. Use `make run` for the integrated app.
 
@@ -91,6 +98,9 @@ Set `LLM_API_KEY` in `.env` to use a real model for the AI Mentor chat and the p
 ## Demo flow (for the pitch)
 
 0. **Office home**: the learner lands in an isometric office. Click the **computer** (lessons, journey, library, mentor…), **whiteboard** (next simulation), **bookshelf** (library), **trophies**, **calendar** (streak), **inbox** (HR tasks) or **Sprout** (AI mentor). The **door** leads to the **common space**: colleagues start conversations whose answers add or cost resources (once per colleague per day), and **pop quizzes** repeat questions from passed quizzes. The **Your work** side panel (toggle) shows the current lesson, HR tasks, streak, next simulation and the weekly leaderboard. **Menu view** switches to the classic screens at any time.
+0. **Test your knowledge**: the quiz kiosk in the common space and the banner at the top of the *Resource Library* start a mixed quiz over every module up to the current one (or modules you pick). Questions come from the digest. Each correct answer gives +2 of the resource its topic trains (shown right away, daily cap 30); wrong answers never cost anything, and the result shows the total gained. Passing (70 %+) also gives XP once a day. All values are in `config/settings.json` → `knowledgeTest`. The result shows the score per module and the missed questions with links back to the lessons.
+0. **Achievements**: each unlock pops up as its own bubble (never inside the lesson summary). Badges have a rarity – common, uncommon, rare, epic, legendary – shown with the same tier colours as the wardrobe; earned badges are framed and coloured, locked ones stay grey with progress.
+0. **Notifications**: the bell colours every update by kind – achievements in their rarity colour, level ups, new depths, streaks, new HR tasks and missed tasks – with a legend on top.
 0. **Streaks**: daily learning builds a streak with milestone rewards. The **leaderboard** shows weekly and all-time XP, with an anonymous display option and fictional demo colleagues.
 0. **HR tasks**: admin → *Users & tasks* → pick learners, title, deadline, reward, penalty, optional linked lesson. The task appears in the learner's bell and side panel with a countdown; linked tasks complete automatically with the lesson; missed deadlines cost the configured resources.
 
@@ -98,9 +108,9 @@ Set `LLM_API_KEY` in `.env` to use a real model for the AI Mentor chat and the p
 2. Guided tour of all pages.
 3. **Command Center** → resources vs. the next simulation's requirements → *Continue* (picks the lesson that boosts what you lack) → XP + resource reward animation, level-ups, badges.
 4. **My Journey**: depth bands with topic islands (pan, zoom, overview, minimap; mobile: vertical path). *Target a resource* highlights missions that give it. Click any node for gains, requirements and lock reasons.
-5. **Simulation**: briefing → the camera flies from the whole office into the room where the conversation happens (*Overview* zooms back out). Lines appear as **speech bubbles over people's heads** (typed out) as well as in the dialogue panel; narration appears as a caption. After each decision, faces change (happy, neutral, worried, sad, angry, surprised) and stay changed in later scenes. The resource changes pop up over the person you are talking to (e.g. **+6 ❤**, **−4 💼**), with a green or red flash. Some moments are **timed**: if you hesitate, the situation decides for you; this can be turned off in *Settings*. Inbox, policy drawer and optional investigations are still there. The decisions per run are 7 for *Week One*, 9–11 for *The Difficult Conversation* (depending on your route) and 8 for *The January Vacation Puzzle*, with consequences that come back later: conditional lines and epilogues.
+5. **Simulation**: runs full screen without the menus or the AI Mentor and can't be left until it is finished (a refresh resumes it). Briefing → the camera flies from the whole office into the room where the conversation happens (*Overview* zooms back out). Lines appear as **speech bubbles over people's heads** (typed out) as well as in the dialogue panel; narration appears as a caption. After each decision, faces change (happy, neutral, worried, sad, angry, surprised) and stay changed in later scenes. The resource changes pop up over the person you are talking to (e.g. **+6 ❤**, **−4 💼**), with a green or red flash. Some moments are **timed**: if you hesitate, the situation decides for you; this can be turned off in *Settings*. Inbox, policy drawer and optional investigations are still there. The decisions per run are 7 for *Week One*, 9–11 for *The Difficult Conversation* (depending on your route) and 8 for *The January Vacation Puzzle*, with consequences that come back later: conditional lines and epilogues.
 6. **AI review**: competency radar, decision timeline, strengths, areas to develop, alternative approaches and recommended lessons for your next attempt.
-7. **Admin**: drag-and-drop mission ordering, mission/topic editor (EN + CZ fields, prerequisites, XP, draft/publish), new journeys, simulation JSON editor with validator, XP settings, analytics, *Preview as learner*.
+7. **Admin**: an *Overview* with learner and content numbers, quick actions and a content-health checklist (drafts, missing Czech texts, empty modules, question bank). *Add new* opens one wizard for a module or any lesson type – only a title is needed, IDs are made from it, and new content starts as a draft. A save bar appears while there are unsaved changes. Also drag-and-drop mission ordering, mission/topic editor (EN + CZ fields, prerequisites, XP, draft/publish), new journeys, simulation JSON editor with validator, XP settings, analytics, *Preview as learner*.
 
 ## Pixel-art world
 
@@ -141,6 +151,7 @@ Brand assets (fonts, logos) belong to Škoda Auto a.s. and are used here for an 
 
 ```
 data/raw/ (Slack files) ──make ingest──▶ data/processed/lessons.json ─┐
+                         ──make digest──▶ data/processed/digest.json  ─┤  (key points + question bank)
 config/journeys/*.json   (topics, missions, quizzes…)  ───────────────┼─▶ src/server.py ──▶ browser SPA (src/web)
 config/simulations/*.json (branching scenarios)        ───────────────┤      │  stdlib HTTP + JSON API
 config/settings.json      (XP, levels, ranks, badges)  ───────────────┘      ├─ src/ai.py   LLM or offline fallback

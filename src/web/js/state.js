@@ -406,6 +406,8 @@ export function metric(name) {
     default: return 0;
   }
 }
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const rarityOf = a => RARITIES.includes(a?.rarity) ? a.rarity : 'common';
 export function checkAchievements() {
   const fresh = [];
   for (const a of settings().achievements) {
@@ -415,6 +417,9 @@ export function checkAchievements() {
       fresh.push(a);
     }
   }
+  // every unlock gets its own pop-up bubble (ui.js listens), never mixed into lesson summaries
+  fresh.forEach(a => notify({ en: `Achievement unlocked: ${a.title.en}`, cs: `Odznak získán: ${a.title.cs || a.title.en}` }, 'achievement', { rarity: rarityOf(a), icon: a.icon }));
+  if (fresh.length && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('lq:achievements', { detail: fresh }));
   return fresh;
 }
 
@@ -436,7 +441,8 @@ export function grantReward({ xp = 0, res: r = {} } = {}, { kind = 'event', lear
   }
   return award(xp, before, delta, { kind, learning });
 }
-export function notify(text) { S.p.notifications.unshift({ text, at: Date.now(), read: false }); S.p.notifications = S.p.notifications.slice(0, 30); }
+/** kind: achievement | level | depth | streak | task | missed | hr | info – each has its own colour in the bell. */
+export function notify(text, kind = 'info', extra = {}) { S.p.notifications.unshift({ text, kind, ...extra, at: Date.now(), read: false }); S.p.notifications = S.p.notifications.slice(0, 30); }
 
 /** Award XP and work out everything that changed. Returns a reward summary for the UI. */
 function bumpStreak() {
@@ -463,7 +469,7 @@ function award(xp, before, resDelta = {}, extra = {}) {
     if (streak?.milestone) {
       const d = applyGains(streak.milestone.res || {});
       for (const [r, v] of Object.entries(d)) resDelta[r] = resDelta[r] ? { ...resDelta[r], applied: resDelta[r].applied + v.applied, after: v.after } : v;
-      notify({ en: `${streak.count}-day streak milestone! Bonus resources earned.`, cs: `Milník série ${streak.count} dní! Získal/a jsi bonusové zdroje.` });
+      notify({ en: `${streak.count}-day streak milestone! Bonus resources earned.`, cs: `Milník série ${streak.count} dní! Získal/a jsi bonusové zdroje.` }, 'streak');
     }
   }
   S.p.xp += xp;
@@ -472,9 +478,9 @@ function award(xp, before, resDelta = {}, extra = {}) {
   const levelAfter = levelOf();
   const newlyUnlocked = topics().filter(t => !before.topics.has(t.id) && topicUnlocked(t));
   const newDepth = maxDepth() > before.depth ? depthInfo(maxDepth()) : null;
+  if (newDepth) notify({ en: `Depth ${newDepth.depth} unlocked: ${newDepth.title?.en || ''}`, cs: `Odemčena hloubka ${newDepth.depth}: ${newDepth.title?.cs || newDepth.title?.en || ''}` }, 'depth');
   const achievements = checkAchievements();
-  achievements.forEach(a => notify({ en: `Achievement unlocked: ${a.title.en}`, cs: `Odznak získán: ${a.title.cs || a.title.en}` }));
-  if (levelAfter > levelBefore) notify({ en: `Level ${levelAfter} reached! Resource cap raised to ${cap(levelAfter)}.`, cs: `Úroveň ${levelAfter} dosažena! Limit zdrojů zvýšen na ${cap(levelAfter)}.` });
+  if (levelAfter > levelBefore) notify({ en: `Level ${levelAfter} reached! Resource cap raised to ${cap(levelAfter)}.`, cs: `Úroveň ${levelAfter} dosažena! Limit zdrojů zvýšen na ${cap(levelAfter)}.` }, 'level');
   const capAfter = cap();
   const capGrew = capAfter > before.cap ? { before: before.cap, after: capAfter } : null;
   save();
@@ -562,7 +568,7 @@ export function applyGrants(grants = []) {
     S.p.appliedGrants[g.id] = Date.now();
     if (g.level) S.p.xp = xpForLevel(g.level);
     if (g.depth) S.p.depthOverride = g.depth;
-    notify({ en: `HR set your level${g.level ? ` to ${g.level}` : ''}${g.depth ? ` and opened depth ${g.depth}` : ''}.`, cs: `HR ti nastavilo úroveň${g.level ? ` ${g.level}` : ''}${g.depth ? ` a otevřelo hloubku ${g.depth}` : ''}.` });
+    notify({ en: `HR set your level${g.level ? ` to ${g.level}` : ''}${g.depth ? ` and opened depth ${g.depth}` : ''}.`, cs: `HR ti nastavilo úroveň${g.level ? ` ${g.level}` : ''}${g.depth ? ` a otevřelo hloubku ${g.depth}` : ''}.` }, 'hr');
     changed = true;
   }
   if (changed) { _nextKey = ''; checkAchievements(); save(); }

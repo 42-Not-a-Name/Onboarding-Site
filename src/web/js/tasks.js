@@ -24,7 +24,7 @@ export async function fetchTasks({ silent = false } = {}) {
     const fresh = tasks.filter(x => !known.has(x.id) && x.state === 'open' && !S.p.seenTasks?.[x.id]);
     if (fresh.length) {
       S.p.seenTasks ||= {};
-      fresh.forEach(x => { S.p.seenTasks[x.id] = true; notify({ en: `New task: ${x.title}`, cs: `Nový úkol: ${x.title}` }); });
+      fresh.forEach(x => { S.p.seenTasks[x.id] = true; notify({ en: `New task: ${x.title}`, cs: `Nový úkol: ${x.title}` }, 'task'); });
       save();
       if (!silent) toast(`${icon('bell', 'sm')} ${t('newTaskToast', { title: fresh[0].title })}`.replace(/<[^>]+>/g, ''), 4000);
     }
@@ -41,7 +41,7 @@ function processPenalties() {
     S.p.taskPenalized[x.id] = Date.now();
     const pen = Object.fromEntries(Object.entries(x.penalty || {}).map(([k, v]) => [k, -Math.abs(v)]));
     if (Object.keys(pen).length) grantReward({ res: pen }, { kind: 'task-missed' });
-    notify({ en: `Task missed: ${x.title}`, cs: `Úkol nesplněn: ${x.title}` });
+    notify({ en: `Task missed: ${x.title}`, cs: `Úkol nesplněn: ${x.title}` }, 'missed');
     save();
   }
 }

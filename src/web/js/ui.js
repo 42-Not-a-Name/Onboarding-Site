@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { S, L, levelProgress, rankOf, mission, topic, RES, RES_ICON, resColor, cap, gainsFor, recovering, retakeGains } from './state.js';
+import { S, L, rarityOf, levelProgress, rankOf, mission, topic, RES, RES_ICON, resColor, cap, gainsFor, recovering, retakeGains } from './state.js';
 import { t } from './i18n.js';
 import { C } from './theme.js';
 
@@ -77,6 +77,30 @@ export function hexPoints(cx, cy, r, flat = false) {
   }
   return pts.join(' ');
 }
+/** Earned achievement tile in its rarity colour (reads --tier from the parent .tier-* class). */
+export function tierBadge(inner = '') {
+  return `<svg class="hexbg tier" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="10" style="fill:var(--tier)"/><polygon points="62,6 94,6 94,34" fill="#fff" fill-opacity=".32"/>${inner}</svg>`;
+}
+/** Achievement unlocked: a separate bubble that slides in, stacks and fades on its own. */
+export function achievementBubble(list) {
+  let wrap = $('.ach-pop-stack');
+  if (!wrap) { wrap = document.createElement('div'); wrap.className = 'ach-pop-stack'; wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); document.body.append(wrap); }
+  list.forEach((a, i) => setTimeout(() => {
+    const r = rarityOf(a);
+    const el = document.createElement('a');
+    el.href = '#/achievements'; el.className = `ach-pop tier-${r}`;
+    el.innerHTML = `<div class="badge">${tierBadge()}${icon(a.icon)}</div>
+      <div class="ach-pop-text"><div class="ach-pop-kicker">${icon('trophy', 'sm')} ${t('achievementUnlocked')}</div><b>${esc(L(a.title))}</b><span>${esc(L(a.desc))}</span></div>
+      <span class="rarity-pill">${t('characterRarity_' + r)}</span>`;
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.onclick = () => close();
+    wrap.append(el);
+    while (wrap.children.length > 3) wrap.firstElementChild.remove();
+    setTimeout(close, 6000);
+  }, 450 + i * 700));
+}
+if (typeof window !== 'undefined') window.addEventListener('lq:achievements', e => achievementBubble(e.detail || []));
+
 export function hexBadge(state = 'gold', inner = '') {
   // Flow-style badge tile: flat 8px square; earned = Emerald with an Electric facet corner.
   // light mode: Electric tile + Emerald facet/icon; dark mode: Emerald tile + Electric facet/icon
@@ -186,7 +210,6 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
       : `<div class="unlock-line">${icon('controller')}<div><div class="tiny muted">${t('simUnlocked')}</div><b>${esc(L(r.next.s.title))}</b></div></div>`)
     : '';
   const topicLines = r.newlyUnlocked.map(tp => `<div class="unlock-line" style="border-color:var(--emerald)">${icon('map')}<div><div class="tiny mint">${t('newTopic')}</div><b>${esc(L(tp.title))}</b></div></div>`).join('');
-  const achLines = r.achievements.map(a => `<div class="unlock-line" style="border-color:rgba(158,99,0,.4)"><div class="badge" style="width:40px;height:40px">${hexBadge('gold')}${icon(a.icon)}</div><div><div class="tiny gold">${t('achievementUnlocked')}</div><b>${esc(L(a.title))}</b></div></div>`).join('');
   const m = modal(`
     <div class="modal-body reward" aria-live="polite">
       <div class="burst">${r.xp || affected.length ? parts : ''}</div>
@@ -200,7 +223,7 @@ export function rewardOverlay(r, { title, subtitle, onContinue, onMap, continueL
         <div class="progress" style="margin-top:6px"><i style="width:0" data-w="${lp.pct}"></i></div>
       </div>
       ${r.levelAfter > r.levelBefore ? `<div class="levelup">${icon('crown')} ${t('levelUp')} ${r.levelAfter} · ${esc(rankOf(r.levelAfter))}</div>` : ''}
-      <div style="text-align:left">${capLine}${bonusLines}${depthLine}${topicLines}${achLines}${nextLine}</div>
+      <div style="text-align:left">${capLine}${bonusLines}${depthLine}${topicLines}${nextLine}</div>
     </div>
     <div class="modal-foot">
       ${onMap ? `<button class="btn" data-act="map">${icon('map')} ${t('viewJourney')}</button>` : ''}

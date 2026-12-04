@@ -59,6 +59,12 @@ def admin_ok(headers) -> bool:
     return bool(exp and exp > time.time())
 
 
+def _digest_for(journey) -> dict:
+    d = store.digest()
+    j = d.get("journeys", {}).get((journey or {}).get("id"), {})
+    return {"generatedAt": d.get("generatedAt"), "sources": d.get("sources", {}), "modules": j.get("modules", {})}
+
+
 def bootstrap(journey_id: str, preview: bool) -> dict:
     journeys = STORE.items("journeys", preview)
     journey = journeys.get(journey_id) or next(iter(journeys.values()), None)
@@ -75,6 +81,7 @@ def bootstrap(journey_id: str, preview: bool) -> dict:
         "office": office.catalog(),
         "encounters": store._read_json(store.CONFIG / "encounters.json", {}).get("encounters", []),
         "lessons": lessons.get("lessons", {}),
+        "digest": _digest_for(journey),
         "meta": {
             "llm": ai.llm_config() is not None,
             "ingestedAt": lessons.get("generatedAt"),
@@ -183,6 +190,10 @@ class Handler(BaseHTTPRequestHandler):
                                    "tasks": USERS.all_tasks()})
         if p == "/api/health":
             return self.send_json({"ok": True, "llm": ai.llm_config() is not None})
+        if p == "/api/digest":
+            q = parse_qs(urlparse(self.path).query)
+            jid = (q.get("journey") or ["new-leader"])[0]
+            return self.send_json(_digest_for({"id": jid}))
         if p == "/api/admin/state":
             if not self.require_admin():
                 return
@@ -194,6 +205,9 @@ class Handler(BaseHTTPRequestHandler):
                             for k, v in store.lessons().get("lessons", {}).items()},
                 "resources": store.resources(),
                 "llm": ai.llm_config() is not None,
+                "ingestedAt": store.lessons().get("generatedAt"),
+                "digest": {"generatedAt": store.digest().get("generatedAt"),
+                           "questions": sum(len(m["questions"]) for j in store.digest().get("journeys", {}).values() for m in j["modules"].values())},
             })
         if p == "/api/admin/analytics":
             if not self.require_admin():
@@ -290,6 +304,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Body must be an object whose id matches the URL"}, 400)
             STORE.save_draft(parts[0], parts[1], body)
             return self.send_json({"ok": True})
+        if parts == ["digest"]:
+            d = store.rebuild_digest()
+            n = sum(len(m["questions"]) for j in d["journeys"].values() for m in j["modules"].values())
+            return self.send_json({"ok": True, "generatedAt": d["generatedAt"], "questions": n})
         if parts == ["tasks"]:
             try:
                 return self.send_json({"tasks": USERS.create_tasks(body)})

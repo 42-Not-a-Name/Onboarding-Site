@@ -274,6 +274,8 @@ function intro(el, s) {
     <style>@media (max-width:900px){.sim-intro-grid{grid-template-columns:minmax(0,1fr)!important}}</style>`;
   const rs = el.querySelector('[data-act="restart"]');
   if (rs) rs.onclick = () => { delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
+  // simulations run full screen
+  $$('a[href$="/play"], [data-act="restart"]', el).forEach(b => b.addEventListener('click', enterFullscreen));
 }
 
 // ---------------------------------------------------------------- play
@@ -289,6 +291,7 @@ function zoneView(z) {
   const minX = a - 40, maxX = c + 40, minY = Math.min(b, (ZONES[z] || ZONES.team)[1] > 0 ? b - 70 : b) - 20, maxY = d + 20;
   return [minX, minY, maxX - minX, maxY - minY];
 }
+export function enterFullscreen() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); } catch { /* not supported */ } }
 const reducedMotion = () => !!S.p.settings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function play(el, s) {
@@ -324,7 +327,7 @@ function play(el, s) {
 
   el.innerHTML = `<div class="sim">
     <div class="sim-top">
-      <button class="btn ghost sm" data-act="exit">${icon('chevLeft', 'sm')} ${t('saveExit')}</button>
+      <span class="sim-brand">${icon('controller', 'sm')}</span>
       <div style="min-width:0"><div class="upper gold">${t('workplaceSimulation')}</div><b>${esc(L(s.title))}</b></div>
       <div class="meters" id="meters" aria-live="polite"></div>
       <div class="small muted" id="stepc" style="white-space:nowrap"></div>
@@ -702,6 +705,7 @@ function play(el, s) {
     const result = { ...analyse(s, run), officeSpent: run.officeSpent || 0 };
     const reward = completeSim(s, result);
     sessionStorage.setItem('lq.reward', JSON.stringify(reward));
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     go(`#/sim/${s.id}/review`);
   }
 
@@ -724,7 +728,6 @@ function play(el, s) {
   });
   svg.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   $$('[data-tab]', el).forEach(b => { b.onclick = () => { tab = b.dataset.tab; redraw(); }; });
-  $('[data-act="exit"]', el).onclick = () => { persist(); go(`#/sim/${s.id}`); };
   const onKey = e => {
     if (tab !== 'dialog' || e.target.matches('input, textarea')) return;
     const n = s.nodes[run.node];
@@ -768,7 +771,7 @@ function review(el, s) {
     <div class="card review-hero ${a.passed ? 'glow' : ''}" style="margin-bottom:18px">
       <div><div class="verdict ${a.passed ? 'mint' : 'gold'}">${a.passed ? t('simComplete') : t('simNotYet')}</div>
         <h1 style="margin:6px 0">${esc(L(s.title))}</h1>
-        <div class="row wrap" style="gap:8px"><span class="chip gold">${icon('bolt', 'sm')} +${reward?.xp ?? 0} XP</span>${(reward?.achievements || []).map(x => `<span class="chip gold">${icon('trophy', 'sm')} ${esc(L(x.title))}</span>`).join('')}${unlockedNext ? `<span class="chip mint">${icon('layers', 'sm')} ${t('depthUnlocked')}: ${t('depth')} ${nd.depth} · ${esc(L(nd.title))}</span>` : ''}<span class="chip">${t('attempt')} ${rec.attempts}</span></div>
+        <div class="row wrap" style="gap:8px"><span class="chip gold">${icon('bolt', 'sm')} +${reward?.xp ?? 0} XP</span>${unlockedNext ? `<span class="chip mint">${icon('layers', 'sm')} ${t('depthUnlocked')}: ${t('depth')} ${nd.depth} · ${esc(L(nd.title))}</span>` : ''}<span class="chip">${t('attempt')} ${rec.attempts}</span></div>
         <div class="row" style="align-items:flex-start;margin-top:16px;gap:12px">${mentorAvatar(40)}<div id="summary" class="small" style="flex:1"><span class="typing"><i></i><i></i><i></i></span> <span class="muted">${t('mentorWriting')}</span></div></div>
       </div>
       <div style="width:min(300px,100%)" class="stack"><div class="upper">${t('inSimResult')}</div>${['reputation', 'budget', 'productivity'].map(meterRow).join('')}
@@ -794,7 +797,7 @@ function review(el, s) {
     <style>@media (max-width:900px){#rgrid{grid-template-columns:minmax(0,1fr)!important}}</style></div>`;
 
   $('[data-act="cont"]', el).onclick = () => go(unlockedNext ? `#/journey?unlocked=${nd.depth}` : '#/journey');
-  $('[data-act="retry"]', el).onclick = () => { delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
+  $('[data-act="retry"]', el).onclick = () => { enterFullscreen(); delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
   $('[data-act="decisions"]', el).onclick = () => $('#timeline', el).scrollIntoView({ behavior: 'smooth' });
   $('[data-act="mentor"]', el).onclick = () => go(`#/mentor?ask=${encodeURIComponent(t('askAboutSim', { title: L(s.title) }))}`);
 

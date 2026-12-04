@@ -5,7 +5,10 @@ import { esc, $, $$, modal, toast, brandMark, brandLockup } from '../ui.js';
 
 const TYPES = ['article', 'video', 'audio', 'quiz', 'reflection', 'real', 'discovery', 'ai'];
 const ICONS = ['compass', 'users', 'chat', 'heart', 'clipboard', 'target', 'coins', 'sprout', 'cpu', 'shield', 'flag', 'star'];
-const A = { token: sessionStorage.getItem('lq.admin'), state: null, tab: 'users', jid: 'new-leader', work: null, dirty: false, simId: null, simText: '' };
+const A = { token: sessionStorage.getItem('lq.admin'), state: null, tab: 'overview', jid: 'new-leader', work: null, dirty: false, simId: null, simText: '' };
+const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const uniqueId = (base, taken) => { let id = base || 'item', n = 2; while (taken.has(id)) id = `${base}-${n++}`; return id; };
+const TYPE_HELP = { article: 'typeHelp_article', video: 'typeHelp_video', audio: 'typeHelp_audio', quiz: 'typeHelp_quiz', reflection: 'typeHelp_reflection', real: 'typeHelp_real', discovery: 'typeHelp_discovery', ai: 'typeHelp_ai' };
 const tr = (v, l = 'en') => (v && typeof v === 'object' ? v[l] || '' : v || '');
 
 async function api(path, opts = {}) {
@@ -50,19 +53,127 @@ function pickJourney(id) {
 }
 
 function shell(app, inner) {
-  const tabs = [['users', 'users'], ['content', 'layers'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
+  const tabs = [['overview', 'home'], ['content', 'layers'], ['users', 'users'], ['journeys', 'route'], ['sims', 'controller'], ['xp', 'sliders'], ['analytics', 'chart']];
   app.innerHTML = `<div style="min-height:100vh">
     <header class="topbar"><div class="row">${brandLockup()}<span class="chip gold">${t('admin')}</span></div><div class="spacer"></div>
       <span class="chip ${A.state.llm ? 'mint' : ''}">${icon('bolt', 'sm')} ${A.state.llm ? t('llmOn') : t('llmOff')}</span>
       <a class="btn sm" href="#/">${icon('home', 'sm')} ${t('backToApp')}</a><button class="btn ghost sm" data-act="logout">${icon('logout', 'sm')}</button></header>
-    <div class="content"><div class="tabs" role="tablist">${tabs.map(([k, ic]) => `<button data-tab="${k}" class="${A.tab === k ? 'on' : ''}" role="tab">${icon(ic, 'sm')} ${t('adm_' + k)}</button>`).join('')}</div><div id="adm">${inner}</div></div></div>`;
+    <div class="content admin-content"><div class="tabs" role="tablist">${tabs.map(([k, ic]) => `<button data-tab="${k}" class="${A.tab === k ? 'on' : ''}" role="tab">${icon(ic, 'sm')} ${t('adm_' + k)}</button>`).join('')}</div><div id="adm">${inner}</div></div></div>`;
   $$('[data-tab]', app).forEach(b => { b.onclick = () => { if (A.dirty && A.tab === 'content' && !confirm(t('unsavedLeave'))) return; A.tab = b.dataset.tab; draw(app); }; });
   $('[data-act="logout"]', app).onclick = () => { sessionStorage.removeItem('lq.admin'); A.token = null; login(app); };
 }
 
 function draw(app) {
-  const views = { users, content, journeys, sims, xp, analytics };
+  const views = { overview, users, content, journeys, sims, xp, analytics };
   views[A.tab](app);
+}
+
+// ---------------------------------------------------------------- overview
+async function overview(app) {
+  shell(app, `<div class="empty">${t('loading')}</div>`);
+  let us = { users: [] }; try { us = await api('/api/admin/users'); } catch { /* offline */ }
+  const j = A.work; const layer = A.state.journeys[A.jid];
+  const drafts = Object.values(A.state.journeys).filter(v => v.draft).length + Object.values(A.state.simulations).filter(v => v.draft).length;
+  const miss = missingCs(j);
+  const noSource = j.missions.filter(m => ['article', 'video', 'audio'].includes(m.type) && !m.source && !m.body).length;
+  const empty = j.topics.filter(tp => !j.missions.some(m => m.topic === tp.id)).length;
+  const dg = A.state.digest || {};
+  const kpi = (n, label, ic) => `<div class="card adm-kpi"><span class="adm-kpi-ico">${icon(ic)}</span><div><b>${n}</b><span class="small muted">${label}</span></div></div>`;
+  const action = (act, ic, label, sub) => `<button class="demo-btn" data-qa="${act}">${icon(ic)}<span><b>${label}</b><span class="tiny muted">${sub}</span></span></button>`;
+  const health = (ok, text, act, btn) => `<div class="adm-health ${ok ? 'ok' : 'warn'}">${icon(ok ? 'check' : 'info', 'sm')}<span class="small" style="flex:1">${text}</span>${!ok && act ? `<button class="btn sm" data-qa="${act}">${btn}</button>` : ''}</div>`;
+  $('#adm', app).innerHTML = `
+    <div class="row wrap" style="justify-content:space-between;margin-bottom:16px"><div><h2 style="margin:0">${t('admWelcome')}</h2><p class="small muted" style="margin:4px 0 0">${t('admWelcomeSub')}</p></div>
+      <button class="btn primary" data-qa="add">${icon('plus', 'sm')} ${t('addNew')}</button></div>
+    <div class="adm-kpis">${kpi(us.users.length, t('kpiLearners'), 'users')}${kpi(j.topics.length, t('modulesLower'), 'layers')}${kpi(j.missions.length, t('missionsLower'), 'book')}${kpi(Object.keys(A.state.simulations).length, t('adm_sims'), 'controller')}${kpi(dg.questions ?? '—', t('questionBank'), 'target')}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));margin-top:16px;align-items:start">
+      <div class="card"><h3>${t('quickActions')}</h3><div class="demo-grid">
+        ${action('module', 'layers', t('addModule'), t('addModuleSub'))}
+        ${action('lesson', 'book', t('addLesson'), t('addLessonSub'))}
+        ${action('task', 'clipboard', t('assignTask'), t('assignTaskSub'))}
+        ${action('digest', 'refresh', t('rebuildDigest'), t('rebuildDigestSub'))}
+        ${action('preview', 'eye', t('previewLearner'), t('previewSub'))}
+        ${action('xp', 'sliders', t('adm_xp'), t('xpSub'))}</div></div>
+      <div class="card"><h3>${t('contentHealth')} <span class="tiny muted" style="font-weight:400">· ${esc(tr(j.title))}</span></h3>
+        ${health(!drafts, drafts ? t('healthDrafts', { n: drafts }) : t('healthNoDrafts'), 'content', t('review'))}
+        ${health(!miss, miss ? t('healthCs', { n: miss }) : t('allTranslated'), 'content', t('review'))}
+        ${health(!noSource, noSource ? t('healthSource', { n: noSource }) : t('healthSourceOk'), 'content', t('review'))}
+        ${health(!empty, empty ? t('healthEmpty', { n: empty }) : t('healthEmptyOk'), 'content', t('review'))}
+        ${health(!!dg.generatedAt, dg.generatedAt ? t('healthDigest', { date: new Date(dg.generatedAt).toLocaleString(S.lang) }) : t('notDigested'), 'digest', t('rebuildDigest'))}
+        ${health(!!A.state.ingestedAt, A.state.ingestedAt ? t('healthIngest', { date: new Date(A.state.ingestedAt).toLocaleString(S.lang) }) : t('notIngested'))}
+        <div class="tiny muted" style="margin-top:10px">${layer.published ? `${t('published')} v${layer.published.version || 1}` : t('draft')} · ${A.state.llm ? t('llmOn') : t('llmOff')}</div></div>
+    </div>`;
+  const qa = {
+    add: () => addWizard(app), module: () => addWizard(app, { kind: 'module' }), lesson: () => addWizard(app, { kind: 'lesson' }),
+    task: () => { A.tab = 'users'; draw(app); }, xp: () => { A.tab = 'xp'; draw(app); }, content: () => { A.tab = 'content'; draw(app); },
+    preview: () => { sessionStorage.setItem('lq.preview', '1'); sessionStorage.setItem('lq.journey', A.jid); location.hash = '#/journey'; location.reload(); },
+    digest: async () => { try { const r = await api('/api/admin/digest', { method: 'POST', body: '{}' }); toast(t('digestDone', { n: r.questions })); await load(app, true); } catch (e) { toast(e.message); } },
+  };
+  $$('[data-qa]', app).forEach(b => { b.onclick = () => qa[b.dataset.qa](); });
+}
+
+/** One place to add anything: a module (section of the journey) or a lesson of any type. Only the title is required; the ID is made from it. */
+function addWizard(app, { kind = null, topic = null } = {}) {
+  const md = modal('<div class="modal-body" id="wz"></div><div class="modal-foot" id="wzf"></div>', { wide: true });
+  const body = $('#wz', md.el), foot = $('#wzf', md.el);
+  const goContent = () => { if (A.tab !== 'content') A.tab = 'content'; draw(app); };
+  const pick = () => {
+    body.innerHTML = `<h2>${t('addNew')}</h2><p class="small muted">${t('addNewSub')}</p>
+      <div class="upper" style="margin:12px 0 8px">${t('structure')}</div>
+      <div class="wz-grid"><button class="wz-card" data-k="module">${icon('layers')}<b>${t('addModule')}</b><span class="tiny muted">${t('addModuleSub')}</span></button></div>
+      <div class="upper" style="margin:16px 0 8px">${t('lessonTypes')}</div>
+      <div class="wz-grid">${TYPES.map(x => `<button class="wz-card" data-k="lesson:${x}">${icon(TYPE_ICON[x])}<b>${t('type_' + x)}</b><span class="tiny muted">${t(TYPE_HELP[x])}</span></button>`).join('')}</div>`;
+    foot.innerHTML = `<button class="btn" data-close>${t('cancel')}</button>`;
+    foot.querySelector('[data-close]').onclick = () => md.close();
+    $$('[data-k]', body).forEach(b => { b.onclick = () => { const [k, type] = b.dataset.k.split(':'); k === 'module' ? moduleForm() : lessonForm(type || 'article'); }; });
+  };
+  const moduleForm = () => {
+    const accents = [...new Set(A.work.topics.map(x => x.accent).filter(Boolean))].slice(0, 8);
+    let accent = accents[A.work.topics.length % Math.max(accents.length, 1)] || '#0E7C53', ic = 'star';
+    body.innerHTML = `<h2>${icon('layers')} ${t('addModule')}</h2><form id="wf" class="form-grid">
+      <div class="field"><label>${t('title')} · EN *</label><input class="input" name="en" required autofocus placeholder="e.g. Coaching your team"></div>
+      <div class="field"><label>${t('title')} · CZ</label><input class="input" name="cs" placeholder="${t('optional')}"></div>
+      <div class="field full"><label>${t('description')} · EN</label><input class="input" name="den" placeholder="${t('oneLine')}"></div>
+      <div class="field"><label>${t('depth')}</label><select class="select" name="depth">${(A.work.depths || [{ depth: 1, title: { en: '' } }]).map(d => `<option value="${d.depth}">${d.depth} · ${esc(tr(d.title))}</option>`).join('')}</select></div>
+      <div class="field"><label>${t('accent')}</label><div class="row wrap" style="gap:6px">${accents.map(c => `<button type="button" class="wz-swatch ${c === accent ? 'on' : ''}" data-ac="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
+      <div class="field full"><label>${t('icon')}</label><div class="row wrap" style="gap:6px">${ICONS.map(i => `<button type="button" class="wz-icon ${i === ic ? 'on' : ''}" data-ic="${i}" aria-label="${i}">${icon(i, 'sm')}</button>`).join('')}</div></div>
+      <div class="tiny muted full" id="wid"></div></form>`;
+    foot.innerHTML = `<button class="btn" data-back>${icon('chevLeft', 'sm')} ${t('back')}</button><button class="btn primary" data-ok>${t('create')}</button>`;
+    const f = $('#wf', body); const idOf = () => uniqueId(slug(f.en.value), new Set(A.work.topics.map(x => x.id)));
+    f.en.oninput = () => { $('#wid', body).textContent = f.en.value ? 'ID: ' + idOf() : ''; };
+    $$('[data-ac]', body).forEach(b => { b.onclick = () => { accent = b.dataset.ac; $$('[data-ac]', body).forEach(x => x.classList.toggle('on', x === b)); }; });
+    $$('[data-ic]', body).forEach(b => { b.onclick = () => { ic = b.dataset.ic; $$('[data-ic]', body).forEach(x => x.classList.toggle('on', x === b)); }; });
+    foot.querySelector('[data-back]').onclick = pick;
+    foot.querySelector('[data-ok]').onclick = () => {
+      if (!f.en.value.trim()) { f.en.focus(); return toast(t('titleRequired')); }
+      const tp = { id: idOf(), title: { en: f.en.value.trim(), ...(f.cs.value.trim() ? { cs: f.cs.value.trim() } : {}) }, description: { en: f.den.value.trim() }, accent, icon: ic, depth: +f.depth.value || 1, simulation: null };
+      A.work.topics.push(tp); A.dirty = true; md.close(); goContent(); toast(t('moduleAdded'));
+    };
+  };
+  const lessonForm = type => {
+    const tps = A.work.topics; const tsel = topic || tps[tps.length - 1]?.id;
+    body.innerHTML = `<h2>${icon(TYPE_ICON[type])} ${t('addLesson')} · ${t('type_' + type)}</h2><p class="small muted">${t(TYPE_HELP[type])}</p><form id="wf" class="form-grid">
+      <div class="field full"><label>${t('module')}</label><select class="select" name="topic">${tps.map((x, i) => `<option value="${x.id}" ${x.id === tsel ? 'selected' : ''}>${i + 1}. ${esc(tr(x.title))}</option>`).join('')}</select></div>
+      <div class="field"><label>${t('title')} · EN *</label><input class="input" name="en" required placeholder="e.g. Giving feedback that lands"></div>
+      <div class="field"><label>${t('title')} · CZ</label><input class="input" name="cs" placeholder="${t('optional')}"></div>
+      <div class="field full"><label>${t('description')} · EN</label><input class="input" name="den" placeholder="${t('oneLine')}"></div>
+      <div class="field"><label>${t('minutes')}</label><input class="input" type="number" min="1" name="min" value="${{ article: 4, video: 5, audio: 5, quiz: 3, reflection: 5, real: 20, discovery: 3, ai: 5 }[type]}"></div>
+      <label class="check" style="align-self:end"><input type="checkbox" name="opt"><span>${t('optionalSide')}</span></label></form>
+      <p class="tiny muted" style="margin-top:10px">${icon('info', 'sm')} ${t('wizardNext')}</p>`;
+    foot.innerHTML = `<button class="btn" data-back>${icon('chevLeft', 'sm')} ${t('back')}</button><button class="btn primary" data-ok>${t('createAndEdit')} ${icon('arrowRight', 'sm')}</button>`;
+    const f = $('#wf', body); f.en.focus();
+    foot.querySelector('[data-back]').onclick = pick;
+    foot.querySelector('[data-ok]').onclick = () => {
+      if (!f.en.value.trim()) { f.en.focus(); return toast(t('titleRequired')); }
+      const tid = f.topic.value;
+      const m = { id: uniqueId(`${tid}-${slug(f.en.value)}`.slice(0, 48), new Set(A.work.missions.map(x => x.id))), topic: tid, type, minutes: +f.min.value || 3,
+        title: { en: f.en.value.trim(), ...(f.cs.value.trim() ? { cs: f.cs.value.trim() } : {}) }, description: { en: f.den.value.trim() }, objectives: [], status: 'draft', ...(f.opt.checked ? { optional: true } : {}) };
+      if (PAYLOAD_KEY[type]) m[PAYLOAD_KEY[type]] = structuredClone(PAYLOAD_TEMPLATE[type]);
+      if (type === 'article') m.body = { en: '## ' + m.title.en + '\n\nWrite the lesson here.' };
+      const last = A.work.missions.map(x => x.topic).lastIndexOf(tid); A.work.missions.splice(last + 1, 0, m);
+      A.dirty = true; md.close(); goContent(); missionEditor(app, m.id);
+    };
+  };
+  if (kind === 'module') moduleForm(); else pick(); // lessons start with the type picker; the module is pre-selected
 }
 
 // ---------------------------------------------------------------- content editor
@@ -86,7 +197,9 @@ function content(app) {
         ${layer.draft || A.dirty ? `<button class="btn ghost sm" data-act="discard">${t('discard')}</button>` : ''}
         <button class="btn sm" data-act="save" ${A.dirty ? '' : 'disabled'}>${icon('file', 'sm')} ${t('saveDraft')}</button>
         <button class="btn primary sm" data-act="publish" ${layer.draft || A.dirty ? '' : 'disabled'}>${icon('send', 'sm')} ${t('publish')}</button></div></div>
-    <p class="small muted">${icon('info', 'sm')} ${t('dragHint')}</p>
+    <div class="row wrap admin-toolbar"><button class="btn primary" data-act="add">${icon('plus', 'sm')} ${t('addNew')}</button>
+      <div class="admin-search">${icon('search', 'sm')}<input class="input" id="msearch" placeholder="${t('searchLessons')}" value="${esc(A.q || '')}" aria-label="${t('searchLessons')}"></div>
+      <span class="small muted">${icon('info', 'sm')} ${t('dragHint')}</span></div>
     <div id="topics">${j.topics.map((tp, ti) => `
       <div class="admin-topic card flat" data-topic="${tp.id}">
         <div class="admin-topic-head"><span class="swatch" style="background:${tp.accent}"></span><div style="flex:1;min-width:0"><b>${ti + 1}. ${esc(tr(tp.title))}</b>${!tr(tp.title, 'cs') ? '<span class="lang-flag">CZ?</span>' : ''}<div class="tiny muted">${t('depth')} ${tp.depth || 1} · ${t('simulation')}: ${tp.simulation ? esc(tr(A.state.simulations[tp.simulation]?.published?.title || A.state.simulations[tp.simulation]?.draft?.title) || tp.simulation) : '—'}</div></div>
@@ -99,7 +212,8 @@ function content(app) {
             <span class="small gold hide-sm">${m.xp ? m.xp + ' XP*' : (A.state.settings.xp[m.type] || 0) + ' XP'}</span>
             <div class="row" style="gap:4px"><button class="icon-btn" data-medit="${m.id}" aria-label="${t('edit')}">${icon('edit', 'sm')}</button><button class="icon-btn" data-mdel="${m.id}" aria-label="${t('delete')}">${icon('trash', 'sm')}</button></div></div>`).join('')}</div>
         <button class="btn ghost sm" data-madd="${tp.id}" style="margin-top:6px">${icon('plus', 'sm')} ${t('addMission')}</button></div>`).join('')}</div>
-    <button class="btn" data-act="addtopic">${icon('plus', 'sm')} ${t('addTopic')}</button>`);
+    <button class="btn" data-act="addtopic">${icon('plus', 'sm')} ${t('addTopic')}</button>
+    ${A.dirty ? `<div class="save-bar" role="status"><span>${icon('edit', 'sm')} <b>${t('unsavedBar')}</b></span><div class="row"><button class="btn ghost sm" data-act="discard2">${t('discard')}</button><button class="btn sm" data-act="save2">${t('saveDraft')}</button><button class="btn primary sm" data-act="publish2">${icon('send', 'sm')} ${t('publish')}</button></div></div>` : ''}`);
 
   const mark = () => { A.dirty = true; content(app); };
   $('#jsel', app).onchange = e => { if (A.dirty && !confirm(t('unsavedLeave'))) { e.target.value = A.jid; return; } pickJourney(e.target.value); content(app); };
@@ -114,13 +228,18 @@ function content(app) {
     if (A.dirty) await api(`/api/admin/journeys/${A.jid}`, { method: 'POST', body: JSON.stringify(A.work) });
     sessionStorage.setItem('lq.preview', '1'); sessionStorage.setItem('lq.journey', A.jid); location.hash = '#/journey'; location.reload();
   };
-  $('[data-act="addtopic"]', app).onclick = () => topicEditor(app, null);
+  $('[data-act="addtopic"]', app).onclick = () => addWizard(app, { kind: 'module' });
+  $('[data-act="add"]', app).onclick = () => addWizard(app);
+  const ms = $('#msearch', app);
+  const filter = () => { const q = (A.q = ms.value).toLowerCase(); $$('.admin-row', app).forEach(r => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); }); };
+  ms.oninput = filter; filter();
+  const s2 = $('[data-act="save2"]', app); if (s2) { s2.onclick = () => $('[data-act="save"]', app).click(); $('[data-act="publish2"]', app).onclick = () => $('[data-act="publish"]', app).click(); $('[data-act="discard2"]', app).onclick = () => { if (confirm(t('discardConfirm'))) { pickJourney(A.jid); content(app); } }; }
   $('[data-act="depths"]', app).onclick = () => depthsEditor(app);
   $$('[data-tedit]', app).forEach(b => { b.onclick = () => topicEditor(app, +b.dataset.tedit); });
   $$('[data-tup]', app).forEach(b => { b.onclick = () => { const i = +b.dataset.tup; [A.work.topics[i - 1], A.work.topics[i]] = [A.work.topics[i], A.work.topics[i - 1]]; mark(); }; });
   $$('[data-tdown]', app).forEach(b => { b.onclick = () => { const i = +b.dataset.tdown; [A.work.topics[i + 1], A.work.topics[i]] = [A.work.topics[i], A.work.topics[i + 1]]; mark(); }; });
   $$('[data-medit]', app).forEach(b => { b.onclick = () => missionEditor(app, b.dataset.medit); });
-  $$('[data-madd]', app).forEach(b => { b.onclick = () => missionEditor(app, null, b.dataset.madd); });
+  $$('[data-madd]', app).forEach(b => { b.onclick = () => addWizard(app, { kind: 'lesson', topic: b.dataset.madd }); });
   $$('[data-mdel]', app).forEach(b => { b.onclick = () => { if (confirm(t('confirmDelete'))) { A.work.missions = A.work.missions.filter(m => m.id !== b.dataset.mdel); mark(); } }; });
 
   // drag & drop reordering, also across topics
@@ -168,7 +287,7 @@ function readForm(form) {
 function topicEditor(app, idx) {
   const tp = idx == null ? { id: '', title: {}, description: {}, accent: '#0E7C53', icon: 'star', simulation: null } : A.work.topics[idx];
   const m = modal(`<form id="tf"><div class="modal-body"><h2>${idx == null ? t('addTopic') : t('editTopic')}</h2><div class="form-grid">
-    <div class="field"><label>ID</label><input class="input" name="id" value="${esc(tp.id)}" ${idx == null ? 'required pattern="[a-z0-9-]+"' : 'readonly'}></div>
+    <div class="field"><label>ID</label><input class="input" name="id" value="${esc(tp.id)}" ${idx == null ? `pattern="[a-z0-9-]*" placeholder="${t('autoFromTitle')}"` : 'readonly'}></div>
     <div class="field"><label>${t('accent')}</label><input class="input" type="color" name="accent" value="${tp.accent}" style="height:42px;padding:4px"></div>
     ${bilingual('title', t('title'), tp.title)}${bilingual('description', t('description'), tp.description, true, 2)}
     <div class="field"><label>${t('depth')}</label><select class="select" name="depth">${(A.work.depths || [{ depth: 1 }]).map(d => `<option value="${d.depth}" ${d.depth === (tp.depth || 1) ? 'selected' : ''}>${d.depth} · ${esc(tr(d.title))}</option>`).join('')}</select></div>
@@ -179,6 +298,8 @@ function topicEditor(app, idx) {
   form.onsubmit = e => {
     e.preventDefault(); const d = readForm(form);
     const val = { ...tp, ...d, depth: +d.depth || 1, simulation: d.simulation || null };
+    if (!val.title?.en) return toast(t('titleRequired'));
+    if (idx == null && !val.id) val.id = uniqueId(slug(val.title.en), new Set(A.work.topics.map(x => x.id)));
     if (idx == null) { if (A.work.topics.some(x => x.id === val.id)) return toast(t('idExists')); A.work.topics.push(val); } else A.work.topics[idx] = val;
     A.dirty = true; m.close(); content(app);
   };
@@ -204,7 +325,7 @@ function missionEditor(app, id, topicId) {
     const pk = PAYLOAD_KEY[m.type];
     const usesSource = ['article', 'video', 'audio'].includes(m.type);
     return `<div class="form-grid">
-      <div class="field"><label>ID</label><input class="input" name="id" value="${esc(m.id)}" ${isNew ? 'required pattern="[a-z0-9-]+" placeholder="e.g. tm-new-video"' : 'readonly'}></div>
+      <div class="field"><label>ID</label><input class="input" name="id" value="${esc(m.id)}" ${isNew ? `pattern="[a-z0-9-]*" placeholder="${t('autoFromTitle')}"` : 'readonly'}></div>
       <div class="field"><label>${t('type')}</label><select class="select" name="type" id="mtype">${TYPES.map(x => `<option value="${x}" ${x === m.type ? 'selected' : ''}>${t('type_' + x)}</option>`).join('')}</select></div>
       ${bilingual('title', t('title'), m.title)}${bilingual('description', t('description'), m.description, true, 2)}
       <div class="field full"><label>${t('objectivesLabel')} · EN / CZ (${t('onePerLine')})</label><div class="form-grid"><textarea class="textarea" name="obj_en" rows="3">${esc((m.objectives || []).map(o => tr(o)).join('\n'))}</textarea><textarea class="textarea" name="obj_cs" rows="3">${esc((m.objectives || []).map(o => tr(o, 'cs')).join('\n'))}</textarea></div></div>
@@ -252,6 +373,7 @@ function missionEditor(app, id, topicId) {
     e.preventDefault();
     let m; try { m = collect(); } catch (err) { toast(t('fixJson') + ': ' + err.message, 4000); return; }
     if (!m.title.en) return toast(t('titleRequired'));
+    if (isNew && !m.id) m.id = uniqueId(`${m.topic}-${slug(m.title.en)}`.slice(0, 48), new Set(A.work.missions.map(x => x.id)));
     if (['article', 'video', 'audio'].includes(m.type) && !m.source && !(m.type === 'article' && m.body)) return toast(t('needSourceOrBody'));
     if (isNew) { if (A.work.missions.some(x => x.id === m.id)) return toast(t('idExists')); const last = A.work.missions.map(x => x.topic).lastIndexOf(m.topic); A.work.missions.splice(last + 1, 0, m); }
     else A.work.missions[A.work.missions.findIndex(x => x.id === m0.id)] = m;
@@ -268,9 +390,15 @@ function journeys(app) {
   $$('[data-edit]', app).forEach(b => { b.onclick = () => { pickJourney(b.dataset.edit); A.tab = 'content'; draw(app); }; });
   $$('[data-prev]', app).forEach(b => { b.onclick = () => { sessionStorage.setItem('lq.preview', '1'); sessionStorage.setItem('lq.journey', b.dataset.prev); location.hash = '#/journey'; location.reload(); }; });
   const create = async (from) => {
-    const id = prompt(t('newJourneyId'), from ? from + '-copy' : 'experienced-leader'); if (!id || !/^[a-z0-9-]+$/.test(id)) return;
-    if (A.state.journeys[id]) return toast(t('idExists'));
-    const title = prompt(t('newJourneyTitle'), from ? tr((A.state.journeys[from].draft || A.state.journeys[from].published).title) + ' (copy)' : 'Experienced Leader Journey'); if (!title) return;
+    const def = from ? tr((A.state.journeys[from].draft || A.state.journeys[from].published).title) + ' (copy)' : '';
+    const m = modal(`<form id="jf"><div class="modal-body"><h2>${from ? t('duplicate') : t('newJourney')}</h2><p class="small muted">${t('newJourneyHelp')}</p>
+      <div class="field"><label>${t('newJourneyTitle')}</label><input class="input" name="title" required value="${esc(def)}" placeholder="Experienced Leader Journey"></div>
+      <div class="tiny muted" id="jid"></div></div><div class="modal-foot"><button type="button" class="btn" data-close>${t('cancel')}</button><button class="btn primary">${t('create')}</button></div></form>`);
+    const f = $('#jf', m.el); const showId = () => { $('#jid', m.el).textContent = 'ID: ' + uniqueId(slug(f.title.value), new Set(Object.keys(A.state.journeys))); };
+    f.title.oninput = showId; showId();
+    const title = await new Promise(res => { f.onsubmit = e => { e.preventDefault(); res(f.title.value.trim()); m.close(); }; });
+    if (!title) return;
+    const id = uniqueId(slug(title), new Set(Object.keys(A.state.journeys)));
     const base = from ? structuredClone(A.state.journeys[from].draft || A.state.journeys[from].published) : { topics: [{ id: 'start', accent: '#78FAAE', icon: 'compass', simulation: null, title: { en: 'Getting started' }, description: { en: '' } }], missions: [] };
     const j = { ...base, id, title: { en: title }, status: 'draft', version: 0 };
     await api(`/api/admin/journeys/${id}`, { method: 'POST', body: JSON.stringify(j) });

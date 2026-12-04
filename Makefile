@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup ingest run dev reset check
+.PHONY: setup ingest digest run dev reset check
 
 ## setup: check Python and create .env from the example (no packages needed)
 setup:
@@ -13,9 +13,15 @@ setup:
 ingest:
 	@$(PYTHON) pipelines/ingest.py
 
-## run: start the app on http://localhost:8000 (ingests first if needed)
+## digest: build module key points + practice questions from the fed data -> data/processed/digest.json
+digest:
+	@test -f data/processed/lessons.json || $(PYTHON) pipelines/ingest.py
+	@$(PYTHON) pipelines/digest.py
+
+## run: start the app on http://localhost:8000 (ingests and digests first if needed)
 run:
 	@test -f data/processed/lessons.json || $(PYTHON) pipelines/ingest.py
+	@test -f data/processed/digest.json || $(PYTHON) pipelines/digest.py
 	@$(PYTHON) src/server.py
 
 ## reset: delete admin drafts and analytics events (back to the config/ seed content)

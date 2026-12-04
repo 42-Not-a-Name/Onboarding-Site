@@ -4,10 +4,12 @@ import { S, L, topics, topic, missionsOf, missionState, simOf, simState, done, x
   RES, RES_ICON, resColor, simRequirements, depthOf, gainsFor } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, $, hexBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
-import { streakNow, syncNow } from '../state.js';
-import { go, changeLang, setViewMode, signOut } from '../app.js';
+import { esc, $, hexBadge, tierBadge, hexPoints, toast, avatar, modal, gainChips, mentorAvatar } from '../ui.js';
+import { streakNow, syncNow, RARITIES, rarityOf, maxDepth, levelOf, grantReward, checkAchievements, today } from '../state.js';
+import { go, changeLang, setViewMode, signOut, refreshChrome } from '../app.js';
 import { leaderRows } from './world.js';
+import { knowledgeTest, knowledgeSummary } from '../knowledge.js';
+import { playerPortrait } from '../character.js';
 
 export function render(el, ctx) {
   return ({ simulations, real, library, achievements, leaderboard, settings: settingsPage })[ctx.name](el, ctx);
@@ -59,7 +61,12 @@ function library(el, { q }) {
   }
   for (const r of S.data.resources) items.push({ kind: r.kind === 'guide' ? 'article' : r.kind, topic: r.topic, title: L(r.title), desc: L(r.desc), where: L(r.where), open: true, essential: r.essential,
     text: '', ico: { policy: 'file', contact: 'user', tool: 'cpu', guide: 'book' }[r.kind] });
+  const ks = knowledgeSummary();
   el.innerHTML = `<h1>${t('nav_library')}</h1><p class="muted">${t('libraryIntro')}</p>
+    <div class="card kt-banner"><div class="kt-ico">${icon('target')}</div>
+      <div class="kt-banner-text"><div class="upper">${t('kt_kicker')}</div><h2>${t('kt_title')}</h2><div class="small muted">${t('kt_bannerSub')}</div>
+        <div class="tiny muted" style="margin-top:6px">${t('kt_meta', { q: ks.questions, m: ks.modules.length })}${ks.digestAt ? ` · ${t('kt_digest', { date: new Date(ks.digestAt).toLocaleDateString(S.lang) })}` : ''}${ks.best != null ? ` · ${t('kt_best', { pct: Math.round(ks.best * 100) })}` : ''} · ${t('kt_kioskHint')}</div></div>
+      <div class="row wrap" style="gap:8px"><button class="btn" data-kt="choose">${icon('sliders', 'sm')} ${t('kt_choose')}</button><button class="btn primary" data-kt="quick" ${ks.questions ? '' : 'disabled'}>${t('kt_quickStart')} ${icon('arrowRight')}</button></div></div>
     <div class="row wrap" style="margin:16px 0">
       <div style="position:relative;flex:1;min-width:240px"><span style="position:absolute;left:12px;top:11px;color:var(--text-2)">${icon('search', 'sm')}</span><input class="input" id="q" placeholder="${t('searchLibrary')}" value="${esc(query)}" style="padding-left:36px" aria-label="${t('searchLibrary')}"></div>
       <select class="select" id="tf" style="width:auto" aria-label="${t('topic')}"><option value="all">${t('allTopics')}</option>${topics().map(tp => `<option value="${tp.id}">${esc(L(tp.title))}</option>`).join('')}</select>
@@ -76,6 +83,7 @@ function library(el, { q }) {
       <div class="row tiny muted" style="margin-top:auto;justify-content:space-between"><span>${esc(L(topic(i.topic)?.title) || '')}</span><span>${i.where ? esc(i.where) : i.minutes ? i.minutes + ' min' : ''}</span></div>
       ${!i.open ? `<div class="tiny muted">${icon('lock', 'sm')} ${t('unlockInJourney')}</div>` : ''}</${i.href && i.open ? 'a' : 'div'}>`).join('') || `<div class="empty">${t('noResults')}</div>`;
   };
+  el.querySelectorAll('[data-kt]').forEach(b => { b.onclick = () => knowledgeTest({ quick: b.dataset.kt === 'quick', onClose: () => library(el, { q }) }); });
   $('#q', el).oninput = e => { query = e.target.value; draw(); };
   $('#tf', el).onchange = e => { topicF = e.target.value; draw(); };
   el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { kind = b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); draw(); }; });
@@ -91,12 +99,19 @@ function achievements(el) {
         <div class="progress" style="margin-top:10px;max-width:420px"><i style="width:${lp.pct}%"></i></div></div>
       <div class="row" style="gap:26px"><div class="kpi"><b>${Object.keys(S.p.achievements).length}</b><span>${t('badges')}</span></div><div class="kpi"><b>${js.minutes}</b><span>${t('minLearned')}</span></div></div></div>
     <h2>${t('ranks')}</h2><div class="row wrap" style="gap:10px;margin-bottom:24px">${settings().levels.ranks.map(r => `<div class="card flat" style="padding:12px 16px;${lp.n >= r.level ? 'border-color:var(--mint);background:var(--mint-dim)' : 'opacity:.6'}"><div class="tiny muted">${t('level')} ${r.level}</div><b class="${lp.n >= r.level ? 'mint' : ''}">${esc(L(r.title))}</b></div>`).join('')}</div>
-    <h2>${t('nav_achievements')}</h2>
-    <div class="ach-grid">${ach.map(a => {
-      const got = S.p.achievements[a.id]; const v = Math.min(metric(a.metric), a.gte);
-      return `<div class="card ach ${got ? '' : 'locked'}"><div class="badge">${hexBadge(got ? 'gold' : 'locked')}${icon(a.icon)}</div><b>${esc(L(a.title))}</b><div class="small muted">${esc(L(a.desc))}</div>
-        ${got ? `<div class="tiny gold" style="margin-top:8px">${new Date(got).toLocaleDateString(S.lang)}</div>` : `<div class="progress gold" style="margin-top:10px;height:5px"><i style="width:${100 * v / a.gte}%"></i></div><div class="tiny muted" style="margin-top:4px">${v} / ${a.gte}</div>`}</div>`;
-    }).join('')}</div>
+    <div class="row wrap" style="justify-content:space-between;align-items:flex-end;gap:12px"><h2 style="margin:0">${t('nav_achievements')}</h2>
+      <div class="rarity-legend">${RARITIES.map(r => { const all = ach.filter(a => rarityOf(a) === r); return all.length ? `<span class="rarity-pill tier-${r}">${t('characterRarity_' + r)} <b>${all.filter(a => S.p.achievements[a.id]).length}/${all.length}</b></span>` : ''; }).join('')}</div></div>
+    ${RARITIES.map(r => {
+      const group = ach.filter(a => rarityOf(a) === r).sort((x, y) => !!S.p.achievements[y.id] - !!S.p.achievements[x.id]);
+      if (!group.length) return '';
+      return `<div class="ach-tier tier-${r}"><div class="ach-tier-head"><span class="rarity-dot"></span>${t('characterRarity_' + r)}<span class="muted tiny">${t('rarityHint_' + r)}</span></div>
+      <div class="ach-grid">${group.map(a => {
+        const got = S.p.achievements[a.id]; const v = Math.min(metric(a.metric), a.gte);
+        return `<div class="card ach tier-${r} ${got ? 'earned' : 'locked'}">${got ? `<span class="ach-earned-tag">${icon('check', 'sm')} ${t('earned')}</span>` : `<span class="ach-lock">${icon('lock', 'sm')}</span>`}
+          <div class="badge">${got ? tierBadge() : hexBadge('locked')}${icon(a.icon)}</div><span class="rarity-pill">${t('characterRarity_' + r)}</span><b>${esc(L(a.title))}</b><div class="small muted">${esc(L(a.desc))}</div>
+          ${got ? `<div class="tiny ach-date">${new Date(got).toLocaleDateString(S.lang)}</div>` : `<div class="progress ach-progress" style="margin-top:10px;height:5px"><i style="width:${100 * v / a.gte}%"></i></div><div class="tiny muted" style="margin-top:4px">${v} / ${a.gte}</div>`}</div>`;
+      }).join('')}</div></div>`;
+    }).join('')}
     <h2 style="margin-top:26px">${t('topicMastery')}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${topics().map(tp => { const p = topicProgress(tp); return `<div class="card flat"><div class="row">${icon(tp.icon)}<b class="small" style="flex:1">${esc(L(tp.title))}</b>${p.mastered ? `<span class="chip gold">${t('mastered')}</span>` : ''}</div><div class="progress" style="margin-top:10px"><i style="width:${p.pct}%;background:var(--mint)"></i></div><div class="tiny muted" style="margin-top:4px">${p.got}/${p.total}</div></div>`; }).join('')}</div>`;
 }
@@ -127,42 +142,81 @@ function leaderboard(el) {
   void leaderRows;
 }
 
+export const isAdmin = () => !!sessionStorage.getItem('lq.admin');
+
 function settingsPage(el) {
   const st = S.p.settings; const pr = S.p.profile;
-  el.innerHTML = `<h1>${t('nav_settings')}</h1>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px">
-      <div class="card stack"><h3>${t('profile')}</h3>
-        <div class="field"><label for="sn">${t('q_name')}</label><input id="sn" class="input" value="${esc(pr.name)}"></div>
-        <div class="field"><label>${t('appearance')}</label><div class="seg">${['light', 'dark', 'system'].map(k => `<button data-th="${k}" class="${themePref() === k ? 'on' : ''}">${icon(k === 'light' ? 'sun' : k === 'dark' ? 'moon' : 'settings', 'sm')} ${t('theme' + k[0].toUpperCase() + k.slice(1))}</button>`).join('')}</div><div class="tiny muted">${t('appearanceSub')}</div></div>
-        <div class="field"><label>${t('language')}</label><div class="seg"><button data-l="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button data-l="cs" class="${S.lang === 'cs' ? 'on' : ''}">Čeština</button></div></div>
-        <div class="row wrap"><button class="btn sm" data-act="redo">${icon('refresh', 'sm')} ${t('redoQuestionnaire')}</button>${S.user ? `<button class="btn danger sm" data-act="signout">${icon('logout', 'sm')} ${t('signOut')} (@${esc(S.user.id)})</button>` : ''}</div></div>
-      <div class="card stack"><h3>${t('learning')}</h3>
-        <label class="check"><input type="checkbox" data-s="streaks" ${st.streaks ? 'checked' : ''}><span><b>${t('setStreaks')}</b><div class="small muted">${t('setStreaksSub')}</div></span></label>
-        <label class="check"><input type="checkbox" data-s="voice" ${st.voice ? 'checked' : ''}><span><b>${t('setVoice')}</b><div class="small muted">${t('setVoiceSub')}</div></span></label>
-        <label class="check"><input type="checkbox" data-s="captions" ${st.captions ? 'checked' : ''}><span><b>${t('setCaptions')}</b><div class="small muted">${t('setCaptionsSub')}</div></span></label>
-        <label class="check"><input type="checkbox" data-s="anonymous" ${st.anonymous ? 'checked' : ''}><span><b>${t('setAnon')}</b><div class="small muted">${t('setAnonSub')}</div></span></label>
-        <div class="field"><label>${t('homeView')}</label><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div>
-        <label class="check"><input type="checkbox" data-s="simTimers" ${st.simTimers !== false ? 'checked' : ''}><span><b>${t('setSimTimers')}</b><div class="small muted">${t('setSimTimersSub')}</div></span></label>
-        <label class="check"><input type="checkbox" data-s="reduceMotion" ${st.reduceMotion ? 'checked' : ''}><span><b>${t('setMotion')}</b><div class="small muted">${t('setMotionSub')}</div></span></label></div>
-      <div class="card stack"><h3>${t('demoTools')}</h3><p class="small muted" style="margin:0">${t('demoToolsSub')}</p>
-        <button class="btn sm" data-act="demo1">${icon('bolt', 'sm')} ${t('demoTopic1')}</button>
-        <button class="btn sm" data-act="demo2">${icon('bolt', 'sm')} ${t('demoTopic2')}</button>
-        <button class="btn sm" data-act="tour">${icon('compass', 'sm')} ${t('replayTour')}</button>
-        <button class="btn danger sm" data-act="reset">${icon('trash', 'sm')} ${t('resetProgress')}</button></div>
-      <div class="card stack"><h3>${t('about')}</h3><p class="small muted" style="margin:0">${t('aboutText')}</p>
-        <div class="small">${t('contentUpdated')}: <b>${S.data.meta.ingestedAt ? new Date(S.data.meta.ingestedAt).toLocaleString(S.lang) : t('notIngested')}</b></div>
-        <div class="small">${t('aiMode')}: <b>${S.data.meta.llm ? t('llmOn') : t('llmOff')}</b></div>
-        <a class="btn sm" href="#/admin" style="align-self:flex-start">${icon('sliders', 'sm')} ${t('adminArea')}</a>
-        <div class="duck-note">${t('duck')}</div></div>
+  if (!pr.joinedAt) { pr.joinedAt = Math.min(Date.now(), ...Object.values(S.p.completed).map(c => c.at || Date.now())); save(); }
+  const sections = [['account', 'user'], ['appearance', 'sun'], ['learningSec', 'book'], ['access', 'eye'], ['privacy', 'shield'], ['demo', 'bolt'], ['aboutSec', 'info']];
+  const toggle = (key, title, sub, on) => `<label class="set-row"><span><b>${t(title)}</b><span class="small muted">${t(sub)}</span></span><span class="switch"><input type="checkbox" data-s="${key}" ${on ? 'checked' : ''}><i></i></span></label>`;
+  const row = (label, value) => `<div class="set-info"><span class="muted small">${label}</span><b class="small">${value}</b></div>`;
+  const demoBtn = (act, ic, label, sub) => `<button class="demo-btn" data-demo="${act}">${icon(ic)}<span><b>${t(label)}</b><span class="tiny muted">${t(sub)}</span></span></button>`;
+  const nd = depths().find(x => x.depth > maxDepth());
+  el.innerHTML = `<div class="row wrap" style="justify-content:space-between;align-items:flex-end"><div><h1 style="margin-bottom:4px">${t('nav_settings')}</h1><p class="muted" style="margin:0">${t('settingsIntro')}</p></div></div>
+    <div class="settings-layout">
+      <nav class="settings-nav" aria-label="${t('nav_settings')}">${sections.map(([k, ic]) => `<a href="#set-${k}" data-jump="${k}">${icon(ic, 'sm')} ${t('set_' + k)}</a>`).join('')}</nav>
+      <div class="settings-body">
+        <section class="card set-sec" id="set-account"><h3>${icon('user', 'sm')} ${t('set_account')}</h3>
+          <div class="row wrap" style="gap:16px;margin-bottom:14px"><span class="set-portrait">${playerPortrait(62)}</span><div style="min-width:0;flex:1 1 160px"><b style="font-size:18px">${esc(pr.name)}</b><div class="small muted">${S.user ? '@' + esc(S.user.id) : t('localProfile')} · ${esc(rankOf())} · ${t('level')} ${levelOf()}</div></div>
+            <a class="btn sm" href="#/wardrobe" style="margin-left:auto">${icon('hanger', 'sm')} ${t('editCharacter')}</a></div>
+          <div class="field"><label for="sn">${t('displayName')}</label><input id="sn" class="input" value="${esc(pr.name)}" maxlength="40"></div>
+          <div class="set-grid">${row(t('set_exp'), t('exp_' + (pr.experience || 'null')))}${row(t('set_dept'), pr.dept ? t('dept_' + pr.dept) : '—')}${row(t('journeyLabel'), esc(L(S.data.journey.title)))}${row(t('memberSince'), new Date(pr.joinedAt).toLocaleDateString(S.lang))}</div>
+          <div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="redo">${icon('refresh', 'sm')} ${t('redoQuestionnaire')}</button>${S.user ? `<button class="btn ghost sm" data-act="signout">${icon('logout', 'sm')} ${t('signOut')}</button>` : ''}</div></section>
+
+        <section class="card set-sec" id="set-appearance"><h3>${icon('sun', 'sm')} ${t('set_appearance')}</h3>
+          <div class="set-row"><span><b>${t('appearance')}</b><span class="small muted">${t('appearanceSub')}</span></span><div class="seg">${['light', 'dark', 'system'].map(k => `<button data-th="${k}" class="${themePref() === k ? 'on' : ''}">${icon(k === 'light' ? 'sun' : k === 'dark' ? 'moon' : 'settings', 'sm')} ${t('theme' + k[0].toUpperCase() + k.slice(1))}</button>`).join('')}</div></div>
+          <div class="set-row"><span><b>${t('language')}</b><span class="small muted">${t('languageSub')}</span></span><div class="seg"><button data-l="en" class="${S.lang === 'en' ? 'on' : ''}">English</button><button data-l="cs" class="${S.lang === 'cs' ? 'on' : ''}">Čeština</button></div></div>
+          <div class="set-row"><span><b>${t('homeView')}</b><span class="small muted">${t('homeViewSub')}</span></span><div class="seg"><button data-vm="office" class="${st.viewMode !== 'menu' ? 'on' : ''}">${t('officeView')}</button><button data-vm="menu" class="${st.viewMode === 'menu' ? 'on' : ''}">${t('menuView')}</button></div></div></section>
+
+        <section class="card set-sec" id="set-learningSec"><h3>${icon('book', 'sm')} ${t('set_learningSec')}</h3>
+          ${toggle('streaks', 'setStreaks', 'setStreaksSub', st.streaks)}
+          ${toggle('simTimers', 'setSimTimers', 'setSimTimersSub', st.simTimers !== false)}
+          ${toggle('voice', 'setVoice', 'setVoiceSub', st.voice)}
+          <div class="set-row"><span><b>${t('replayTour')}</b><span class="small muted">${t('replayTourSub')}</span></span><button class="btn sm" data-act="tour">${icon('compass', 'sm')} ${t('replayTour')}</button></div></section>
+
+        <section class="card set-sec" id="set-access"><h3>${icon('eye', 'sm')} ${t('set_access')}</h3>
+          ${toggle('reduceMotion', 'setMotion', 'setMotionSub', st.reduceMotion)}
+          ${toggle('captions', 'setCaptions', 'setCaptionsSub', st.captions)}</section>
+
+        <section class="card set-sec" id="set-privacy"><h3>${icon('shield', 'sm')} ${t('set_privacy')}</h3>
+          ${toggle('anonymous', 'setAnon', 'setAnonSub', st.anonymous)}
+          <p class="small muted" style="margin:10px 0 0">${t('privacyNote')}</p>
+          <div class="set-row"><span><b>${t('exportData')}</b><span class="small muted">${t('exportDataSub')}</span></span><button class="btn sm" data-act="export">${icon('download', 'sm')} ${t('download')}</button></div>
+          <div class="set-row danger-zone"><span><b>${t('resetProgress')}</b><span class="small muted">${t('resetProgressSub')}</span></span><button class="btn danger sm" data-act="reset">${icon('trash', 'sm')} ${t('reset')}</button></div></section>
+
+        <section class="card set-sec" id="set-demo"><h3>${icon('bolt', 'sm')} ${t('set_demo')} <span class="chip gold">${t('demoOnly')}</span></h3>
+          <p class="small muted" style="margin:0 0 12px">${t('demoToolsSub')}</p>
+          <div class="demo-grid">
+            ${demoBtn('xp', 'bolt', 'demoXp', 'demoXpSub')}
+            ${demoBtn('res', 'trend', 'demoRes', 'demoResSub')}
+            ${nd ? demoBtn('depth', 'layers', 'demoDepth', 'demoDepthSub') : ''}
+            ${demoBtn('talks', 'chat', 'demoTalks', 'demoTalksSub')}
+            ${demoBtn('popquiz', 'target', 'demoPopQuiz', 'demoPopQuizSub')}
+            ${demoBtn('ach', 'trophy', 'demoAch', 'demoAchSub')}
+            ${demoBtn('m1', 'check', 'demoTopic1', 'demoTopic1Sub')}
+            ${demoBtn('m2', 'check', 'demoTopic2', 'demoTopic2Sub')}
+          </div></section>
+
+        <section class="card set-sec" id="set-aboutSec"><h3>${icon('info', 'sm')} ${t('set_aboutSec')}</h3>
+          <p class="small muted" style="margin:0 0 10px">${t('aboutText')}</p>
+          <div class="set-grid">${row(t('appVersion'), 'LeadQuest 1.0 (MVP)')}${row(t('contentUpdated'), S.data.meta.ingestedAt ? new Date(S.data.meta.ingestedAt).toLocaleString(S.lang) : t('notIngested'))}${row(t('digestUpdated'), S.data.digest?.generatedAt ? new Date(S.data.digest.generatedAt).toLocaleString(S.lang) : t('notDigested'))}${row(t('aiMode'), S.data.meta.llm ? t('llmOn') : t('llmOff'))}${row(t('support'), 'onboarding-help@example.com')}</div>
+          ${isAdmin() ? `<a class="btn sm" href="#/admin" style="margin-top:14px">${icon('sliders', 'sm')} ${t('adminArea')}</a>` : ''}
+          <div class="duck-note" style="margin-top:14px">${t('duck')}</div></section>
+      </div>
     </div>`;
+  el.querySelectorAll('[data-jump]').forEach(a => { a.onclick = e => { e.preventDefault(); $('#set-' + a.dataset.jump, el).scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   $('#sn', el).onchange = e => { pr.name = e.target.value.trim() || pr.name; save(); toast(t('saved')); };
   el.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => changeLang(b.dataset.l); });
-  el.querySelectorAll('[data-th]').forEach(b => { b.onclick = () => setTheme(b.dataset.th); });
+  el.querySelectorAll('[data-th]').forEach(b => { b.onclick = () => { setTheme(b.dataset.th); settingsPage(el); }; });
   el.querySelectorAll('[data-s]').forEach(x => { x.onchange = () => { st[x.dataset.s] = x.checked; save(); document.body.classList.toggle('reduce-motion', !!st.reduceMotion); toast(t('saved')); }; });
   el.querySelectorAll('[data-vm]').forEach(b => { b.onclick = () => setViewMode(b.dataset.vm); });
   const so = el.querySelector('[data-act="signout"]'); if (so) so.onclick = signOut;
   $('[data-act="redo"]', el).onclick = () => { pr.onboarded = false; save(); go('#/'); };
   $('[data-act="tour"]', el).onclick = () => { pr.tourDone = false; save(); go('#/'); };
+  $('[data-act="export"]', el).onclick = () => {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), user: S.user?.id || null, progress: S.p }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `leadquest-progress-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   $('[data-act="reset"]', el).onclick = () => {
     const m = modal(`<div class="modal-body"><h2>${t('resetProgress')}?</h2><p class="muted">${t('resetConfirm')}</p></div><div class="modal-foot"><button class="btn" data-close>${t('cancel')}</button><button class="btn danger" data-yes>${t('resetProgress')}</button></div>`);
     m.el.querySelector('[data-yes]').onclick = () => { const keepLang = S.p.lang; resetProgress(); S.p.lang = keepLang; save(); m.close(); go('#/'); };
@@ -182,7 +236,21 @@ function settingsPage(el) {
     S.p.activeDays.push(new Date(Date.now() - 864e5 * 8).toISOString().slice(0, 10));
     save(); toast(t('demoApplied')); go('#/');
   };
-  $('[data-act="demo1"]', el).onclick = () => demo(1);
-  $('[data-act="demo2"]', el).onclick = () => demo(2);
+  const quick = {
+    xp: () => { grantReward({ xp: 100 }, { kind: 'demo' }); toast(t('demoXpDone')); },
+    res: () => { grantReward({ res: { reputation: 10, budget: 10, productivity: 10 } }, { kind: 'demo' }); toast(t('demoResDone')); },
+    depth: () => { if (!nd) return; S.p.depthOverride = nd.depth; toast(t('demoDepthDone', { n: nd.depth, title: L(nd.title) })); },
+    talks: () => { S.p.encounters = {}; toast(t('demoTalksDone')); },
+    popquiz: () => { S.p.popQuiz = {}; toast(t('demoPopQuizDone')); },
+    ach: () => { const a = settings().achievements.find(x => !S.p.achievements[x.id]) || settings().achievements[0]; S.p.achievements[a.id] = Date.now(); window.dispatchEvent(new CustomEvent('lq:achievements', { detail: [a] })); },
+  };
+  el.querySelectorAll('[data-demo]').forEach(b => {
+    b.onclick = () => {
+      const k = b.dataset.demo;
+      if (k === 'm1') return demo(1);
+      if (k === 'm2') return demo(2);
+      S.p.demoMode = true; quick[k](); checkAchievements(); save(); refreshChrome(); settingsPage(el);
+    };
+  });
 }
 void mission; void resource; void simState;

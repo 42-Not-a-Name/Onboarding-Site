@@ -10,12 +10,13 @@ import { go, setViewMode, openNotifications, refreshChrome } from '../app.js';
 import { characterState, playerFigure, watchCharacter } from '../character.js';
 import { officeState, watchOffice } from '../office.js';
 import { officeEquipment } from '../office-art.js';
-import { ROOM_K as K, roomSprite, deskSprite, deskTopY, monitorSprite, computerSprite, chairSprite, lampSprite, plantSprite, shelvesSprite,
+import { ROOM_K as K, kioskSprite, roomSprite, deskSprite, deskTopY, monitorSprite, computerSprite, chairSprite, lampSprite, plantSprite, shelvesSprite,
   decorSprite, sofaSprite, windowSprite, doorSprite, whiteboardSprite, calendarSprite, trophiesSprite, inboxSprite, rugSprite,
   counterSprite, fridgeSprite, sideTableSprite, boardSprite, tableSprite, seatSprite, coolerSprite } from '../pixel-office.js';
 import { compose, pxBadge } from '../pixel-scene.js';
 import { place, badge } from '../pixel.js';
 import { sproutSprite } from '../pixel-people.js';
+import { knowledgeTest } from '../knowledge.js';
 import { figure } from './sim.js';
 import { openTasks, taskCard, openTask, onTasksChange } from '../tasks.js';
 
@@ -122,6 +123,7 @@ function kitchenSvg() {
     at(plantSprite({ style: 'ficus', palette: ['#E1D9BF', '#A69F8A', '#366A56', '#83AC68'] }), 290, 188),
     ...enc.map((e, i) => person(e.who, SPOTS[i], { id: 'enc:' + e.id, mark: S.p.encounters[e.id] === today() ? '✓' : '!', faded: S.p.encounters[e.id] === today() })),
     popEvent ? { x: 46, y: 160, svg: hot('popquiz', t('popQuiz'), place(sproutSprite(0), 46 * K, 160 * K, K), { badge: pxBadge('?', 54, 138, K) }) } : null,
+    { x: 86, y: 190, svg: hot('knowledge', t('kt_title'), place(kioskSprite(), 86 * K, 190 * K, K), { badge: pxBadge('pad', 86, 140, K, '#78FAAE'), tour: 'knowledge' }) },
     person({ name: '' }, [152, 186], { you: true }),
   ];
   const room = roomSprite('kitchen', W, H, { walls: KITCHEN_WALLS, floor: KITCHEN_FLOOR, wallH: 74 });
@@ -163,7 +165,6 @@ function encounterModal(e, rerender) {
       $('#encbody', m.el).innerHTML = `<div class="line you"><div class="say"><b>${t('you')}</b>${esc(L(c.label))}</div></div>
         <div class="line" style="margin-top:10px"><div class="say"><b>${esc(e.who.name)}</b>${esc(L(c.reply))}</div></div>
         <div class="res-impact-row">${gains.map((k, idx) => { const d = r.res[k], v = d.applied; return `<span class="res-impact-pill ${k} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms">${icon(RES_ICON[k])}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + k)}</span>${d.capped && v < d.gain ? ` <span class="tiny">(${t('capped')})</span>` : ''}</span>`; }).join('') || `<span class="small muted">${t('noChange')}</span>`}</div>
-        ${r.achievements.length ? `<p class="small gold" style="margin-top:10px">${icon('trophy', 'sm')} ${t('achievementUnlocked')}: ${esc(L(r.achievements[0].title))}</p>` : ''}
         <div class="divider" style="margin:16px 0 12px"></div>${smallTalkHtml(e)}`;
       bindSmallTalk();
       refreshChrome();
@@ -288,6 +289,7 @@ export function render(el, { name }) {
       if (id === 'calendar') return go('#/leaderboard');
       if (id === 'inbox') return openNotifications();
       if (id === 'mentor') return go('#/mentor');
+      if (id === 'knowledge') return knowledgeTest({ scene: true, onClose: draw });
       if (id === 'board' || id === 'popquiz') {
         if (popEvent) return popQuizModal(popEvent, draw);
         return toast(quizPool().length ? t('noPopQuizNow') : t('noPopQuizYet'));

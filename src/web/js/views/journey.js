@@ -8,6 +8,7 @@ import { esc, hexPoints, $, toast, gainChips, resBar, reasonText, reqTitle, resC
 
 const DX = 960, DY = 1100, MX = 480, MY = 550, R = 190;
 const IR = 440; // island circle radius
+const GUTTER = MX + 100 - IR + 400; // free strip between the band edge (x -400) and the widest band's first island
 
 
 export function difficulty(topicId) {
@@ -151,9 +152,18 @@ function islandSvg(cl, idx) {
 }
 /** The module name, shown large when the map is zoomed far out. */
 function farLabel(cl) {
+  // Zoomed-out label: the module icon on top, the title below. Drawn at a fixed size and scaled by
+  // 1/zoom in CSS (.far-scale), so it stays readable however far out the map is.
   const lines = wrapWords(L(cl.topic.title), 16).slice(0, 3);
   const un = topicUnlocked(cl.topic);
-  return `<text class="far-label ${un ? '' : 'locked'}" x="${cl.x}" y="${cl.y}" text-anchor="middle">${lines.map((l, i) => `<tspan x="${cl.x}" dy="${i ? '1.15em' : `${(0.35 - (lines.length - 1) * 0.575).toFixed(3)}em`}">${esc(l)}</tspan>`).join('')}</text>`;
+  const lh = 16, top = -(lines.length * lh) / 2 + 12; // first baseline, block centred under the icon
+  return `<g class="far-g ${un ? '' : 'locked'}" transform="translate(${cl.x} ${cl.y})"><g class="far-scale">
+    <rect x="-19" y="${top - 56}" width="38" height="38" rx="9" fill="${un ? C.box : C.locked}" stroke="${un ? C.box : C.lockedStroke}" stroke-width="1.5"/>
+    ${un ? `<polygon points="${9},${top - 56} 19,${top - 56} 19,${top - 46}" fill="${C.boxFacet}"/>` : ''}
+    <g transform="translate(-11 ${top - 48}) scale(.92)" fill="none" stroke="${un ? C.boxFg : C.lockedText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath(cl.topic.icon)}</g>
+    ${un ? '' : `<circle cx="17" cy="${top - 20}" r="9" fill="${C.card}" stroke="${C.lockedStroke}" stroke-width="1.5"/><g transform="translate(11.6 ${top - 25.6}) scale(.45)" fill="none" stroke="${C.lockedText}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${iconPath('lock')}</g>`}
+    <text class="far-label ${un ? '' : 'locked'}" x="0" y="${top}" text-anchor="middle">${lines.map((l, i) => `<tspan x="0" dy="${i ? lh : 0}">${esc(l)}</tspan>`).join('')}</text>
+  </g></g>`;
 }
 function hubSvg(cl) {
   const tp = cl.topic; const p = topicProgress(tp); const un = topicUnlocked(tp);
@@ -176,15 +186,21 @@ function bandSvg(b, w) {
   const top = b.y - DY / 2 + 20;
   const lvls = topicsAt(b.depth).map(requiredLevel);
   const lvlTxt = lvls.length ? (lvls.length === 1 ? `${t('lvl')} ${lvls[0]}` : `${t('lvl')} ${Math.min(...lvls)}–${Math.max(...lvls)}`) : '';
-  const head = top + 46;
+  // The header lives in the empty strip left of the islands (x -400…140), so it can grow on zoom-out
+  // without touching any module circle. --hmax keeps the scaled header inside that strip.
+  const title = wrapWords(L(b.info.title), 12);
+  const kick = [`${t('depth')} ${b.depth}`, `${lvlTxt}${un ? '' : ' · ' + t('locked')}`].filter(Boolean);
+  const width = Math.max(40, ...kick.map(l => l.length * 6.9), ...title.map(l => l.length * 11.5));
+  const hmax = Math.max(1, (GUTTER - 60) / width).toFixed(2);
+  const ty = 40 + kick.length * 17 + 18;
   return `<g class="depth-band"><rect x="-400" y="${top}" width="${w + 800}" height="${DY - 40}" rx="16" fill="${un ? C.bandOn : C.bandOff}" stroke="${C.line}" stroke-width="1.5"/>
-    <g transform="translate(60 ${head})">
+    <g transform="translate(-370 ${top + 46})"><g class="band-head" style="--hmax:${hmax}">
       <rect x="0" y="-16" width="40" height="40" rx="8" fill="${un ? C.box : C.locked}" stroke="${un ? C.box : C.lockedStroke}" stroke-width="1.5"/>
       ${un ? `<polygon points="26,-16 40,-16 40,-3" fill="${C.boxFacet}"/>` : ''}
       <text x="20" y="11" text-anchor="middle" font-size="18" font-weight="700" fill="${un ? C.boxFg : C.lockedText}">${b.depth}</text>
-      <text class="band-kicker" x="56" y="-1" font-size="13" fill="${un ? C.text2 : C.lockedText}">${t('depth')} ${b.depth} · ${lvlTxt}${un ? '' : ' · ' + t('locked')}</text>
-      <text class="band-title" x="56" y="22" font-size="22" font-weight="300" fill="${un ? C.text : C.text2}">${esc(L(b.info.title))}</text>
-    </g></g>`;
+      <text class="band-kicker" x="0" y="42" font-size="13" fill="${un ? C.text2 : C.lockedText}">${kick.map((l, i) => `<tspan x="0" dy="${i ? 17 : 0}">${esc(l)}</tspan>`).join('')}</text>
+      <text class="band-title" x="0" y="${ty}" font-size="22" font-weight="300" fill="${un ? C.text : C.text2}">${title.map((l, i) => `<tspan x="0" dy="${i ? 26 : 0}">${esc(l)}</tspan>`).join('')}</text>
+    </g></g></g>`;
 }
 
 // ---------- panel ----------
