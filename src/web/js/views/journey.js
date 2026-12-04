@@ -144,10 +144,16 @@ function blob(cx, cy, r, seed) {
 /** Topic island: a plain circle, large enough that every node label stays inside it. */
 function islandSvg(cl, idx) {
   const tp = cl.topic; const un = topicUnlocked(tp);
-  return `<g class="hub" data-topic="${tp.id}">
+  return `<g class="hub island" data-topic="${tp.id}">
     <circle cx="${cl.x}" cy="${cl.y}" r="${IR}" fill="${un ? C.card : C.locked}" stroke="${un ? C.line2 : C.line}" stroke-width="1.5"/>
     ${void idx || ''}
   </g>`;
+}
+/** The module name, shown large when the map is zoomed far out. */
+function farLabel(cl) {
+  const lines = wrapWords(L(cl.topic.title), 16).slice(0, 3);
+  const un = topicUnlocked(cl.topic);
+  return `<text class="far-label ${un ? '' : 'locked'}" x="${cl.x}" y="${cl.y}" text-anchor="middle">${lines.map((l, i) => `<tspan x="${cl.x}" dy="${i ? '1.15em' : `${(0.35 - (lines.length - 1) * 0.575).toFixed(3)}em`}">${esc(l)}</tspan>`).join('')}</text>`;
 }
 function hubSvg(cl) {
   const tp = cl.topic; const p = topicProgress(tp); const un = topicUnlocked(tp);
@@ -279,7 +285,8 @@ export function render(el, { q }) {
       <g id="vp"><g>${lay.bands.map(b => bandSvg(b, lay.w)).join('')}</g><g>${lay.edges.filter(e => e.kind === 'bridge').map(edgeSvg).join('')}</g>
         ${lay.clusters.map((c, i) => `<g class="cluster" data-cl="${c.topic.id}" style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${islandSvg(c, i)}</g>`).join('')}
         <g>${lay.edges.filter(e => e.kind !== 'bridge').map(edgeSvg).join('')}</g>
-        ${lay.clusters.map(c => `<g style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${hubSvg(c)}</g>`).join('')}<g id="nodes"></g></g>
+        ${lay.clusters.map(c => `<g style="${topicUnlocked(c.topic) ? '' : 'opacity:.6'}">${hubSvg(c)}</g>`).join('')}<g id="nodes"></g>
+        <g class="far-labels" aria-hidden="true">${lay.clusters.map(farLabel).join('')}</g></g>
     </svg>
     <div class="graph-ctrl"><button class="icon-btn" data-z="in" aria-label="${t('zoomIn')}">${icon('plus')}</button><button class="icon-btn" data-z="out" aria-label="${t('zoomOut')}">${icon('minus')}</button><button class="icon-btn" data-z="fit" aria-label="${t('overview')}" title="${t('overview')}">${icon('fit')}</button><button class="icon-btn" data-z="me" aria-label="${t('focusCurrent')}" title="${t('focusCurrent')}">${icon('crosshair')}</button></div>
     <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${lay.w} ${lay.h}">${lay.bands.map(b => `<rect x="0" y="${b.y - DY / 2 + 30}" width="${lay.w}" height="${DY - 60}" rx="28" fill="${depthUnlocked(b.depth) ? C.bandOn : C.surface2}"/>`).join('')}${lay.clusters.map(c => `<rect x="${c.x - R - 30}" y="${c.y - R - 20}" width="${(R + 30) * 2}" height="${(R + 20) * 2}" rx="40" fill="${topicUnlocked(c.topic) ? c.topic.accent : C.lockedStroke}" opacity="${topicUnlocked(c.topic) ? .4 : .45}"/>`).join('')}<rect id="mm-vp" fill="none" stroke="${C.ink}" stroke-width="26" rx="24"/></svg></div>
@@ -299,6 +306,10 @@ export function render(el, { q }) {
   const view = { x: 0, y: 0, k: 1 };
   const apply = () => {
     vp.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    // zoomed out: node labels fade, then only the module (topic) names stay, kept at a readable size
+    svg.style.setProperty('--zs', (1 / view.k).toFixed(3));
+    svg.classList.toggle('zoom-mid', view.k < .62);
+    svg.classList.toggle('zoom-far', view.k < .42);
     const r = svg.getBoundingClientRect();
     mm.setAttribute('x', -view.x / view.k); mm.setAttribute('y', -view.y / view.k);
     mm.setAttribute('width', r.width / view.k); mm.setAttribute('height', r.height / view.k);

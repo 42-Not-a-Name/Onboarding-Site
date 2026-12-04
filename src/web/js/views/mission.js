@@ -2,7 +2,7 @@ import { S, L, mission, topic, missionsOf, missionState, lesson, resource, xpFor
   lockReasons, recommended, missingLang, levelOf, rankOf, gainsFor, RES, RES_ICON, resColor, resText, cap, depthOf, canRetake, retakeGains } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, md, $, $$, rewardOverlay, toast, mentorAvatar, gainChips, resBar, reasonText } from '../ui.js';
+import { esc, md, $, $$, rewardOverlay, toast, mentorAvatar, gainChips, resBar, reasonText, shuffled } from '../ui.js';
 import { go } from '../app.js';
 import { difficulty } from './journey.js';
 import { askMentor } from './mentor.js';
@@ -209,7 +209,7 @@ function audioPlayer(les, ctx, tp) {
 }
 
 function quiz(m, ctx) {
-  const qs = m.quiz.questions; let i = 0, picked = null, checked = false, correct = 0; const answers = [];
+  const qs = m.quiz.questions; let i = 0, picked = null, checked = false, correct = 0; const answers = []; const orders = [];
   const box = document.createElement('div');
   const draw = () => {
     if (i >= qs.length) {
@@ -220,17 +220,18 @@ function quiz(m, ctx) {
         <div style="font-size:54px;font-weight:800;letter-spacing:-.03em">${correct}/${qs.length}</div>
         <p class="muted">${pass ? (score === 1 ? t('quizPerfect') : t('quizGood')) : t('quizRetry', { n: Math.ceil((m.quiz.passScore || .67) * qs.length) })}</p>
         ${pass ? '' : `<button class="btn" data-q="retry">${icon('refresh')} ${t('retry')}</button>`}</div>`;
-      const r = box.querySelector('[data-q="retry"]'); if (r) r.onclick = () => { i = 0; correct = 0; picked = null; checked = false; answers.length = 0; draw(); };
+      const r = box.querySelector('[data-q="retry"]'); if (r) r.onclick = () => { i = 0; correct = 0; picked = null; checked = false; answers.length = 0; orders.length = 0; draw(); };
       ctx.update(); return;
     }
     const q = qs[i];
     box.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="upper">${t('question')} ${i + 1} / ${qs.length}</span><span class="small muted">${correct} ${t('correct')}</span></div>
       <div class="progress" style="height:5px;margin-bottom:18px"><i style="width:${100 * i / qs.length}%"></i></div>
       <h2 style="font-size:19px;margin-bottom:16px">${esc(L(q.q))}</h2>
-      <div role="radiogroup">${q.options.map((o, k) => {
+      <div role="radiogroup">${(orders[i] ||= shuffled(q.options.map((_, k) => k))).map((k, n) => {
+        const o = q.options[k];
         let cls = picked === k ? 'sel' : '';
         if (checked) cls = k === q.answer ? 'right' : (picked === k ? 'wrong' : '');
-        return `<button class="q-opt ${cls}" data-k="${k}" role="radio" aria-checked="${picked === k}" ${checked ? 'disabled' : ''}><span class="key">${checked && k === q.answer ? '✓' : checked && picked === k ? '✕' : String.fromCharCode(65 + k)}</span>${esc(L(o))}</button>`;
+        return `<button class="q-opt ${cls}" data-k="${k}" role="radio" aria-checked="${picked === k}" ${checked ? 'disabled' : ''}><span class="key">${checked && k === q.answer ? '✓' : checked && picked === k ? '✕' : String.fromCharCode(65 + n)}</span>${esc(L(o))}</button>`;
       }).join('')}</div>
       ${checked ? `<div class="explain" aria-live="polite"><b class="${picked === q.answer ? 'mint' : 'red'}">${picked === q.answer ? t('rightAnswer') : t('notQuite')}</b> ${esc(L(q.explain))}</div>` : ''}
       <div class="row" style="justify-content:flex-end;margin-top:14px">${checked ? `<button class="btn primary" data-q="next">${i === qs.length - 1 ? t('seeResult') : t('nextQuestion')} ${icon('arrowRight')}</button>` : `<button class="btn primary" data-q="check" ${picked == null ? 'disabled' : ''}>${t('checkAnswer')}</button>`}</div>`;
@@ -280,11 +281,12 @@ function realMission(m, ctx) {
 
 function discovery(m, ctx) {
   const d = m.discovery; let picked = null, solved = done(m.id), hint = false;
+  const order = shuffled(d.options.map((_, k) => k));
   const box = document.createElement('div');
   const draw = () => {
     box.innerHTML = `<div class="card flat" style="margin-bottom:16px"><div class="upper">${t('discoveryTask')}</div><p style="margin:6px 0 0;font-size:16px">${esc(L(m.description))}</p></div>
       <h3>${esc(L(d.question))}</h3>
-      ${d.options.map((o, k) => `<button class="q-opt ${solved && k === d.answer ? 'right' : picked === k && !solved ? 'wrong' : ''}" data-k="${k}" ${solved ? 'disabled' : ''}><span class="key">${String.fromCharCode(65 + k)}</span>${esc(L(o))}</button>`).join('')}
+      ${order.map((k, n) => `<button class="q-opt ${solved && k === d.answer ? 'right' : picked === k && !solved ? 'wrong' : ''}" data-k="${k}" ${solved ? 'disabled' : ''}><span class="key">${String.fromCharCode(65 + n)}</span>${esc(L(d.options[k]))}</button>`).join('')}
       ${picked != null && !solved ? `<div class="explain"><b class="red">${t('notQuite')}</b> ${t('tryAgain')}</div>` : ''}
       ${!solved ? `<button class="btn ghost sm" data-h style="margin-top:8px">${icon('info', 'sm')} ${hint ? esc(L(d.hint)) : t('showHint')}</button>` : ''}
       ${solved ? `<div class="explain"><b class="mint">${t('found')}</b> ${esc(L(d.explain))}</div>${d.resource ? `<div style="margin-top:12px">${resourcesHtml([d.resource])}</div>` : ''}` : ''}`;

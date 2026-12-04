@@ -4,7 +4,8 @@ import { S, L, save, nextStep, minutesOf, targetSim, simRequirements, simReady, 
   settings, grantReward, done, allMissions, gainsFor, levelProgress, rankOf, depthInfo, maxDepth } from '../state.js';
 import { t } from '../i18n.js';
 import { icon, TYPE_ICON } from '../icons.js';
-import { esc, $, $$, modal, toast, mentorAvatar, resBar, reqTitle, nextGainChips } from '../ui.js';
+import { esc, $, $$, modal, toast, mentorAvatar, resBar, reqTitle, nextGainChips, resChip, shuffled } from '../ui.js';
+import { smalltalkFor } from '../smalltalk.js';
 import { go, setViewMode, openNotifications, refreshChrome } from '../app.js';
 import { characterState, playerFigure, watchCharacter } from '../character.js';
 import { officeState, watchOffice } from '../office.js';
@@ -63,7 +64,6 @@ export function officeSvg(equipped, { preview = false } = {}) {
     lampStyle === 'task' ? { ...at(lampSprite(gear.lighting), deskX - 34, top), z: deskY + .4 } : null,
     hotAt('inbox', t('obj_inbox', { n: tasks }), { tour: 'inbox', badge: tasks ? pxBadge(String(tasks), deskX - 20, top - 10, K, '#FF9A85') : '' }, { ...at(inboxSprite(), deskX - (lampStyle === 'task' ? 18 : 28), top + 2), z: deskY + .5 }),
     at(chairSprite(gear.chair), deskX, 112),
-    at(plantSprite(gear.plants), 262, 104),
     at(sofaSprite(gear.sofa), 58, 178),
     at(sideTableSprite(), 112, 178),
     at(plantSprite(gear.plants), 282, 186),
@@ -131,26 +131,41 @@ function kitchenSvg() {
 }
 
 // ---------------------------------------------------------------- interactions
+function smallTalkHtml(e) {
+  return `<div class="upper" style="margin-bottom:8px">${t('smallTalk', { name: esc(e.who.name) })}</div>
+    <div class="choices">${smalltalkFor(e.who).map(([q], i) => `<button class="choice-btn" data-st="${i}"><span class="key">${icon('chat', 'sm')}</span><span>${esc(L(q))}</span></button>`).join('')}</div>
+    <div id="streply"></div>`;
+}
 function encounterModal(e, rerender) {
   const talked = S.p.encounters[e.id] === today();
-  const m = modal(`<div class="modal-body">
-      <div class="row" style="align-items:flex-end;gap:14px"><svg width="70" height="92" viewBox="-24 -76 48 80">${figure(e.who)}</svg><div><h2 style="margin:0">${esc(e.who.name)}</h2><div class="small muted">${esc(L(e.who.role))}</div></div></div>
-      <div class="line" style="margin-top:14px"><div class="say" style="font-size:16px">${esc(L(e.text))}</div></div>
-      <div id="encbody" style="margin-top:14px">${talked ? `<p class="small muted">${t('talkedToday')}</p>` : `<div class="upper" style="margin-bottom:8px">${t('howRespond')}</div><div class="choices">${e.choices.map((c, i) => `<button class="choice-btn" data-c="${i}"><span class="key">${i + 1}</span><span>${esc(L(c.label))}</span></button>`).join('')}</div>`}</div>
-    </div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender });
+  const order = shuffled(e.choices.map((_, i) => i));
+  const m = modal(`<div class="modal-body talk-modal">
+      <div class="row" style="align-items:flex-end;gap:14px"><svg class="talk-portrait" width="70" height="92" viewBox="-24 -76 48 80">${figure(e.who)}</svg><div><h2 style="margin:0">${esc(e.who.name)}</h2><div class="small muted">${esc(L(e.who.role))}</div></div></div>
+      ${talked ? '' : `<div class="line" style="margin-top:14px"><div class="say" style="font-size:16px">${esc(L(e.text))}</div></div>`}
+      <div id="encbody" style="margin-top:14px">${talked ? `<p class="small muted" style="margin:0 0 12px">${t('talkedToday')}</p>${smallTalkHtml(e)}` : `<div class="upper" style="margin-bottom:8px">${t('howRespond')}</div><div class="choices">${order.map((ci, n) => `<button class="choice-btn" data-c="${ci}"><span class="key">${n + 1}</span><span>${esc(L(e.choices[ci].label))}</span></button>`).join('')}</div>`}</div>
+    </div><div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender, scene: true });
+  const bindSmallTalk = () => m.el.querySelectorAll('[data-st]').forEach(b => {
+    b.onclick = () => {
+      const [q, a] = smalltalkFor(e.who)[+b.dataset.st];
+      m.el.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x === b));
+      $('#streply', m.el).innerHTML = `<div class="line you" style="margin-top:12px"><div class="say"><b>${t('you')}</b>${esc(L(q))}</div></div>
+        <div class="line" style="margin-top:10px"><div class="say"><b>${esc(e.who.name)}</b>${esc(L(a))}</div></div>`;
+    };
+  });
+  bindSmallTalk();
   m.el.querySelectorAll('[data-c]').forEach(b => {
     b.onclick = () => {
       const c = e.choices[+b.dataset.c];
       S.p.encounters[e.id] = today(); S.p.encounterCount = (S.p.encounterCount || 0) + 1;
       const r = grantReward({ res: c.effects }, { kind: 'encounter' });
       save();
+      const gains = RES.filter(k => r.res[k]);
       $('#encbody', m.el).innerHTML = `<div class="line you"><div class="say"><b>${t('you')}</b>${esc(L(c.label))}</div></div>
         <div class="line" style="margin-top:10px"><div class="say"><b>${esc(e.who.name)}</b>${esc(L(c.reply))}</div></div>
-        <div class="res-impact-row">${RES.filter(k => r.res[k]).map((k, idx) => {
-          const d = r.res[k]; const v = d.applied;
-          return `<span class="res-impact-pill ${k} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms">${icon(RES_ICON[k])}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + k)}</span>${d.capped && d.applied < d.gain ? ` <span class="tiny">(${t('capped')})</span>` : ''}</span>`;
-        }).join('') || `<span class="small muted">${t('noChange')}</span>`}</div>
-        ${r.achievements.length ? `<p class="small gold" style="margin-top:10px">${icon('trophy', 'sm')} ${t('achievementUnlocked')}: ${esc(L(r.achievements[0].title))}</p>` : ''}`;
+        <div class="res-impact-row">${gains.map((k, idx) => { const d = r.res[k], v = d.applied; return `<span class="res-impact-pill ${k} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms">${icon(RES_ICON[k])}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + k)}</span>${d.capped && v < d.gain ? ` <span class="tiny">(${t('capped')})</span>` : ''}</span>`; }).join('') || `<span class="small muted">${t('noChange')}</span>`}</div>
+        ${r.achievements.length ? `<p class="small gold" style="margin-top:10px">${icon('trophy', 'sm')} ${t('achievementUnlocked')}: ${esc(L(r.achievements[0].title))}</p>` : ''}
+        <div class="divider" style="margin:16px 0 12px"></div>${smallTalkHtml(e)}`;
+      bindSmallTalk();
       refreshChrome();
     };
   });
@@ -161,8 +176,8 @@ function popQuizModal(ev, rerender) {
   const cfg = settings().commons || {};
   const md = modal(`<div class="modal-body"><div class="row" style="gap:14px">${mentorAvatar(64, { bob: true })}<div><div class="upper gold">${t('popQuiz')}</div><h2 style="margin:2px 0 0">${t('popQuizTitle')}</h2><div class="tiny muted">${t('fromLesson')}: ${esc(L(m.title))}</div></div></div>
       <h3 style="margin:18px 0 12px;font-size:17px">${esc(L(q.q))}</h3>
-      <div id="pq">${q.options.map((o, k) => `<button class="q-opt" data-k="${k}"><span class="key">${String.fromCharCode(65 + k)}</span>${esc(L(o))}</button>`).join('')}</div></div>
-    <div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender });
+      <div id="pq">${shuffled(q.options.map((o, k) => [o, k])).map(([o, k], n) => `<button class="q-opt" data-k="${k}"><span class="key">${String.fromCharCode(65 + n)}</span>${esc(L(o))}</button>`).join('')}</div></div>
+    <div class="modal-foot"><button class="btn" data-close>${t('close')}</button></div>`, { onClose: rerender, scene: true });
   md.el.querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {
       const k = +b.dataset.k; const right = k === q.answer;
@@ -178,7 +193,7 @@ function popQuizModal(ev, rerender) {
         html += `<div class="res-impact-row">${RES.filter(x => r.res[x]).map((x, idx) => {
           const d = r.res[x]; const v = d.applied;
           return `<span class="res-impact-pill ${x} ${v < 0 ? 'neg' : ''}" style="--delay:${idx * 90}ms">${icon(RES_ICON[x])}<b class="res-num">${v > 0 ? '+' : ''}${v}</b><span class="res-lbl">${t('m_' + x)}</span></span>`;
-        }).join('')}<span class="res-impact-pill budget" style="--delay:140ms">${icon('bolt')}<b class="res-num">+${r.xp}</b><span class="res-lbl">XP</span></span></div>`;
+        }).join('')}<span class="res-impact-pill xp" style="--delay:140ms">${icon('bolt')}<b class="res-num">+${r.xp}</b><span class="res-lbl">XP</span></span></div>`;
       } else save();
       md.el.querySelector('#pq').insertAdjacentHTML('beforeend', html);
       refreshChrome();

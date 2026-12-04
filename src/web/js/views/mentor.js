@@ -30,7 +30,7 @@ const SUGGEST = {
   dashboard: ['sug_next', 'sug_conflict', 'sug_vacation', 'sug_90'],
 };
 
-function sourceLink(s) {
+export function sourceLink(s) {
   if (s.kind === 'resource') return `<a class="chip" href="#/library?q=${encodeURIComponent(L(resource(s.ref)?.title) || s.title)}">${icon('file', 'sm')} ${esc(s.title)}</a>`;
   if (mission(s.ref)) return `<a class="chip mint" href="#/mission/${s.ref}">${icon('book', 'sm')} ${esc(s.title)}</a>`;
   return `<span class="chip">${esc(s.title)}</span>`;

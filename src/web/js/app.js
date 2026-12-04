@@ -17,6 +17,7 @@ import * as missionView from './views/mission.js';
 import * as simView from './views/sim.js';
 import * as pages from './views/pages.js';
 import * as mentor from './views/mentor.js';
+import { mountMentorDock } from './mentor-dock.js';
 import * as admin from './views/admin.js';
 import * as world from './views/world.js';
 import * as customization from './views/customization.js';
@@ -158,6 +159,7 @@ function route() {
     prevImmersive = null;
     document.body.classList.remove('in-monitor');
   }
+  document.querySelectorAll('.mentor-dock').forEach(d => d.remove());
   if (parts[0] === 'admin') { cleanup = admin.render(app, parts.slice(1), q); return; }
   if (!S.p) { loginScreen(app); return; }
   const profile = S.p.profile;
@@ -204,6 +206,7 @@ function route() {
   const main = $('#view');
   main.className = 'content' + (['journey', 'sim', 'office', 'kitchen'].includes(name) ? ' wide' : '');
   cleanup = mod.render(main, { name, parts: parts.slice(1), q }) || null;
+  mountMentorDock(name === 'sim' && parts[2] === 'play' ? 'sim-play' : name);
   main.focus({ preventScroll: true });
   main.scrollTop = 0;
   window.scrollTo(0, 0);

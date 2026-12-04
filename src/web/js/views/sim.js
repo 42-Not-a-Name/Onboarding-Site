@@ -6,7 +6,7 @@ import { personSvg, npcLook } from '../pixel-people.js';
 import { sprite, place, badge, shade, mix } from '../pixel.js';
 import { compose } from '../pixel-scene.js';
 import { paintFloor } from '../pixel-office.js';
-import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle } from '../ui.js';
+import { esc, $, $$, rewardOverlay, hexPoints, mentorAvatar, modal, resBar, resChip, reasonText, reqTitle, shuffled } from '../ui.js';
 import { go } from '../app.js';
 
 // ---------------------------------------------------------------- pixel-art floor plan of the workplace
@@ -247,7 +247,7 @@ function intro(el, s) {
     <div class="card glow" style="overflow:hidden;padding:0">
       <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)" class="sim-intro-grid">
         <div style="padding:30px">
-          <div class="row" style="gap:8px"><span class="chip gold">${icon('controller', 'sm')} ${t('workplaceSimulation')}</span><span class="chip">${esc(L(tp.title))}</span></div>
+          <div class="row wrap" style="gap:8px"><span class="chip gold">${icon("controller", "sm")} ${t("workplaceSimulation")}</span><span class="chip">${esc(L(tp.title))}</span></div>
           <h1 style="font-size:34px;margin:14px 0 6px">${esc(L(s.title))}</h1>
           <p class="gold" style="font-weight:600">${esc(L(s.tagline))}</p>
           <p class="muted">${esc(L(s.briefing))}</p>
@@ -271,7 +271,7 @@ function intro(el, s) {
             <p class="small" style="margin:12px 0 0;color:var(--gold)">${icon('info', 'sm')} ${t('simStakes', { pct: Math.round((settings().resources?.simFailPenalty ?? .1) * 100) })}</p></div>
         </div>
       </div></div></div>
-    <style>@media (max-width:900px){.sim-intro-grid{grid-template-columns:1fr!important}}</style>`;
+    <style>@media (max-width:900px){.sim-intro-grid{grid-template-columns:minmax(0,1fr)!important}}</style>`;
   const rs = el.querySelector('[data-act="restart"]');
   if (rs) rs.onclick = () => { delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };
 }
@@ -587,6 +587,8 @@ function play(el, s) {
         : `<div class="line you"><div class="who"><svg viewBox="-30 -82 60 88" width="36" height="40" aria-hidden="true">${playerFigure({ player: false })}</svg></div><div class="say"><b>${t('you')}</b>${esc(run.reply.label)}</div></div>`;
       html += (run.reply.lines || []).filter(l => lineVisible(l, run.flags)).map(lineHtml).join('');
       if (run.reply.effects) html += `<div class="row wrap" style="gap:6px;justify-content:flex-end">${Object.entries(run.reply.effects).filter(([, v]) => v).map(([k, v]) => resChip(k, v)).join('')}</div>`;
+      // the same verdict that pops over the scene, kept here until the conversation moves on
+      if (run.phase === 'reply' && run.reply.grade) html += `<div class="pane-outcome ${run.reply.grade}">${icon(run.reply.grade === 'good' ? 'check' : run.reply.grade === 'bad' ? 'x' : 'info', 'sm')} ${t('outcome_' + run.reply.grade)}</div>`;
     }
     html += '</div><div style="padding:14px 16px;border-top:1px solid var(--line);max-height:58%;overflow:auto">';
     if (run.phase === 'lines') {
@@ -598,7 +600,9 @@ function play(el, s) {
       const inv = (n.investigate || []);
       if (n.timer && S.p.settings?.simTimers !== false) html += `<div class="explain small" style="margin-bottom:10px">${icon('clock', 'sm')} ${t('timedDecision')}</div>`;
       if (inv.length) html += `<div class="upper" style="margin-bottom:6px">${t('investigate')}</div><div class="investigate" style="margin-bottom:12px">${inv.map(i => `<button class="inv-btn ${run.inv[run.node + ':' + i.target] ? 'done' : ''}" data-inv="${i.target}">${icon(run.inv[run.node + ':' + i.target] ? 'check' : 'search', 'sm')} ${esc(L(i.label))}</button>`).join('')}</div>`;
-      html += `<div class="upper" style="margin-bottom:6px">${t('yourDecision')}</div><div class="choices">${n.choices.map((c, i) => `<button class="choice-btn" data-choice="${c.id}"><span class="key">${i + 1}</span><span>${esc(L(c.label))}</span></button>`).join('')}</div>`;
+      if (!run.order || run.order.node !== run.node) { run.order = { node: run.node, ids: shuffled(n.choices.map(c => c.id)) }; persist(); }
+      const ordered = run.order.ids.map(id => n.choices.find(c => c.id === id)).filter(Boolean);
+      html += `<div class="upper" style="margin-bottom:6px">${t('yourDecision')}</div><div class="choices">${ordered.map((c, i) => `<button class="choice-btn" data-choice="${c.id}"><span class="key">${i + 1}</span><span>${esc(L(c.label))}</span></button>`).join('')}</div>`;
     } else if (run.phase === 'reply') {
       html += `<button class="btn primary" style="width:100%" data-act="next">${t('continue')} ${icon('arrowRight')}</button>`;
     }
@@ -671,7 +675,8 @@ function play(el, s) {
     const changes = {};
     for (const [id, m] of Object.entries(targets)) { if (shownMoods[id] !== m || run.moods[id] !== m) changes[id] = m; run.moods[id] = m; }
     run.log.push({ node: run.node, objective: L(n.objective), choice: c.id, label: timedOut ? `${t('simTimedOutShort')} → ${L(c.label)}` : L(c.label), note: L(c.note), effects: c.effects || {}, score: Math.round(choiceScore(c) * 10) / 10 });
-    run.reply = { label: L(c.label), lines: c.reply || [], effects: c.effects || {}, timedOut };
+    const sc0 = choiceScore(c);
+    run.reply = { label: L(c.label), lines: c.reply || [], effects: c.effects || {}, timedOut, grade: sc0 >= 1.5 ? 'good' : sc0 <= -1.5 ? 'bad' : 'mixed' };
     run.pendingNext = resolveNext(c.next, run.flags);
     run.phase = 'reply'; persist();
     cinePlaying = true; lastSaid = `${run.node}:reply`;
@@ -723,7 +728,7 @@ function play(el, s) {
   const onKey = e => {
     if (tab !== 'dialog' || e.target.matches('input, textarea')) return;
     const n = s.nodes[run.node];
-    if (run.phase === 'decide' && n.choices && /^[1-9]$/.test(e.key)) { const c = n.choices[+e.key - 1]; if (c) choose(c.id); }
+    if (run.phase === 'decide' && n.choices && /^[1-9]$/.test(e.key)) { const ids = run.order?.node === run.node ? run.order.ids : n.choices.map(c => c.id); const id = ids[+e.key - 1]; if (id) choose(id); }
   };
   document.addEventListener('keydown', onKey);
   const onResize = () => layout();
@@ -775,7 +780,7 @@ function review(el, s) {
       <div class="card stack"><div><h3 class="mint">${icon('check', 'sm')} ${t('strengths')}</h3><ul class="list-good small" id="strengths">${a.strengths.map(x => `<li>${esc(x)}</li>`).join('') || `<li class="muted">${t('noneYet')}</li>`}</ul></div>
         <div><h3 class="gold">${icon('trend', 'sm')} ${t('improvements')}</h3><ul class="list-imp small" id="improvements">${a.improvements.map(x => `<li>${esc(x)}</li>`).join('') || `<li class="muted">${t('nothingMajor')}</li>`}</ul></div>
         <div id="coachq"></div></div>
-      <div class="card" id="timeline"><h3>${t('decisionTimeline')}</h3><div class="timeline">${a.timeline.map((d, i) => `<div class="tl-item ${d.grade}"><div class="tiny muted">${t('decision')} ${i + 1} · ${esc(d.objective)}</div><b class="small">${esc(d.label)}</b><div class="row wrap small" style="gap:6px;margin-top:4px">${Object.entries(d.effects).map(([k, v]) => `<span class="chip ${v > 0 ? 'mint' : 'red'}" style="padding:1px 8px">${t('m_' + k)} ${v > 0 ? '+' : ''}${v}</span>`).join('')}</div><div class="small muted" style="margin-top:4px">${esc(d.note)}</div></div>`).join('')}</div></div>
+      <div class="card" id="timeline"><h3>${t('decisionTimeline')}</h3><div class="timeline">${a.timeline.map((d, i) => `<div class="tl-item ${d.grade}"><div class="tiny muted">${t('decision')} ${i + 1} · ${esc(d.objective)}</div><b class="small">${esc(d.label)}</b><div class="row wrap small" style="gap:6px;margin-top:4px">${Object.entries(d.effects).filter(([, v]) => v).map(([k, v]) => resChip(k, v)).join('')}</div><div class="small muted" style="margin-top:4px">${esc(d.note)}</div></div>`).join('')}</div></div>
       <div class="card"><h3>${t('alternatives')}</h3>${a.timeline.filter(d => d.best).map(d => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="tiny muted">${esc(d.objective)}</div><div class="small"><b>${t('youCouldHave')}</b> ${esc(d.best.label)}</div><div class="small muted">${esc(d.best.note)}</div></div>`).join('') || `<p class="small muted">${t('bestPath')}</p>`}
         <h3 style="margin-top:18px">${t('revisit')}</h3><div class="stack">${a.recommended.map(id => { const m = mission(id); return `<a class="row small card flat" style="padding:10px 12px" href="#/mission/${id}">${icon('book', 'sm')} ${esc(L(m.title))} <span class="muted" style="margin-left:auto">${t('type_' + m.type)}</span></a>`; }).join('')}</div></div>
     </div>
@@ -786,7 +791,7 @@ function review(el, s) {
       <button class="btn" data-act="mentor">${icon('assistant')} ${t('askMentor')}</button>
     </div>
     <p class="tiny muted" style="text-align:center">${t('coachingOnly')}</p>
-    <style>@media (max-width:900px){#rgrid{grid-template-columns:1fr!important}}</style></div>`;
+    <style>@media (max-width:900px){#rgrid{grid-template-columns:minmax(0,1fr)!important}}</style></div>`;
 
   $('[data-act="cont"]', el).onclick = () => go(unlockedNext ? `#/journey?unlocked=${nd.depth}` : '#/journey');
   $('[data-act="retry"]', el).onclick = () => { delete S.p.simRun[s.id]; save(); go(`#/sim/${s.id}/play`); };

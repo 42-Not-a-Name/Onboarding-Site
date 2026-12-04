@@ -34,14 +34,16 @@ export function toast(msg, ms = 2600) {
   setTimeout(() => el.remove(), ms);
 }
 
-export function modal(html, { wide = false, onClose, static: still = false } = {}) {
+export function modal(html, { wide = false, onClose, static: still = false, scene = false } = {}) {
   const ov = document.createElement('div');
   const opener = document.activeElement;
-  ov.className = still ? 'overlay overlay--static' : 'overlay';
+  ov.className = (still ? 'overlay overlay--static' : 'overlay') + (scene ? ' overlay--scene' : '');
+  if (scene) document.body.classList.add('scene-talk');
   ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
   const close = () => {
     if (!ov.isConnected) return;
     ov.remove();
+    if (scene && !document.querySelector('.overlay--scene')) document.body.classList.remove('scene-talk');
     document.removeEventListener('keydown', onKey);
     if (still && opener?.isConnected) opener.focus({ preventScroll: true });
     onClose?.();
@@ -248,4 +250,11 @@ export function nextGainChips(nxt, opts) {
   if (!nxt.retake) return gainChips(nxt.m, opts);
   const g = retakeGains(nxt.m);
   return `<span class="chip" style="padding:2px 8px">${icon('refresh', 'sm')} ${t('retakeShort')}</span> ` + RES.filter(r => g[r]).map(r => resChip(r, g[r], opts)).join(' ');
+}
+
+/** Fisher–Yates shuffle (new array) – used so answer options never appear in a fixed order. */
+export function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
