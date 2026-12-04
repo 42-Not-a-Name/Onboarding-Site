@@ -71,6 +71,7 @@ make digest
 ## Run app
 
 ```sh
+make setup
 make run
 ```
 
